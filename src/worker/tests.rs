@@ -1008,6 +1008,16 @@ fn stress_signal_flood_then_owner_loss_reconnects_fresh() {
             WorkerEvent::View(state) if state.status() == ConnectionStatus::Disconnected
         )
     });
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer {
+            device_id: DeviceId::new(1),
+            action: DeviceAction::Block,
+        })
+        .unwrap();
+    recv_until(&handle.events, Duration::from_secs(3), |event| {
+        matches!(event, WorkerEvent::Offer(Err(_)))
+    });
     let ready = recv_until(&handle.events, Duration::from_secs(5), |event| {
         is_ready_view(event) && shared.connector_calls.load(Ordering::SeqCst) >= 2
     });

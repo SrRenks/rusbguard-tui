@@ -119,12 +119,23 @@ fn watch_signals(flag: Arc<AtomicI32>, ready: mpsc::SyncSender<Result<(), String
         if ready.send(Ok(())).is_err() {
             return;
         }
-        let received = tokio::select! {
-            _ = hangup.recv() => TerminationSignal::Hangup,
-            _ = interrupt.recv() => TerminationSignal::Interrupt,
-            _ = terminate.recv() => TerminationSignal::Terminate,
-        };
-        flag.store(received.number(), Ordering::Release);
+        let mut first: Option<TerminationSignal> = None;
+        loop {
+            let received = tokio::select! {
+                signal = hangup.recv() => signal.map(|()| TerminationSignal::Hangup),
+                signal = interrupt.recv() => signal.map(|()| TerminationSignal::Interrupt),
+                signal = terminate.recv() => signal.map(|()| TerminationSignal::Terminate),
+            };
+            let Some(received) = received else {
+                break;
+            };
+            if first.is_none() {
+                first = Some(received);
+                flag.store(received.number(), Ordering::Release);
+            }
+            // Keep consuming signals while the normal terminal loop exits so
+            // Tokio's installed handlers do not silently absorb later signals.
+        }
     });
 }
 
