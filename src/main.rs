@@ -39,15 +39,15 @@ fn main() -> ExitCode {
 fn print_help() {
     println!(
         "usbguard-tui-rs {}\n\n\
-         Read-only USBGuard D-Bus terminal interface (Phase 1).\n\n\
+         USBGuard D-Bus terminal interface (read-only TUI).\n\n\
          Usage:\n\
            usbguard-tui-rs           run the read-only TUI\n\
            usbguard-tui-rs --probe   run one headless read-only D-Bus probe\n\
            usbguard-tui-rs --version\n\
            usbguard-tui-rs --help\n\n\
          Requires the org.usbguard1 D-Bus service and read-only access.\n\
-         No device authorization, policy append, policy removal or parameter\n\
-         write operation is implemented in Phase 1.",
+         Guarded mutation backend and engine are not wired to TUI controls in\n\
+         this build; no action key authorizes, blocks, appends or removes policy.",
         env!("CARGO_PKG_VERSION")
     );
 }

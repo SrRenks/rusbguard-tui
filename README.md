@@ -1,36 +1,45 @@
 # usbguard-tui-rs
 
-Read-only USBGuard terminal UI over D-Bus, written in Rust. This is the Phase 1
-foundation: inspect USBGuard state without exposing any device-authorization or
-policy-mutation operation.
+USBGuard terminal UI over D-Bus, written in Rust. The visible TUI is still
+read-only: the guarded mutation backend, action guard, engine and worker are
+implemented and tested below the UI, but mutation controls and confirmation
+screens are not exposed until Increment 4.
 
 The final project and AUR package name is **`usbguard-tui-rs`**. It is not
 published to the AUR or crates.io yet.
 
-## Phase 1 scope
+## Current status
 
 - Backend: system D-Bus (`org.usbguard1`) through zbus only. No CLI fallback,
-  native IPC client, libqb transport, or systemd call.
-- Domain: device-rule parsing, device hash validation, connection generation,
-  snapshot freshness, reject-candidate analysis, and single-use action tokens
-  reserved for the future mutation engine.
+  native IPC client, libqb transport, direct socket or systemd call. The
+  read-only port and the separate token-only mutation port are both present.
+- Domain/engine: device-rule parsing, device hash validation, connection
+  generation, snapshot freshness, reject-candidate analysis, single-use action
+  tokens, canonical engine state, fresh preflight, reconciliation and the
+  outcome-unknown mutation hold.
+- Worker: owns the engine and canonical state, publishes read-only state
+  snapshots, verifies service readiness before a connected view, watches
+  `NameOwnerChanged`, records signal-queue gaps, and keeps processing signals
+  and bounded commands while a long mutation is in flight.
 - TUI: four read-only tabs (`Devices`, `Events`, `Rules`, `Diagnostics`), a
   read-only inspector, explicit stale/disconnected indication, and terminal
-  sanitization. There are no allow/block/reject action keys.
-- Events: five D-Bus signal subscriptions feed a bounded in-memory history.
-  Signals trigger reconciliation; snapshots remain authoritative. No history is
-  written to disk.
-- No device authorization, policy append/remove, parameter write, NixOS export,
-  or configuration editing is implemented. Device serials and hash values are
-  hidden by default.
+  sanitization. There are no allow/block/reject action keys yet.
+- Events: five USBGuard signal subscriptions plus the D-Bus owner watcher feed
+  a bounded in-memory history. Signals invalidate state and trigger
+  reconciliation; snapshots remain authoritative. Dropped signal batches are
+  recorded as gaps. No history is written to disk.
+- Temporary allow/block and provenance-restricted rule removal are implemented
+  in the backend and engine only; permanent device actions, append/remove for
+  existing rules, parameter writes, NixOS export and configuration editing are
+  not exposed. UI privacy reveal and root refusal remain Increment 4 work.
 - The application never requires root and never invokes `sudo`. It does not
   enable, configure, or modify USBGuard, Polkit, D-Bus, or systemd.
 
 The conservative reject check ignores rule conditions because the daemon's
 `listDevices("match ...")` selector query does not evaluate them. A device is
 shown as `clear`, `candidate`, `unknown`, or `pending`; candidates and failed
-probes would disable allow actions once mutations exist. No action is available
-in Phase 1, so no allow path exists.
+probes disable allow actions in the engine. The visible TUI has no action key
+yet, so no allow path is exposed there.
 
 ## Requirements
 
@@ -43,9 +52,9 @@ in Phase 1, so no allow path exists.
 - Rust 1.89 or newer only if building from source. Rust/Cargo 1.89.0 is the
   verified MSRV and the version used for the recorded Phase 1 evidence.
 
-The app never starts or enables services. Standard D-Bus activation semantics
-are not suppressed: a method call may trigger normal bus activation if a
-`.service` file exists. Service lifecycle and Polkit configuration remain the
+The app never starts or enables services. Read calls keep normal D-Bus
+activation semantics; mutation calls set `NO_AUTO_START` and
+`ALLOW_INTERACTIVE_AUTH`. Service lifecycle and Polkit configuration remain the
 administrator's responsibility.
 
 ## Build and test
@@ -67,11 +76,13 @@ cargo +1.89.0 build --release --locked
 
 Test composition in this checkout:
 
-- 31 domain/backend/TUI unit tests.
+- Domain, engine, worker, backend and TUI unit tests.
 - 7 private-bus integration tests. They start a private `dbus-daemon`, expose a
   fake `org.usbguard1` service with the real methods, paths, all five signal
-  contracts, and error names, and drive the production zbus client.
-- 3 compile-fail doctests for non-`Clone` and private-construction token rules.
+  contracts, and error names, and drive the production zbus client. Additional
+  private-bus mutation and owner-change tests live with the backend modules.
+- 12 compile-fail doctests for token privacy, non-`Clone`, private construction
+  and raw-ID mutation rejection.
 
 Exit after build with `target/release/usbguard-tui-rs`. The binary is also
 buildable as a static musl executable with
@@ -131,8 +142,9 @@ Arch Linux packaging metadata is added with the release package.
 
 ## Verification status
 
-See docs/phase1-evidence.md for commands, counts,
-the isolated real-daemon harness, and the remaining gaps. In short:
+See TODO.md for the living roadmap, docs/phase2/index.md
+for the latest increment verification, and
+docs/phase1-evidence.md for the Phase 1 baseline. In short:
 
 - Real Rust/Cargo 1.89.0 tests, clippy, release build, and static musl build:
   **pass**.
@@ -142,15 +154,17 @@ the isolated real-daemon harness, and the remaining gaps. In short:
   serial-console TUI smoke run **pass**.
 - Real Arch-host D-Bus service, non-root Polkit reads in the VM, and
   real-daemon signal delivery remain **unverified** and are not claimed as
-  passing.
+  passing. Guarded mutation UI controls, privacy masking/reveal, UID 0 refusal
+  and real non-root mutation validation remain pending Increment 4/5 work.
 
 Raw logs are in evidence/.
 
 ## Documentation
 
 - Documentation index
+- Project TODO and roadmap tracker
 - Phase 1 quality audit and audit findings
-- Phase 2 planning: specification, state and execution contract, risk matrix and implementation plan
+- Phase 2 planning and verification: specification, state and execution contract, risk matrix, implementation plan and increment evidence
 
 ## License
 

@@ -1,6 +1,9 @@
 use futures_util::StreamExt;
-use tokio::sync::mpsc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use tokio::sync::mpsc::{self, error::TrySendError};
 use zbus::Connection;
+use zbus::fdo::DBusProxy;
 
 use crate::domain::backend::{BackendEvent, DeviceEventKind};
 use crate::domain::device::AuthorizationTarget;
@@ -8,12 +11,38 @@ use crate::domain::identity::{DeviceId, RuleId};
 
 use super::{
     DevicePolicyAppliedArgs, DevicePolicyChangedArgs, DevicePresenceChangedArgs, ReadySender,
-    UsbGuardDevicesProxy, UsbGuardRootProxy, zbus_timeout,
+    SERVICE_NAME, UsbGuardDevicesProxy, UsbGuardRootProxy, zbus_timeout,
 };
+
+#[derive(Clone)]
+pub(super) struct EventSender {
+    sender: mpsc::Sender<BackendEvent>,
+    dropped: Arc<AtomicU64>,
+}
+
+impl EventSender {
+    pub(super) fn new(sender: mpsc::Sender<BackendEvent>, dropped: Arc<AtomicU64>) -> Self {
+        Self { sender, dropped }
+    }
+
+    async fn send(&self, event: BackendEvent) -> Result<(), ()> {
+        if matches!(event, BackendEvent::SubscriptionLost { .. }) {
+            return self.sender.send(event).await.map_err(|_| ());
+        }
+        match self.sender.try_send(event) {
+            Ok(()) => Ok(()),
+            Err(TrySendError::Full(_)) => {
+                self.dropped.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            }
+            Err(TrySendError::Closed(_)) => Err(()),
+        }
+    }
+}
 
 pub(super) async fn run_device_presence_signals(
     connection: Connection,
-    events: mpsc::Sender<BackendEvent>,
+    events: EventSender,
     ready: ReadySender,
 ) {
     let proxy = match zbus_timeout(UsbGuardDevicesProxy::new(&connection)).await {
@@ -114,7 +143,7 @@ fn decode_policy_applied(args: &DevicePolicyAppliedArgs<'_>) -> Result<BackendEv
 
 pub(super) async fn run_device_policy_changed_signals(
     connection: Connection,
-    events: mpsc::Sender<BackendEvent>,
+    events: EventSender,
     ready: ReadySender,
 ) {
     let proxy = match zbus_timeout(UsbGuardDevicesProxy::new(&connection)).await {
@@ -169,7 +198,7 @@ pub(super) async fn run_device_policy_changed_signals(
 
 pub(super) async fn run_device_policy_applied_signals(
     connection: Connection,
-    events: mpsc::Sender<BackendEvent>,
+    events: EventSender,
     ready: ReadySender,
 ) {
     let proxy = match zbus_timeout(UsbGuardDevicesProxy::new(&connection)).await {
@@ -224,7 +253,7 @@ pub(super) async fn run_device_policy_applied_signals(
 
 pub(super) async fn run_exception_signals(
     connection: Connection,
-    events: mpsc::Sender<BackendEvent>,
+    events: EventSender,
     ready: ReadySender,
 ) {
     let proxy = match zbus_timeout(UsbGuardRootProxy::new(&connection)).await {
@@ -283,7 +312,7 @@ pub(super) async fn run_exception_signals(
 
 pub(super) async fn run_parameter_signals(
     connection: Connection,
-    events: mpsc::Sender<BackendEvent>,
+    events: EventSender,
     ready: ReadySender,
 ) {
     let proxy = match zbus_timeout(UsbGuardRootProxy::new(&connection)).await {
@@ -338,4 +367,105 @@ pub(super) async fn run_parameter_signals(
             detail: "signal stream ended".to_owned(),
         })
         .await;
+}
+
+pub(super) async fn run_service_owner_signals(
+    connection: Connection,
+    events: EventSender,
+    ready: ReadySender,
+) {
+    let proxy = match zbus_timeout(DBusProxy::new(&connection)).await {
+        Ok(proxy) => proxy,
+        Err(error) => {
+            let _ = ready.send(Err(error));
+            return;
+        }
+    };
+    let mut stream = match zbus_timeout(proxy.receive_name_owner_changed()).await {
+        Ok(stream) => stream,
+        Err(error) => {
+            let _ = ready.send(Err(error));
+            return;
+        }
+    };
+    if ready.send(Ok(())).is_err() {
+        return;
+    }
+    while let Some(signal) = stream.next().await {
+        match signal.args() {
+            Ok(args) => {
+                if args.name().as_str() != SERVICE_NAME {
+                    continue;
+                }
+                let owner = args.new_owner().as_ref().map(ToString::to_string);
+                let has_owner = owner.is_some();
+                if events
+                    .send(BackendEvent::ServiceOwnerChanged { has_owner, owner })
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
+            }
+            Err(error) => {
+                if events
+                    .send(BackendEvent::ProtocolError {
+                        stream: "NameOwnerChanged".to_owned(),
+                        detail: error.to_string(),
+                    })
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        }
+    }
+    let _ = events
+        .send(BackendEvent::SubscriptionLost {
+            stream: "NameOwnerChanged".to_owned(),
+            detail: "signal stream ended".to_owned(),
+        })
+        .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn bounded_signal_sender_drops_regular_events_and_counts_them() {
+        let (sender, mut receiver) = mpsc::channel(1);
+        let dropped = Arc::new(AtomicU64::new(0));
+        let events = EventSender::new(sender, Arc::clone(&dropped));
+        events
+            .send(BackendEvent::ExceptionMessage {
+                context: "test".to_owned(),
+                object: "one".to_owned(),
+                reason: "queued".to_owned(),
+            })
+            .await
+            .unwrap();
+        events
+            .send(BackendEvent::ExceptionMessage {
+                context: "test".to_owned(),
+                object: "two".to_owned(),
+                reason: "dropped".to_owned(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(dropped.load(Ordering::Relaxed), 1);
+        assert!(receiver.recv().await.is_some());
+        events
+            .send(BackendEvent::SubscriptionLost {
+                stream: "test".to_owned(),
+                detail: "ended".to_owned(),
+            })
+            .await
+            .unwrap();
+        assert!(matches!(
+            receiver.recv().await,
+            Some(BackendEvent::SubscriptionLost { .. })
+        ));
+    }
 }

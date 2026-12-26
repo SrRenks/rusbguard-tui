@@ -6,6 +6,7 @@
 pub mod action_guard;
 pub mod backend;
 pub mod device;
+pub mod engine;
 pub mod error;
 pub mod identity;
 pub mod reject;
@@ -18,6 +19,7 @@ pub use backend::{
     RawRule, UsbGuardBackend, UsbGuardMutationBackend,
 };
 pub use device::{AuthorizationTarget, DeviceRecord};
+pub use engine::{Engine, EngineError, OfferSubject, OfferView, OperationReport, RefreshResult};
 pub use error::BackendError;
 pub use identity::{ConnectionGeneration, DeviceFingerprint, DeviceId, RuleId, SnapshotRevision};
 pub use reject::{RejectAnalysis, RejectImpact};

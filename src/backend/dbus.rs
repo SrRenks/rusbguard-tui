@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::future::Future;
+use std::sync::Arc;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use futures_util::stream;
@@ -20,6 +22,8 @@ mod mutation;
 mod mutation_fixture;
 #[cfg(test)]
 mod mutation_tests;
+#[cfg(test)]
+mod owner_tests;
 mod signals;
 
 pub const SERVICE_NAME: &str = "org.usbguard1";
@@ -119,6 +123,7 @@ pub struct DbusBackend {
     signal_tasks: Vec<JoinHandle<()>>,
     mutation_timeout: Duration,
     mutation_slot: AsyncMutex<()>,
+    dropped_signals: Arc<AtomicU64>,
 }
 
 impl DbusBackend {
@@ -152,43 +157,52 @@ impl DbusBackend {
         mutation_timeout: Duration,
     ) -> Result<Self, BackendError> {
         let (sender, receiver) = mpsc::channel(SIGNAL_CHANNEL_CAPACITY);
+        let dropped_signals = Arc::new(AtomicU64::new(0));
+        let event_sender = signals::EventSender::new(sender, Arc::clone(&dropped_signals));
         let mut handles = Vec::new();
         let mut ready_receivers = Vec::new();
         let (ready_tx, ready_rx) = oneshot::channel();
         handles.push(tokio::spawn(signals::run_device_presence_signals(
             connection.clone(),
-            sender.clone(),
+            event_sender.clone(),
             ready_tx,
         )));
         ready_receivers.push(("DevicePresenceChanged", ready_rx));
         let (ready_tx, ready_rx) = oneshot::channel();
         handles.push(tokio::spawn(signals::run_device_policy_changed_signals(
             connection.clone(),
-            sender.clone(),
+            event_sender.clone(),
             ready_tx,
         )));
         ready_receivers.push(("DevicePolicyChanged", ready_rx));
         let (ready_tx, ready_rx) = oneshot::channel();
         handles.push(tokio::spawn(signals::run_device_policy_applied_signals(
             connection.clone(),
-            sender.clone(),
+            event_sender.clone(),
             ready_tx,
         )));
         ready_receivers.push(("DevicePolicyApplied", ready_rx));
         let (ready_tx, ready_rx) = oneshot::channel();
         handles.push(tokio::spawn(signals::run_exception_signals(
             connection.clone(),
-            sender.clone(),
+            event_sender.clone(),
             ready_tx,
         )));
         ready_receivers.push(("ExceptionMessage", ready_rx));
         let (ready_tx, ready_rx) = oneshot::channel();
         handles.push(tokio::spawn(signals::run_parameter_signals(
             connection.clone(),
-            sender.clone(),
+            event_sender.clone(),
             ready_tx,
         )));
         ready_receivers.push(("PropertyParameterChanged", ready_rx));
+        let (ready_tx, ready_rx) = oneshot::channel();
+        handles.push(tokio::spawn(signals::run_service_owner_signals(
+            connection.clone(),
+            event_sender.clone(),
+            ready_tx,
+        )));
+        ready_receivers.push(("NameOwnerChanged", ready_rx));
 
         match wait_for_subscriptions(ready_receivers).await {
             Ok(()) => Ok(Self {
@@ -197,6 +211,7 @@ impl DbusBackend {
                 signal_tasks: handles,
                 mutation_timeout: mutation_timeout.min(MUTATION_TIMEOUT),
                 mutation_slot: AsyncMutex::new(()),
+                dropped_signals,
             }),
             Err(error) => {
                 for handle in handles {
@@ -296,6 +311,10 @@ impl UsbGuardBackend for DbusBackend {
         });
         Ok(Box::pin(stream))
     }
+
+    fn take_dropped_signal_count(&self) -> u64 {
+        self.dropped_signals.swap(0, Ordering::SeqCst)
+    }
 }
 
 async fn zbus_timeout<T>(future: impl Future<Output = zbus::Result<T>>) -> Result<T, BackendError> {
@@ -313,6 +332,11 @@ fn map_zbus_error(error: zbus::Error) -> BackendError {
             let detail = detail.unwrap_or_default();
             if name.contains("AccessDenied") || name.contains("NotAuthorized") {
                 BackendError::PermissionDenied(detail)
+            } else if name.contains("ServiceUnknown")
+                || name.contains("NameHasNoOwner")
+                || name.contains("NoServer")
+            {
+                BackendError::Unavailable(format!("{name}: {detail}"))
             } else {
                 BackendError::Protocol(format!("{name}: {detail}"))
             }

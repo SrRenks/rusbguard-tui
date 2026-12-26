@@ -29,6 +29,8 @@ pub enum EventKind {
     ParameterChanged,
     SubscriptionLost,
     ProtocolError,
+    ServiceOwnerChanged,
+    SignalGap,
 }
 
 impl EventKind {
@@ -44,6 +46,8 @@ impl EventKind {
             Self::ParameterChanged => "parameter-changed",
             Self::SubscriptionLost => "subscription-lost",
             Self::ProtocolError => "protocol-error",
+            Self::ServiceOwnerChanged => "service-owner-changed",
+            Self::SignalGap => "signal-gap",
         }
     }
 }
@@ -77,6 +81,7 @@ impl fmt::Debug for EventRecord {
     }
 }
 
+#[derive(Clone)]
 pub struct ReadOnlyState {
     generation: ConnectionGeneration,
     revision: SnapshotRevision,
@@ -285,10 +290,20 @@ impl ReadOnlyState {
     }
 
     pub fn replace_rules(&mut self, raw_rules: Vec<RawRule>) {
-        self.rules = raw_rules
+        let mut parsed: Vec<RuleRecord> = raw_rules
             .into_iter()
             .map(|raw| RuleRecord::parse(raw.id, &raw.text))
             .collect();
+        for rule in &mut parsed {
+            if let Some(previous) = self
+                .rules
+                .iter()
+                .find(|old| old.id == rule.id && old.raw_text == rule.raw_text)
+            {
+                rule.preserve_provenance_from(previous);
+            }
+        }
+        self.rules = parsed;
         self.rules_fresh = true;
         self.reject_analysis = None;
         self.reject_analysis_settled = false;
@@ -304,6 +319,54 @@ impl ReadOnlyState {
         self.reject_analysis_settled = false;
         self.last_rule_sync = Some(Instant::now());
         self.bump_revision();
+    }
+
+    /// Build a same-revision verification view from a preflight read.
+    ///
+    /// This view is never stored as canonical state and never bumps the
+    /// snapshot revision. The guard compares it to the confirmed basis.
+    pub(crate) fn build_verification_state(
+        &self,
+        raw_devices: &[RawDevice],
+        raw_rules: &[RawRule],
+        implicit_policy_target: String,
+        reject_analysis: RejectAnalysis,
+    ) -> Self {
+        let devices = raw_devices
+            .iter()
+            .map(|raw| {
+                let record = DeviceRecord::parse(raw.id, &raw.rule);
+                (record.id, record)
+            })
+            .collect();
+        let rules = raw_rules
+            .iter()
+            .map(|raw| {
+                let mut record = RuleRecord::parse(raw.id, &raw.text);
+                if let Some(previous) = self
+                    .rules
+                    .iter()
+                    .find(|old| old.id == record.id && old.raw_text == record.raw_text)
+                {
+                    record.preserve_provenance_from(previous);
+                }
+                record
+            })
+            .collect();
+        let mut view = Self::new(self.generation);
+        view.revision = self.revision;
+        view.devices = devices;
+        view.rules = rules;
+        view.status = self.status;
+        view.devices_fresh = true;
+        view.rules_fresh = true;
+        view.parameter_fresh = true;
+        view.reject_analysis_settled = true;
+        view.last_device_sync = Some(Instant::now());
+        view.last_rule_sync = Some(Instant::now());
+        view.implicit_policy_target = Some(implicit_policy_target);
+        view.reject_analysis = Some(reject_analysis);
+        view
     }
 
     pub fn set_implicit_policy_target(&mut self, value: impl Into<String>) {
@@ -452,6 +515,32 @@ impl EventRecord {
                 new_target: None,
                 rule_id: None,
                 detail: Some(format!("{stream}: {detail}")),
+            },
+            BackendEvent::ServiceOwnerChanged { has_owner, .. } => Self {
+                sequence,
+                received_at,
+                kind: EventKind::ServiceOwnerChanged,
+                device_id: None,
+                device_label: None,
+                old_target: None,
+                new_target: None,
+                rule_id: None,
+                detail: Some(if has_owner {
+                    "service owner present".to_owned()
+                } else {
+                    "service owner lost".to_owned()
+                }),
+            },
+            BackendEvent::SignalGap { dropped } => Self {
+                sequence,
+                received_at,
+                kind: EventKind::SignalGap,
+                device_id: None,
+                device_label: None,
+                old_target: None,
+                new_target: None,
+                rule_id: None,
+                detail: Some(format!("{dropped} signal(s) dropped")),
             },
         }
     }

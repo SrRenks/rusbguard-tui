@@ -115,6 +115,13 @@ impl RuleRecord {
         self.provenance.is_session_added()
     }
 
+    pub(crate) fn preserve_provenance_from(&mut self, previous: &Self) {
+        if self.id == previous.id && self.raw_text == previous.raw_text {
+            self.provenance = previous.provenance;
+            self.persistence = previous.persistence;
+        }
+    }
+
     pub fn is_reject(&self) -> bool {
         self.target == Some(PolicyTarget::Reject)
     }

@@ -82,6 +82,13 @@ pub enum BackendEvent {
         stream: String,
         detail: String,
     },
+    ServiceOwnerChanged {
+        has_owner: bool,
+        owner: Option<String>,
+    },
+    SignalGap {
+        dropped: u64,
+    },
 }
 
 impl fmt::Debug for BackendEvent {
@@ -94,6 +101,8 @@ impl fmt::Debug for BackendEvent {
             Self::PropertyParameterChanged { .. } => "PropertyParameterChanged",
             Self::SubscriptionLost { .. } => "SubscriptionLost",
             Self::ProtocolError { .. } => "ProtocolError",
+            Self::ServiceOwnerChanged { .. } => "ServiceOwnerChanged",
+            Self::SignalGap { .. } => "SignalGap",
         };
         write!(formatter, "BackendEvent::{variant}")
     }
@@ -209,4 +218,9 @@ pub trait UsbGuardBackend: Send + Sync {
     ) -> impl Future<Output = Result<String, BackendError>> + Send;
 
     fn subscribe_events(&self) -> Result<BackendEventStream, BackendError>;
+
+    /// Return and reset the count of signals dropped by a bounded queue.
+    fn take_dropped_signal_count(&self) -> u64 {
+        0
+    }
 }

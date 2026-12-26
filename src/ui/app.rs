@@ -77,6 +77,11 @@ impl App {
         &mut self.state
     }
 
+    pub fn replace_state(&mut self, state: ReadOnlyState) {
+        self.state = state;
+        self.clamp_selection();
+    }
+
     pub fn selected_device(&self) -> usize {
         self.device_selected
     }
