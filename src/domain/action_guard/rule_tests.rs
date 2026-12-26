@@ -61,6 +61,7 @@ fn session_rule_removal_is_single_use_and_redacts_raw_text() {
     assert_eq!(parts.position, 0);
     assert_eq!(parts.operation_id, offer.id());
     assert_eq!(parts.connection_generation, ConnectionGeneration::new(1));
+    assert!(parts.provenance.is_session_added());
 }
 
 #[test]

@@ -2,4 +2,4 @@
 
 pub mod dbus;
 
-pub use dbus::DbusBackend;
+pub use dbus::{DbusBackend, MUTATION_TIMEOUT};

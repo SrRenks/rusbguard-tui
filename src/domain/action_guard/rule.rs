@@ -259,6 +259,7 @@ impl<'guard> VerifiedRuleTarget<'guard> {
             position: self.position,
             connection_generation: self.connection_generation,
             snapshot_revision: self.snapshot_revision,
+            provenance: self.provenance,
         }
     }
 }
@@ -287,4 +288,5 @@ pub(crate) struct VerifiedRuleTargetParts {
     pub(crate) position: usize,
     pub(crate) connection_generation: ConnectionGeneration,
     pub(crate) snapshot_revision: SnapshotRevision,
+    pub(crate) provenance: RuleProvenance,
 }

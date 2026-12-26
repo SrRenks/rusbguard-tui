@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use futures_util::stream;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Mutex as AsyncMutex, mpsc, oneshot};
 use tokio::task::JoinHandle;
 use zbus::Connection;
 use zbus::proxy;
@@ -15,6 +15,11 @@ use crate::domain::backend::{
 use crate::domain::error::BackendError;
 use crate::domain::identity::{DeviceId, RuleId};
 
+mod mutation;
+#[cfg(test)]
+mod mutation_fixture;
+#[cfg(test)]
+mod mutation_tests;
 mod signals;
 
 pub const SERVICE_NAME: &str = "org.usbguard1";
@@ -22,6 +27,7 @@ pub const SERVICE_PATH: &str = "/org/usbguard1";
 pub const POLICY_PATH: &str = "/org/usbguard1/Policy";
 pub const DEVICES_PATH: &str = "/org/usbguard1/Devices";
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
+pub const MUTATION_TIMEOUT: Duration = Duration::from_secs(120);
 const SIGNAL_CHANNEL_CAPACITY: usize = 128;
 
 #[proxy(
@@ -58,6 +64,9 @@ trait UsbGuardRoot {
 trait UsbGuardPolicy {
     #[zbus(name = "listRules")]
     fn list_rules(&self, label: &str) -> zbus::Result<Vec<(u32, String)>>;
+
+    #[zbus(name = "removeRule", no_autostart, allow_interactive_auth)]
+    fn remove_rule(&self, id: u32) -> zbus::Result<()>;
 }
 
 #[proxy(
@@ -68,6 +77,9 @@ trait UsbGuardPolicy {
 trait UsbGuardDevices {
     #[zbus(name = "listDevices")]
     fn list_devices(&self, query: &str) -> zbus::Result<Vec<(u32, String)>>;
+
+    #[zbus(name = "applyDevicePolicy", no_autostart, allow_interactive_auth)]
+    fn apply_device_policy(&self, id: u32, target: u32, permanent: bool) -> zbus::Result<u32>;
 
     #[zbus(signal)]
     fn device_presence_changed(
@@ -105,12 +117,14 @@ pub struct DbusBackend {
     connection: Connection,
     events: Mutex<Option<mpsc::Receiver<BackendEvent>>>,
     signal_tasks: Vec<JoinHandle<()>>,
+    mutation_timeout: Duration,
+    mutation_slot: AsyncMutex<()>,
 }
 
 impl DbusBackend {
     pub async fn connect_system() -> Result<Self, BackendError> {
         let connection = Connection::system().await.map_err(map_zbus_error)?;
-        Self::from_connection(connection).await
+        Self::from_connection_with_mutation_timeout(connection, MUTATION_TIMEOUT).await
     }
 
     pub async fn connect_address(address: &str) -> Result<Self, BackendError> {
@@ -118,10 +132,25 @@ impl DbusBackend {
             .build()
             .await
             .map_err(map_zbus_error)?;
-        Self::from_connection(connection).await
+        Self::from_connection_with_mutation_timeout(connection, MUTATION_TIMEOUT).await
     }
 
-    async fn from_connection(connection: Connection) -> Result<Self, BackendError> {
+    #[cfg(test)]
+    async fn connect_address_with_mutation_timeout(
+        address: &str,
+        mutation_timeout: Duration,
+    ) -> Result<Self, BackendError> {
+        let connection = zbus::connection::Builder::address(address)
+            .build()
+            .await
+            .map_err(map_zbus_error)?;
+        Self::from_connection_with_mutation_timeout(connection, mutation_timeout).await
+    }
+
+    async fn from_connection_with_mutation_timeout(
+        connection: Connection,
+        mutation_timeout: Duration,
+    ) -> Result<Self, BackendError> {
         let (sender, receiver) = mpsc::channel(SIGNAL_CHANNEL_CAPACITY);
         let mut handles = Vec::new();
         let mut ready_receivers = Vec::new();
@@ -166,6 +195,8 @@ impl DbusBackend {
                 connection,
                 events: Mutex::new(Some(receiver)),
                 signal_tasks: handles,
+                mutation_timeout: mutation_timeout.min(MUTATION_TIMEOUT),
+                mutation_slot: AsyncMutex::new(()),
             }),
             Err(error) => {
                 for handle in handles {

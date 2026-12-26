@@ -13,7 +13,10 @@ pub mod rule;
 pub mod rule_syntax;
 pub mod state;
 
-pub use backend::{BackendEvent, DeviceQuery, RawDevice, RawRule, UsbGuardBackend};
+pub use backend::{
+    BackendEvent, DeviceQuery, MutationCallResult, MutationFailure, MutationUncertainty, RawDevice,
+    RawRule, UsbGuardBackend, UsbGuardMutationBackend,
+};
 pub use device::{AuthorizationTarget, DeviceRecord};
 pub use error::BackendError;
 pub use identity::{ConnectionGeneration, DeviceFingerprint, DeviceId, RuleId, SnapshotRevision};

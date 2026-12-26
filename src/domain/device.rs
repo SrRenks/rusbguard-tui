@@ -30,6 +30,14 @@ impl AuthorizationTarget {
         }
     }
 
+    pub const fn as_number(self) -> u32 {
+        match self {
+            Self::Allow => 0,
+            Self::Block => 1,
+            Self::Reject => 2,
+        }
+    }
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Allow => "allow",
@@ -237,6 +245,20 @@ mod tests {
         "block id 1d6b:0002 serial \"SYNTHETIC-ROOT-SERIAL\" name \"Fake Root Hub\" \
          hash \"0123456789abcdef0123456789abcdef\" parent-hash \"root\" \
          via-port \"usb1\" with-interface 09:00:00 with-connect-type \"hardwired\""
+    }
+
+    #[test]
+    fn authorization_target_numbers_roundtrip() {
+        for target in [
+            AuthorizationTarget::Allow,
+            AuthorizationTarget::Block,
+            AuthorizationTarget::Reject,
+        ] {
+            assert_eq!(
+                AuthorizationTarget::from_number(target.as_number()),
+                Some(target)
+            );
+        }
     }
 
     #[test]

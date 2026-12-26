@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
 
-//! Read-only foundation for a USBGuard D-Bus terminal interface.
+//! Domain, D-Bus and terminal foundations for a USBGuard interface.
 //!
-//! Phase 1 exposes only read operations and event subscriptions. Device and
-//! policy mutations are deliberately not part of the backend trait.
+//! The read-only backend trait exposes reads and event subscriptions. The
+//! separate mutation backend port accepts only guard-minted, single-use
+//! targets; it is not wired into the worker, terminal or TUI in this increment.
 
 pub mod backend;
 pub mod domain;

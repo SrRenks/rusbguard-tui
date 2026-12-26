@@ -27,3 +27,6 @@ pub use device::{
 pub use guard::{ActionGuard, CONFIRMATION_TTL};
 pub use offer::{ActionOffer, GuardError, MutationHold, MutationOutcome, OfferId, OfferKind};
 pub use rule::{ConfirmedRuleRemoval, RuleHandle, RuleRemovalBasis, VerifiedRuleTarget};
+
+pub(crate) use device::VerifiedDeviceTargetParts;
+pub(crate) use rule::VerifiedRuleTargetParts;
