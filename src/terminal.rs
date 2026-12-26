@@ -6,10 +6,10 @@ use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use tokio::sync::mpsc::error::TrySendError;
 
-use usbguard_tui_rs::signal_guard::{SignalWatcher, TerminationSignal};
-use usbguard_tui_rs::terminal_guard::TerminalGuard;
-use usbguard_tui_rs::ui::{App, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, UiAction, render};
-use usbguard_tui_rs::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
+use rusbguard_tui::signal_guard::{SignalWatcher, TerminationSignal};
+use rusbguard_tui::terminal_guard::TerminalGuard;
+use rusbguard_tui::ui::{App, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, UiAction, render};
+use rusbguard_tui::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
 /// Result of the terminal lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

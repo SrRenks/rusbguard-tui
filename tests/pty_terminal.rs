@@ -69,12 +69,12 @@ fn attach_pty(command: &mut Command, pty: &Pty) {
 }
 
 fn isolated_binary() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_usbguard-tui-rs"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_rusbguard-tui"));
     command
         .env("TERM", "xterm-256color")
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
-            "unix:path=/tmp/usbguard-tui-nonexistent-system-bus",
+            "unix:path=/tmp/rusbguard-tui-nonexistent-system-bus",
         )
         .env_remove("DBUS_SESSION_BUS_ADDRESS");
     command
@@ -291,13 +291,13 @@ fn external_sigint_restores_terminal() {
 #[test]
 #[ignore]
 fn pty_draw_error_helper() {
-    if std::env::var("USBGUARD_TUI_DRAW_HELPER").is_err() {
+    if std::env::var("RUSBGUARD_TUI_DRAW_HELPER").is_err() {
         return;
     }
     use ratatui::Terminal;
     use ratatui::backend::CrosstermBackend;
     use std::io::Write;
-    let mut guard = usbguard_tui_rs::terminal_guard::TerminalGuard::enter().expect("guard");
+    let mut guard = rusbguard_tui::terminal_guard::TerminalGuard::enter().expect("guard");
     let backend = CrosstermBackend::new(std::io::stdout());
     let mut terminal = Terminal::new(backend).expect("terminal");
     terminal
@@ -333,7 +333,7 @@ fn draw_error_after_start_restores_terminal() {
         .arg("pty_draw_error_helper")
         .arg("--ignored")
         .arg("--nocapture")
-        .env("USBGUARD_TUI_DRAW_HELPER", "1")
+        .env("RUSBGUARD_TUI_DRAW_HELPER", "1")
         .stdin(Stdio::from(duplicate(pty.slave)))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -381,10 +381,10 @@ fn draw_error_after_start_restores_terminal() {
 #[test]
 #[ignore]
 fn pty_panic_helper() {
-    if std::env::var("USBGUARD_TUI_PTY_HELPER").is_err() {
+    if std::env::var("RUSBGUARD_TUI_PTY_HELPER").is_err() {
         return;
     }
-    let _guard = usbguard_tui_rs::terminal_guard::TerminalGuard::enter().expect("terminal guard");
+    let _guard = rusbguard_tui::terminal_guard::TerminalGuard::enter().expect("terminal guard");
     panic!("intentional panic for terminal restoration test");
 }
 
@@ -398,7 +398,7 @@ fn panic_restores_terminal_raw_mode() {
         .arg("pty_panic_helper")
         .arg("--ignored")
         .arg("--nocapture")
-        .env("USBGUARD_TUI_PTY_HELPER", "1");
+        .env("RUSBGUARD_TUI_PTY_HELPER", "1");
     attach_pty(&mut command, &pty);
     let mut child = command.spawn().expect("spawn helper");
     let status = wait_exit(&mut child, Duration::from_secs(10));

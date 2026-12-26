@@ -6,13 +6,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::StreamExt;
-use usbguard_tui_rs::backend::DbusBackend;
-use usbguard_tui_rs::domain::backend::{
-    BackendEvent, DeviceEventKind, DeviceQuery, UsbGuardBackend,
-};
-use usbguard_tui_rs::domain::device::AuthorizationTarget;
-use usbguard_tui_rs::domain::error::BackendError;
-use usbguard_tui_rs::domain::identity::DeviceId;
+use rusbguard_tui::backend::DbusBackend;
+use rusbguard_tui::domain::backend::{BackendEvent, DeviceEventKind, DeviceQuery, UsbGuardBackend};
+use rusbguard_tui::domain::device::AuthorizationTarget;
+use rusbguard_tui::domain::error::BackendError;
+use rusbguard_tui::domain::identity::DeviceId;
 use zbus::object_server::SignalEmitter;
 
 struct TestBus {
@@ -28,8 +26,10 @@ impl TestBus {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let directory =
-            std::env::temp_dir().join(format!("usbguard-tui-test-{}-{unique}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!(
+            "rusbguard-tui-test-{}-{unique}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&directory).unwrap();
         let mut child = Command::new("dbus-daemon")
             .args(["--session", "--print-address=1", "--nofork"])

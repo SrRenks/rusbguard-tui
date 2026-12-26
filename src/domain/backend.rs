@@ -188,8 +188,8 @@ pub enum MutationUncertainty {
 ///
 /// Raw identifiers cannot be passed:
 /// ```compile_fail
-/// use usbguard_tui_rs::backend::DbusBackend;
-/// use usbguard_tui_rs::domain::backend::UsbGuardMutationBackend;
+/// use rusbguard_tui::backend::DbusBackend;
+/// use rusbguard_tui::domain::backend::UsbGuardMutationBackend;
 /// async fn raw_calls(backend: &DbusBackend) {
 ///     let _ = backend.apply_temporary_device_policy(1, 0, false).await;
 ///     let _ = backend.remove_rule(7).await;

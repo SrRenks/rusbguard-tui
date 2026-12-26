@@ -61,7 +61,7 @@ impl SignalWatcher {
         let thread_signal = Arc::clone(&signal);
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         std::thread::Builder::new()
-            .name("usbguard-signal-watcher".to_owned())
+            .name("rusbguard-signal-watcher".to_owned())
             .spawn(move || watch_signals(thread_signal, ready_tx))
             .map_err(|error| format!("could not start signal watcher: {error}"))?;
         match ready_rx.recv_timeout(Duration::from_secs(5)) {

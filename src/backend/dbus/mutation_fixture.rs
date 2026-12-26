@@ -22,7 +22,7 @@ impl TestBus {
             .unwrap()
             .as_nanos();
         let directory = std::env::temp_dir().join(format!(
-            "usbguard-tui-mutation-{}-{unique}",
+            "rusbguard-tui-mutation-{}-{unique}",
             std::process::id()
         ));
         std::fs::create_dir_all(&directory).unwrap();

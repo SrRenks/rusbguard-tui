@@ -59,11 +59,11 @@ struct VerifiedOperation {
 /// compile:
 /// ```compile_fail
 /// use std::time::Instant;
-/// use usbguard_tui_rs::domain::action_guard::{
+/// use rusbguard_tui::domain::action_guard::{
 ///     ActionGuard, DeviceAction, DeviceHandle, Persistence,
 /// };
-/// use usbguard_tui_rs::domain::{ConnectionGeneration, DeviceId, ReadOnlyState};
-/// use usbguard_tui_rs::domain::backend::RawDevice;
+/// use rusbguard_tui::domain::{ConnectionGeneration, DeviceId, ReadOnlyState};
+/// use rusbguard_tui::domain::backend::RawDevice;
 ///
 /// let mut state = ReadOnlyState::new(ConnectionGeneration::new(1));
 /// state.set_connected(ConnectionGeneration::new(1));

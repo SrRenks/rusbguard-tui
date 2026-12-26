@@ -3,18 +3,18 @@ mod terminal;
 
 use std::process::ExitCode;
 
-use usbguard_tui_rs::security;
-use usbguard_tui_rs::ui::text::sanitize;
+use rusbguard_tui::security;
+use rusbguard_tui::ui::text::sanitize;
 
 fn main() -> ExitCode {
     if let Err(error) = security::ensure_non_root() {
-        eprintln!("usbguard-tui-rs: {error}");
+        eprintln!("rusbguard-tui: {error}");
         return ExitCode::FAILURE;
     }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments.first().map(String::as_str) {
         Some("--version") => {
-            println!("usbguard-tui-rs {}", env!("CARGO_PKG_VERSION"));
+            println!("rusbguard-tui {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Some("--help") => {
@@ -37,7 +37,7 @@ fn main() -> ExitCode {
             Ok(terminal::RunOutcome::Completed) => ExitCode::SUCCESS,
             Ok(terminal::RunOutcome::Signal(signal)) => ExitCode::from(signal.exit_code()),
             Err(error) => {
-                eprintln!("usbguard-tui-rs: {error}");
+                eprintln!("rusbguard-tui: {error}");
                 ExitCode::FAILURE
             }
         },
@@ -46,13 +46,13 @@ fn main() -> ExitCode {
 
 fn print_help() {
     println!(
-        "usbguard-tui-rs {}\n\n\
+        "rusbguard-tui {}\n\n\
          USBGuard D-Bus terminal interface with guarded temporary mutations.\n\n\
          Usage:\n\
-           usbguard-tui-rs           run the TUI\n\
-           usbguard-tui-rs --probe   run one headless read-only D-Bus probe\n\
-           usbguard-tui-rs --version\n\
-           usbguard-tui-rs --help\n\n\
+           rusbguard-tui           run the TUI\n\
+           rusbguard-tui --probe   run one headless read-only D-Bus probe\n\
+           rusbguard-tui --version\n\
+           rusbguard-tui --help\n\n\
          Run as a non-root user. Refuses effective UID 0. Requires the\n\
          org.usbguard1 D-Bus service and Polkit authorization for mutations.\n\
          Temporary allow/block requires explicit confirmation. Permanent\n\

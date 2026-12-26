@@ -70,7 +70,7 @@ where
     let (command_tx, command_rx) = command_channel(COMMAND_CHANNEL_CAPACITY);
     let spawn_error_tx = event_tx.clone();
     let spawn = thread::Builder::new()
-        .name("usbguard-engine-worker".to_owned())
+        .name("rusbguard-engine-worker".to_owned())
         .spawn(move || {
             let mut sink = EventSink::new(event_tx);
             let runtime = match tokio::runtime::Builder::new_current_thread()

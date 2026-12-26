@@ -117,14 +117,14 @@ impl RuleRemovalBasis {
 ///
 /// It is not `Clone`:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::ConfirmedRuleRemoval;
+/// use rusbguard_tui::domain::action_guard::ConfirmedRuleRemoval;
 /// fn require_clone<T: Clone>() {}
 /// require_clone::<ConfirmedRuleRemoval<'static>>();
 /// ```
 ///
 /// Its constructor is not public:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::ConfirmedRuleRemoval;
+/// use rusbguard_tui::domain::action_guard::ConfirmedRuleRemoval;
 /// let _ = ConfirmedRuleRemoval::new(unreachable!(), unreachable!(), unreachable!(), unreachable!());
 /// ```
 pub struct ConfirmedRuleRemoval<'guard> {
@@ -212,14 +212,14 @@ impl fmt::Debug for ConfirmedRuleRemoval<'_> {
 ///
 /// It is not `Clone`:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::VerifiedRuleTarget;
+/// use rusbguard_tui::domain::action_guard::VerifiedRuleTarget;
 /// fn require_clone<T: Clone>() {}
 /// require_clone::<VerifiedRuleTarget<'static>>();
 /// ```
 ///
 /// Its constructor is not public:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::VerifiedRuleTarget;
+/// use rusbguard_tui::domain::action_guard::VerifiedRuleTarget;
 /// let _ = VerifiedRuleTarget::new(unreachable!(), unreachable!(), unreachable!());
 /// ```
 pub struct VerifiedRuleTarget<'guard> {

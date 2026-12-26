@@ -124,7 +124,7 @@ impl DeviceHandle {
 ///
 /// The constructor and fields are private to the guard module:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::ActionBasis;
+/// use rusbguard_tui::domain::action_guard::ActionBasis;
 /// let _ = ActionBasis::new(unreachable!(), unreachable!(), unreachable!(), unreachable!(), unreachable!(), unreachable!());
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -196,14 +196,14 @@ impl ActionBasis {
 ///
 /// It is not `Clone`:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::ConfirmedIntent;
+/// use rusbguard_tui::domain::action_guard::ConfirmedIntent;
 /// fn require_clone<T: Clone>() {}
 /// require_clone::<ConfirmedIntent<'static>>();
 /// ```
 ///
 /// Its constructor is not public:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::ConfirmedIntent;
+/// use rusbguard_tui::domain::action_guard::ConfirmedIntent;
 /// let _ = ConfirmedIntent::new(unreachable!(), unreachable!(), unreachable!(), unreachable!());
 /// ```
 pub struct ConfirmedIntent<'guard> {
@@ -310,14 +310,14 @@ impl fmt::Debug for ConfirmedIntent<'_> {
 ///
 /// It is not `Clone`:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::VerifiedDeviceTarget;
+/// use rusbguard_tui::domain::action_guard::VerifiedDeviceTarget;
 /// fn require_clone<T: Clone>() {}
 /// require_clone::<VerifiedDeviceTarget<'static>>();
 /// ```
 ///
 /// Its constructor is not public:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::action_guard::VerifiedDeviceTarget;
+/// use rusbguard_tui::domain::action_guard::VerifiedDeviceTarget;
 /// let _ = VerifiedDeviceTarget::new(unreachable!(), unreachable!(), unreachable!());
 /// ```
 pub struct VerifiedDeviceTarget<'guard> {

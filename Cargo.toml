@@ -1,18 +1,18 @@
 [package]
-name = "usbguard-tui-rs"
+name = "rusbguard-tui"
 version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Guarded USBGuard D-Bus terminal UI"
+description = "Rust terminal interface for USBGuard over D-Bus"
 license = "MIT"
 publish = false
 
 [lib]
-name = "usbguard_tui_rs"
+name = "rusbguard_tui"
 path = "src/lib.rs"
 
 [[bin]]
-name = "usbguard-tui-rs"
+name = "rusbguard-tui"
 path = "src/main.rs"
 
 [dependencies]

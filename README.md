@@ -1,6 +1,6 @@
-# usbguard-tui-rs
+# rusbguard-tui
 
-USBGuard terminal UI over D-Bus, written in Rust. The TUI shows USBGuard
+Rust terminal interface for USBGuard over D-Bus. The TUI shows USBGuard
 devices, events, rules and diagnostics, and exposes guarded temporary allow and
 block actions plus provenance-restricted rule removal. Every mutation uses an
 opaque engine offer, an explicit default-Cancel confirmation and fresh
@@ -10,8 +10,10 @@ metadata, AUR submission and push remain owner-authorized actions. See
 Increment 5 verification and
 TODO.md.
 
-The final project and AUR package name is **`usbguard-tui-rs`**. It is not
-published to the AUR or crates.io yet.
+The canonical project and AUR package name is **`rusbguard-tui`**. It is not
+published to the AUR or crates.io yet. The earlier development name
+`usbguard-tui-rs` is retained in historical Increment 1-5 evidence; see
+docs/name-transition.md.
 
 ## Current status
 
@@ -107,7 +109,7 @@ Test composition in this checkout:
 - 12 compile-fail doctests for token privacy, non-`Clone`, private construction
   and raw-ID mutation rejection.
 
-Exit after build with `target/release/usbguard-tui-rs`. The binary is also
+Exit after build with `target/release/rusbguard-tui`. The binary is also
 buildable as a static musl executable with
 `cargo build --release --locked --target x86_64-unknown-linux-musl`.
 
@@ -129,14 +131,14 @@ Local source install, without an AUR package:
 
 ```sh
 cargo build --release --locked
-sudo install -Dm0755 target/release/usbguard-tui-rs /usr/local/bin/usbguard-tui-rs
+sudo install -Dm0755 target/release/rusbguard-tui /usr/local/bin/rusbguard-tui
 ```
 
 Run as the normal desktop user, not with `sudo`:
 
 ```sh
-usbguard-tui-rs
-usbguard-tui-rs --probe   # headless read-only smoke/diagnostic
+rusbguard-tui
+rusbguard-tui --probe   # headless read-only smoke/diagnostic
 ```
 
 Effective UID 0 is refused before arguments, terminal setup or D-Bus access.

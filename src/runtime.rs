@@ -1,8 +1,8 @@
-use usbguard_tui_rs::backend::DbusBackend;
-use usbguard_tui_rs::domain::backend::{DeviceQuery, UsbGuardBackend};
-use usbguard_tui_rs::domain::reject::{RejectImpact, analyze_reject_impact};
-use usbguard_tui_rs::domain::rule::RuleRecord;
-use usbguard_tui_rs::ui::text::sanitize;
+use rusbguard_tui::backend::DbusBackend;
+use rusbguard_tui::domain::backend::{DeviceQuery, UsbGuardBackend};
+use rusbguard_tui::domain::reject::{RejectImpact, analyze_reject_impact};
+use rusbguard_tui::domain::rule::RuleRecord;
+use rusbguard_tui::ui::text::sanitize;
 
 pub fn probe_blocking() -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -49,7 +49,7 @@ async fn probe() -> Result<(), String> {
         analysis.unparseable_rule_ids.len()
     );
     for raw in &devices {
-        let record = usbguard_tui_rs::domain::device::DeviceRecord::parse(raw.id, &raw.rule);
+        let record = rusbguard_tui::domain::device::DeviceRecord::parse(raw.id, &raw.rule);
         let reject = match analysis.impact_for(raw.id) {
             Some(RejectImpact::Clear { .. }) => "clear",
             Some(RejectImpact::Candidate { .. }) => "candidate",

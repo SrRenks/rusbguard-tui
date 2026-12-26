@@ -30,7 +30,7 @@ impl RulePersistence {
 ///
 /// External code cannot construct a session-added provenance:
 /// ```compile_fail
-/// use usbguard_tui_rs::domain::rule::{
+/// use rusbguard_tui::domain::rule::{
 ///     RulePersistence, RuleProvenance, SessionRuleOrigin,
 /// };
 /// let _ = RuleProvenance::SessionAdded {
