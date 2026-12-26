@@ -38,7 +38,7 @@ impl fmt::Display for RuleId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ConnectionGeneration(u64);
 
 impl ConnectionGeneration {
@@ -51,7 +51,7 @@ impl ConnectionGeneration {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SnapshotRevision(u64);
 
 impl SnapshotRevision {
@@ -69,7 +69,7 @@ impl SnapshotRevision {
 /// Missing fields are represented as `None`; they are never replaced with
 /// placeholder values. The hash is a descriptor fingerprint, not evidence of
 /// cryptographic authenticity.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct DeviceFingerprint {
     pub vid_pid: Option<String>,
     pub name: Option<String>,
@@ -79,6 +79,30 @@ pub struct DeviceFingerprint {
     pub via_port: Option<String>,
     pub interfaces: Vec<String>,
     pub connect_type: Option<String>,
+}
+
+impl fmt::Debug for DeviceFingerprint {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("DeviceFingerprint")
+            .field("vid_pid", &self.vid_pid)
+            .field("name", &self.name)
+            .field("serial", &redacted_presence(&self.serial))
+            .field("hash", &redacted_presence(&self.hash))
+            .field("parent_hash", &redacted_presence(&self.parent_hash))
+            .field("via_port", &self.via_port)
+            .field("interfaces", &self.interfaces)
+            .field("connect_type", &self.connect_type)
+            .finish()
+    }
+}
+
+fn redacted_presence(value: &Option<String>) -> &'static str {
+    if value.is_some() {
+        "<redacted>"
+    } else {
+        "<absent>"
+    }
 }
 
 impl DeviceFingerprint {
@@ -113,4 +137,26 @@ fn is_base64_sha256_hash(value: &str) -> bool {
 
 fn is_base64_char(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'+' || byte == b'/'
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_redacts_serial_and_all_hash_values() {
+        let fingerprint = DeviceFingerprint {
+            vid_pid: Some("1:2".to_owned()),
+            name: Some("Keyboard".to_owned()),
+            serial: Some("SERIAL-SECRET".to_owned()),
+            hash: Some("HASH-SECRET".to_owned()),
+            parent_hash: Some("PARENT-HASH-SECRET".to_owned()),
+            ..DeviceFingerprint::default()
+        };
+        let debug = format!("{fingerprint:?}");
+        assert!(!debug.contains("SERIAL-SECRET"));
+        assert!(!debug.contains("HASH-SECRET"));
+        assert!(!debug.contains("PARENT-HASH-SECRET"));
+        assert!(debug.contains("<redacted>"));
+    }
 }

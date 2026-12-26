@@ -1,3 +1,5 @@
+use std::fmt;
+
 use crate::domain::error::RuleSyntaxError;
 use crate::domain::identity::{DeviceFingerprint, DeviceId, is_valid_device_hash};
 use crate::domain::rule_syntax::{Token, tokenize};
@@ -37,13 +39,26 @@ impl AuthorizationTarget {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DeviceRecord {
     pub id: DeviceId,
     pub raw_rule: String,
     pub target: Option<AuthorizationTarget>,
     pub fingerprint: DeviceFingerprint,
     pub parse_error: Option<String>,
+}
+
+impl fmt::Debug for DeviceRecord {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("DeviceRecord")
+            .field("id", &self.id)
+            .field("target", &self.target)
+            .field("fingerprint", &self.fingerprint)
+            .field("parse_error", &self.parse_error)
+            .field("raw_rule", &"<redacted>")
+            .finish()
+    }
 }
 
 impl DeviceRecord {

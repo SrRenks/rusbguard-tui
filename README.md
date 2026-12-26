@@ -146,6 +146,12 @@ the isolated real-daemon harness, and the remaining gaps. In short:
 
 Raw logs are in evidence/.
 
+## Documentation
+
+- Documentation index
+- Phase 1 quality audit and audit findings
+- Phase 2 planning: specification, state and execution contract, risk matrix and implementation plan
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

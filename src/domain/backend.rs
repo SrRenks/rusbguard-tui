@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -38,7 +39,7 @@ pub enum DeviceEventKind {
     Remove,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum BackendEvent {
     DevicePresenceChanged {
         id: DeviceId,
@@ -80,6 +81,21 @@ pub enum BackendEvent {
         stream: String,
         detail: String,
     },
+}
+
+impl fmt::Debug for BackendEvent {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let variant = match self {
+            Self::DevicePresenceChanged { .. } => "DevicePresenceChanged",
+            Self::DevicePolicyChanged { .. } => "DevicePolicyChanged",
+            Self::DevicePolicyApplied { .. } => "DevicePolicyApplied",
+            Self::ExceptionMessage { .. } => "ExceptionMessage",
+            Self::PropertyParameterChanged { .. } => "PropertyParameterChanged",
+            Self::SubscriptionLost { .. } => "SubscriptionLost",
+            Self::ProtocolError { .. } => "ProtocolError",
+        };
+        write!(formatter, "BackendEvent::{variant}")
+    }
 }
 
 pub type BackendEventStream = Pin<Box<dyn Stream<Item = BackendEvent> + Send + 'static>>;

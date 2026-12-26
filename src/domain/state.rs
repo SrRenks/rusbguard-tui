@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, VecDeque};
+use std::fmt;
 use std::time::Instant;
 
 use crate::domain::backend::{BackendEvent, DeviceEventKind, RawDevice, RawRule};
@@ -47,7 +48,7 @@ impl EventKind {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct EventRecord {
     pub sequence: u64,
     pub received_at: Instant,
@@ -60,7 +61,22 @@ pub struct EventRecord {
     pub detail: Option<String>,
 }
 
-#[derive(Debug)]
+impl fmt::Debug for EventRecord {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("EventRecord")
+            .field("sequence", &self.sequence)
+            .field("kind", &self.kind)
+            .field("device_id", &self.device_id)
+            .field("device_label", &self.device_label)
+            .field("old_target", &self.old_target)
+            .field("new_target", &self.new_target)
+            .field("rule_id", &self.rule_id)
+            .field("detail", &self.detail.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
+}
+
 pub struct ReadOnlyState {
     generation: ConnectionGeneration,
     revision: SnapshotRevision,
@@ -70,6 +86,8 @@ pub struct ReadOnlyState {
     status: ConnectionStatus,
     devices_fresh: bool,
     rules_fresh: bool,
+    parameter_fresh: bool,
+    reject_analysis_settled: bool,
     last_device_sync: Option<Instant>,
     last_rule_sync: Option<Instant>,
     last_error: Option<String>,
@@ -84,6 +102,12 @@ impl Default for ReadOnlyState {
     }
 }
 
+impl fmt::Debug for ReadOnlyState {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.diagnostics_snapshot())
+    }
+}
+
 impl ReadOnlyState {
     pub fn new(generation: ConnectionGeneration) -> Self {
         Self {
@@ -95,6 +119,8 @@ impl ReadOnlyState {
             status: ConnectionStatus::Disconnected,
             devices_fresh: false,
             rules_fresh: false,
+            parameter_fresh: false,
+            reject_analysis_settled: false,
             last_device_sync: None,
             last_rule_sync: None,
             last_error: None,
@@ -102,6 +128,23 @@ impl ReadOnlyState {
             reject_analysis: None,
             next_event_sequence: 1,
         }
+    }
+
+    pub fn diagnostics_snapshot(&self) -> String {
+        format!(
+            "status={:?} generation={} revision={} devices={} rules={} events={} \
+             fresh(devices={},rules={},parameter={}) reject_settled={}",
+            self.status,
+            self.generation.get(),
+            self.revision.get(),
+            self.devices.len(),
+            self.rules.len(),
+            self.events.len(),
+            self.devices_fresh,
+            self.rules_fresh,
+            self.parameter_fresh,
+            self.reject_analysis_settled
+        )
     }
 
     pub fn generation(&self) -> ConnectionGeneration {
@@ -144,6 +187,27 @@ impl ReadOnlyState {
         self.rules_fresh
     }
 
+    pub fn parameter_is_fresh(&self) -> bool {
+        self.parameter_fresh
+    }
+
+    pub fn reject_analysis_is_settled(&self) -> bool {
+        self.reject_analysis_settled
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.status == ConnectionStatus::Connected
+    }
+
+    pub fn is_mutation_ready(&self) -> bool {
+        self.is_connected()
+            && self.devices_fresh
+            && self.rules_fresh
+            && self.parameter_fresh
+            && self.reject_analysis_settled
+            && self.reject_analysis.is_some()
+    }
+
     pub fn last_device_sync(&self) -> Option<Instant> {
         self.last_device_sync
     }
@@ -167,36 +231,42 @@ impl ReadOnlyState {
     pub fn set_connecting(&mut self) {
         self.status = ConnectionStatus::Connecting;
         self.last_error = None;
+        self.invalidate_all();
     }
 
     pub fn set_connected(&mut self, generation: ConnectionGeneration) {
         self.generation = generation;
         self.status = ConnectionStatus::Connected;
         self.last_error = None;
+        self.invalidate_all();
     }
 
     pub fn set_disconnected(&mut self, error: impl Into<String>) {
         self.status = ConnectionStatus::Disconnected;
-        self.devices_fresh = false;
-        self.rules_fresh = false;
-        self.reject_analysis = None;
         self.last_error = Some(error.into());
+        self.invalidate_all();
     }
 
     pub fn mark_devices_stale(&mut self, error: impl Into<String>) {
         self.devices_fresh = false;
         self.reject_analysis = None;
+        self.reject_analysis_settled = false;
         self.last_error = Some(error.into());
+        self.bump_revision();
     }
 
     pub fn mark_rules_stale(&mut self, error: impl Into<String>) {
         self.rules_fresh = false;
         self.reject_analysis = None;
+        self.reject_analysis_settled = false;
         self.last_error = Some(error.into());
+        self.bump_revision();
     }
 
     pub fn set_error(&mut self, error: impl Into<String>) {
         self.last_error = Some(error.into());
+        self.parameter_fresh = false;
+        self.bump_revision();
     }
 
     pub fn replace_devices(&mut self, raw_devices: Vec<RawDevice>) {
@@ -209,8 +279,9 @@ impl ReadOnlyState {
             .collect();
         self.devices_fresh = true;
         self.reject_analysis = None;
+        self.reject_analysis_settled = false;
         self.last_device_sync = Some(Instant::now());
-        self.revision = SnapshotRevision::new(self.revision.get() + 1);
+        self.bump_revision();
     }
 
     pub fn replace_rules(&mut self, raw_rules: Vec<RawRule>) {
@@ -220,38 +291,57 @@ impl ReadOnlyState {
             .collect();
         self.rules_fresh = true;
         self.reject_analysis = None;
+        self.reject_analysis_settled = false;
         self.last_rule_sync = Some(Instant::now());
-        self.revision = SnapshotRevision::new(self.revision.get() + 1);
+        self.bump_revision();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn replace_rules_for_test(&mut self, rules: Vec<RuleRecord>) {
+        self.rules = rules;
+        self.rules_fresh = true;
+        self.reject_analysis = None;
+        self.reject_analysis_settled = false;
+        self.last_rule_sync = Some(Instant::now());
+        self.bump_revision();
     }
 
     pub fn set_implicit_policy_target(&mut self, value: impl Into<String>) {
         self.implicit_policy_target = Some(value.into());
+        self.parameter_fresh = true;
+        self.bump_revision();
     }
 
     pub fn set_reject_analysis(&mut self, analysis: RejectAnalysis) {
         self.reject_analysis = Some(analysis);
+        self.reject_analysis_settled = true;
+        self.bump_revision();
     }
 
     pub fn record_event(&mut self, event: BackendEvent) {
-        match &event {
-            BackendEvent::SubscriptionLost { .. } => {
-                self.devices_fresh = false;
-                self.rules_fresh = false;
-            }
-            BackendEvent::ProtocolError { detail, .. } => {
-                self.devices_fresh = false;
-                self.rules_fresh = false;
-                self.reject_analysis = None;
-                self.last_error = Some(detail.clone());
-            }
-            _ => {}
+        if let BackendEvent::ProtocolError { detail, .. } = &event {
+            self.last_error = Some(detail.clone());
         }
+        self.invalidate_all();
         let record = EventRecord::from_backend_event(event, self.next_event_sequence);
         self.next_event_sequence += 1;
         self.events.push_back(record);
         while self.events.len() > EVENT_HISTORY_CAPACITY {
             self.events.pop_front();
         }
+    }
+
+    fn invalidate_all(&mut self) {
+        self.devices_fresh = false;
+        self.rules_fresh = false;
+        self.parameter_fresh = false;
+        self.reject_analysis = None;
+        self.reject_analysis_settled = false;
+        self.bump_revision();
+    }
+
+    fn bump_revision(&mut self) {
+        self.revision = SnapshotRevision::new(self.revision.get() + 1);
     }
 }
 
@@ -409,7 +499,7 @@ mod tests {
             id: RuleId::new(7),
             text: "allow name \"Keyboard\"".to_owned(),
         }]);
-        assert_eq!(state.snapshot_revision().get(), 2);
+        assert_eq!(state.snapshot_revision().get(), 3);
         assert!(state.devices_are_fresh());
         assert!(state.rules_are_fresh());
         assert_eq!(
@@ -467,5 +557,39 @@ mod tests {
         }
         assert_eq!(state.events().len(), EVENT_HISTORY_CAPACITY);
         assert_eq!(state.events().front().unwrap().sequence, 3);
+    }
+
+    #[test]
+    fn every_signal_and_parameter_error_invalidates_dependent_state() {
+        let mut state = ReadOnlyState::default();
+        state.set_connected(ConnectionGeneration::new(1));
+        state.replace_devices(vec![raw_device(1)]);
+        state.replace_rules(Vec::new());
+        state.set_implicit_policy_target("block");
+        state.set_reject_analysis(RejectAnalysis::default());
+        assert!(state.is_mutation_ready());
+        let revision = state.snapshot_revision();
+
+        state.record_event(BackendEvent::ExceptionMessage {
+            context: "test".to_owned(),
+            object: "state".to_owned(),
+            reason: "invalidate".to_owned(),
+        });
+        assert!(state.snapshot_revision() > revision);
+        assert!(!state.is_mutation_ready());
+        assert!(!state.parameter_is_fresh());
+        assert!(!state.reject_analysis_is_settled());
+        assert!(state.reject_analysis().is_none());
+
+        state.replace_devices(vec![raw_device(1)]);
+        state.replace_rules(Vec::new());
+        state.set_implicit_policy_target("block");
+        state.set_reject_analysis(RejectAnalysis::default());
+        assert!(state.is_mutation_ready());
+        let revision = state.snapshot_revision();
+        state.set_error("parameter read failed");
+        assert!(state.snapshot_revision() > revision);
+        assert!(!state.parameter_is_fresh());
+        assert!(!state.is_mutation_ready());
     }
 }
