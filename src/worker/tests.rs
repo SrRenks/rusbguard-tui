@@ -31,6 +31,8 @@ struct Shared {
     mutation_calls: AtomicUsize,
     mutation_result: std::sync::Mutex<Option<MutationCallResult>>,
     mutation_delay: std::sync::Mutex<Option<Duration>>,
+    block_reads: std::sync::atomic::AtomicBool,
+    read_gate: tokio::sync::Notify,
 }
 
 impl Shared {
@@ -60,6 +62,9 @@ impl UsbGuardBackend for FakeBackend {
     async fn list_devices(&self, query: &DeviceQuery) -> Result<Vec<RawDevice>, BackendError> {
         match query {
             DeviceQuery::All => {
+                if self.shared.block_reads.load(Ordering::SeqCst) {
+                    self.shared.read_gate.notified().await;
+                }
                 if let Some(error) = self.shared.devices_error.lock().unwrap().clone() {
                     return Err(error);
                 }
@@ -368,21 +373,23 @@ fn worker_handles_refresh_during_inflight_mutation_once() {
     }
 
     handle.commands.try_send(WorkerCommand::Refresh).unwrap();
-    recv_until(&handle.events, Duration::from_millis(250), |event| {
-        matches!(
-            event,
-            WorkerEvent::View(state)
-                if state.is_mutation_ready()
-                    && state.snapshot_revision() > offer.snapshot_revision
-        )
-    });
-
-    let report = match recv_until(&handle.events, Duration::from_secs(2), |event| {
-        matches!(event, WorkerEvent::Operation(_))
-    }) {
-        WorkerEvent::Operation(result) => result.unwrap(),
-        _ => unreachable!(),
+    let mut saw_higher_revision_view = false;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let report = loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match handle.events.recv_timeout(remaining) {
+            Ok(WorkerEvent::View(state)) => {
+                if state.is_mutation_ready() && state.snapshot_revision() > offer.snapshot_revision
+                {
+                    saw_higher_revision_view = true;
+                }
+            }
+            Ok(WorkerEvent::Operation(result)) => break result.unwrap(),
+            Ok(_) => {}
+            Err(error) => panic!("timed out waiting for serialized reconciliation: {error}"),
+        }
     };
+    assert!(saw_higher_revision_view);
     assert_eq!(report.outcome, MutationOutcome::ObservedApplied);
     assert!(!report.hold_active);
     assert_eq!(shared.mutation_calls.load(Ordering::SeqCst), 1);
@@ -463,6 +470,202 @@ fn worker_stays_responsive_and_delivers_inflight_outcome_on_shutdown() {
     };
     assert_eq!(report.outcome, MutationOutcome::OutcomeUnknown);
     assert!(report.hold_active);
+    assert_eq!(shared.mutation_calls.load(Ordering::SeqCst), 1);
+    let hold_event = recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::Hold(Some(_)))
+    });
+    assert!(matches!(
+        hold_event,
+        WorkerEvent::Hold(Some(hold)) if hold.is_reconciled()
+    ));
+    shutdown(&handle);
+}
+
+#[test]
+fn worker_reports_hold_and_acknowledgement_updates() {
+    let shared = Shared::new();
+    *shared.mutation_result.lock().unwrap() = Some(MutationCallResult::OutcomeUnknown(
+        crate::domain::backend::MutationUncertainty::TimeoutAfterDispatch("unknown".to_owned()),
+    ));
+    let handle = spawn_fake_worker(Arc::clone(&shared));
+    recv_until(&handle.events, Duration::from_secs(2), is_ready_view);
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer {
+            device_id: DeviceId::new(1),
+            action: DeviceAction::Block,
+        })
+        .unwrap();
+    let offer = match recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::Offer(_))
+    }) {
+        WorkerEvent::Offer(result) => result.unwrap(),
+        _ => unreachable!(),
+    };
+    handle
+        .commands
+        .try_send(WorkerCommand::ConfirmOffer {
+            offer_id: offer.offer.id(),
+        })
+        .unwrap();
+    recv_until(
+        &handle.events,
+        Duration::from_secs(2),
+        |event| matches!(event, WorkerEvent::Operation(Ok(report)) if report.outcome == MutationOutcome::OutcomeUnknown),
+    );
+    recv_until(
+        &handle.events,
+        Duration::from_secs(2),
+        |event| matches!(event, WorkerEvent::Hold(Some(hold)) if hold.is_reconciled()),
+    );
+    handle
+        .commands
+        .try_send(WorkerCommand::AcknowledgeHold)
+        .unwrap();
+    recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::HoldAcknowledged(Ok(())))
+    });
+    recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::Hold(None))
+    });
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer {
+            device_id: DeviceId::new(1),
+            action: DeviceAction::Block,
+        })
+        .unwrap();
+    recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::Offer(Ok(_)))
+    });
+    assert_eq!(shared.mutation_calls.load(Ordering::SeqCst), 1);
+    shutdown(&handle);
+}
+
+fn drain_app_events(handle: &WorkerHandle, app: &mut crate::ui::App) {
+    loop {
+        match handle.events.try_recv() {
+            Ok(WorkerEvent::View(state)) => app.replace_state(state),
+            Ok(WorkerEvent::Hold(hold)) => app.apply_hold(hold),
+            Ok(WorkerEvent::Offer(result)) => app.apply_offer(result),
+            Ok(WorkerEvent::Operation(result)) => app.apply_operation(result),
+            Ok(WorkerEvent::HoldAcknowledged(result)) => app.apply_hold_ack(result),
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => return,
+        }
+    }
+}
+
+#[test]
+fn worker_and_app_flow_handles_offer_confirmation_and_reconciliation() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let shared = Shared::new();
+    let handle = spawn_fake_worker(Arc::clone(&shared));
+    let mut app = crate::ui::App::new();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !app.state().is_mutation_ready() {
+        assert!(Instant::now() < deadline, "app never became ready");
+        drain_app_events(&handle, &mut app);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let action = app.handle_key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE));
+    let crate::ui::UiAction::RequestDeviceOffer { device_id, action } = action else {
+        panic!("expected device offer request, got {action:?}");
+    };
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer { device_id, action })
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while app.modal().is_none() {
+        assert!(Instant::now() < deadline, "offer modal never opened");
+        drain_app_events(&handle, &mut app);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    app.handle_key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    let crate::ui::UiAction::ConfirmOffer { offer_id } =
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+    else {
+        panic!("expected confirmation action");
+    };
+    handle
+        .commands
+        .try_send(WorkerCommand::ConfirmOffer { offer_id })
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while app.modal().is_none()
+        || !app
+            .modal()
+            .is_some_and(|modal| matches!(modal, crate::ui::modal::Modal::Outcome(_)))
+    {
+        assert!(Instant::now() < deadline, "outcome modal never opened");
+        drain_app_events(&handle, &mut app);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!app.operation_pending());
+    assert!(app.hold().is_none());
+    assert_eq!(shared.mutation_calls.load(Ordering::SeqCst), 1);
+    shutdown(&handle);
+}
+
+#[test]
+fn worker_skips_refresh_while_mutation_is_in_flight() {
+    let shared = Shared::new();
+    *shared.mutation_delay.lock().unwrap() = Some(Duration::from_millis(1500));
+    let handle = spawn_fake_worker(Arc::clone(&shared));
+    recv_until(&handle.events, Duration::from_secs(2), is_ready_view);
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer {
+            device_id: DeviceId::new(1),
+            action: DeviceAction::Block,
+        })
+        .unwrap();
+    let offer = match recv_until(&handle.events, Duration::from_secs(2), |event| {
+        matches!(event, WorkerEvent::Offer(_))
+    }) {
+        WorkerEvent::Offer(result) => result.unwrap(),
+        _ => unreachable!(),
+    };
+    handle
+        .commands
+        .try_send(WorkerCommand::ConfirmOffer {
+            offer_id: offer.offer.id(),
+        })
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while shared.mutation_calls.load(Ordering::SeqCst) == 0 {
+        assert!(Instant::now() < deadline, "mutation did not start");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    shared.block_reads.store(true, Ordering::SeqCst);
+    shared.send_event(BackendEvent::ExceptionMessage {
+        context: "during mutation".to_owned(),
+        object: "test".to_owned(),
+        reason: "set dirty".to_owned(),
+    });
+    std::thread::sleep(Duration::from_millis(1200));
+    handle
+        .commands
+        .try_send(WorkerCommand::RequestDeviceOffer {
+            device_id: DeviceId::new(1),
+            action: DeviceAction::Allow,
+        })
+        .unwrap();
+    recv_until(&handle.events, Duration::from_millis(300), |event| {
+        matches!(
+            event,
+            WorkerEvent::Offer(Err(EngineError::MutationInProgress))
+        )
+    });
+    shared.block_reads.store(false, Ordering::SeqCst);
+    shared.read_gate.notify_waiters();
+    recv_until(
+        &handle.events,
+        Duration::from_secs(4),
+        |event| matches!(event, WorkerEvent::Operation(Ok(report)) if report.outcome == MutationOutcome::ObservedApplied),
+    );
     assert_eq!(shared.mutation_calls.load(Ordering::SeqCst), 1);
     shutdown(&handle);
 }

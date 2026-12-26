@@ -2,9 +2,16 @@
 //! reachable from this module.
 
 pub mod app;
+pub mod modal;
+pub mod privacy;
 pub mod render;
 pub mod text;
 pub mod views;
+
+#[cfg(test)]
+pub(crate) mod test_support;
+#[cfg(test)]
+mod tests;
 
 pub use app::{App, Tab, UiAction};
 pub use render::render;

@@ -1,0 +1,413 @@
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+
+use crate::domain::action_guard::{DeviceAction, MutationOutcome};
+use crate::domain::backend::BackendEvent;
+use crate::domain::backend::{MutationFailure, MutationUncertainty};
+use crate::domain::engine::EngineError;
+use crate::domain::identity::DeviceId;
+use crate::ui::app::App;
+use crate::ui::render;
+use crate::ui::test_support::{
+    candidate_state, device_offer, hold, ready_state, report, rule_offer, session_rule_state,
+};
+
+fn press(app: &mut App, code: KeyCode) {
+    app.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
+}
+
+fn render_text(app: &App, width: u16, height: u16) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| render(frame, app)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let mut output = String::new();
+    for y in 0..buffer.area.height {
+        for x in 0..buffer.area.width {
+            output.push_str(buffer.cell((x, y)).map(|cell| cell.symbol()).unwrap_or(" "));
+        }
+        output.push('\n');
+    }
+    output
+}
+
+fn assert_no_secrets(text: &str) {
+    for secret in [
+        "DEVICE-SERIAL-SECRET",
+        "OTHER-SERIAL-SECRET",
+        "PARENT-SECRET",
+        "RULE-SERIAL-SECRET",
+        "RULE-HASH-SECRET",
+        "SESSION-RULE-SECRET",
+        "0123456789abcdef0123456789abcdef",
+        "11111111111111111111111111111111",
+    ] {
+        assert!(!text.contains(secret), "secret leaked: {secret}\n{text}");
+    }
+}
+
+#[test]
+fn devices_view_masks_sensitive_fields_and_shows_disabled_permanent_actions() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    let text = render_text(&app, 120, 30);
+    assert!(!text.contains("READ ONLY"));
+    assert!(text.contains("Devices (2)"));
+    assert!(text.contains("Keyboard"));
+    assert!(text.contains("Inspector"));
+    assert!(text.contains("Permanent actions"));
+    assert!(text.contains("persistence"));
+    assert!(text.contains("Serial: <masked>"));
+    assert!(text.contains("Hash: <masked>"));
+    assert!(text.contains("Parent hash: <masked>"));
+    assert_no_secrets(&text);
+}
+
+#[test]
+fn explicit_reveal_shows_sensitive_fields_and_tab_change_hides_them() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('v'));
+    assert!(app.reveal_sensitive());
+    let text = render_text(&app, 120, 30);
+    assert!(text.contains("SENSITIVE VALUES REVEALED"));
+    assert!(text.contains("DEVICE-SERIAL-SECRET"));
+    assert!(text.contains("0123456789abcdef0123456789abcdef"));
+    assert!(text.contains("PARENT-SECRET"));
+    press(&mut app, KeyCode::Char('2'));
+    assert!(!app.reveal_sensitive());
+    press(&mut app, KeyCode::Char('1'));
+    let hidden = render_text(&app, 120, 30);
+    assert_no_secrets(&hidden);
+}
+
+#[test]
+fn rules_view_masks_raw_rule_text_and_exposes_provenance() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('3'));
+    let text = render_text(&app, 120, 30);
+    assert!(text.contains("Rules (1)"));
+    assert!(text.contains("<masked>"));
+    assert!(text.contains("unknown"));
+    assert!(text.contains("existing persistence: unknown"));
+    assert_no_secrets(&text);
+
+    let state = session_rule_state();
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('3'));
+    press(&mut app, KeyCode::Char('v'));
+    let revealed = render_text(&app, 120, 30);
+    assert!(revealed.contains("SESSION-RULE-SECRET"));
+    assert!(revealed.contains("session"));
+}
+
+#[test]
+fn events_and_diagnostics_mask_sensitive_details_and_show_history_gaps() {
+    let mut state = ready_state();
+    state.record_event(BackendEvent::ExceptionMessage {
+        context: "device serial \"EVENT-SECRET\"".to_owned(),
+        object: "hash \"EVENTHASH\"".to_owned(),
+        reason: "failure".to_owned(),
+    });
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    let text = render_text(&app, 140, 30);
+    assert!(!text.contains("EVENT-SECRET"));
+    assert!(!text.contains("EVENTHASH"));
+    assert!(text.contains("<masked>"));
+    assert_no_secrets(&text);
+
+    let mut state = ready_state();
+    for index in 0..(crate::domain::state::EVENT_HISTORY_CAPACITY + 2) {
+        state.record_event(BackendEvent::ExceptionMessage {
+            context: "test".to_owned(),
+            object: format!("object-{index}"),
+            reason: "reason".to_owned(),
+        });
+    }
+    assert_eq!(state.events_dropped(), 2);
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    let gap = render_text(&app, 140, 30);
+    assert!(gap.contains("History gap: 2 older event(s) omitted"));
+
+    let mut state = ready_state();
+    state.set_error("serial \"ERR-SECRET\" hash \"ERRHASH\"");
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('4'));
+    let diagnostics = render_text(&app, 140, 36);
+    assert!(!diagnostics.contains("ERR-SECRET"));
+    assert!(!diagnostics.contains("ERRHASH"));
+    assert!(diagnostics.contains("Guarded temporary mutations enabled"));
+    assert!(diagnostics.contains("1 probed reject rule(s), 0 with candidate devices"));
+    assert!(diagnostics.contains("Mutation hold: none"));
+    assert!(diagnostics.contains("masked by default"));
+    assert_no_secrets(&diagnostics);
+}
+
+#[test]
+fn rules_empty_state_distinguishes_fresh_and_stale_data() {
+    let mut state = ready_state();
+    state.replace_rules(vec![]);
+    state.set_reject_analysis(crate::ui::test_support::clear_analysis());
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('3'));
+    assert!(render_text(&app, 100, 24).contains("No policy rules reported."));
+
+    state.mark_rules_stale("permission denied");
+    app.replace_state(state);
+    assert!(
+        render_text(&app, 100, 24).contains("No fresh rule data: waiting for D-Bus or permission.")
+    );
+}
+
+#[test]
+fn small_terminal_notice_and_connecting_footer() {
+    let app = App::new();
+    assert!(render_text(&app, 40, 12).contains("Terminal too small"));
+    let mut app = App::new();
+    app.state_mut().set_connecting();
+    let text = render_text(&app, 80, 24);
+    assert!(text.contains("Connecting to the USBGuard D-Bus service"));
+    assert!(!text.contains("D-Bus disconnected"));
+}
+
+#[test]
+fn inspector_is_reachable_and_scrollable_at_minimum_size() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    let table = render_text(&app, 60, 16);
+    assert!(table.contains("Devices (2)"));
+    press(&mut app, KeyCode::Char('i'));
+    let inspector = render_text(&app, 60, 16);
+    assert!(inspector.contains("Inspector"));
+    assert!(inspector.contains("Session ID"));
+    assert!(inspector.contains("Inspector: i/Esc back"));
+    for _ in 0..4 {
+        press(&mut app, KeyCode::PageDown);
+    }
+    let scrolled = render_text(&app, 60, 16);
+    assert!(scrolled.contains("Permanent actions") || scrolled.contains("persistent identity"));
+    assert_no_secrets(&inspector);
+    assert_no_secrets(&scrolled);
+}
+
+#[test]
+fn device_confirmation_modal_shows_bound_facts_candidates_reject_and_privacy() {
+    let state = candidate_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    let text = render_text(&app, 100, 36);
+    assert!(text.contains("Confirm temporary action"));
+    assert!(text.contains("[ Cancel ]"));
+    assert!(text.contains("Confirm"));
+    assert!(text.contains("Temporary BLOCK on device #1"));
+    assert!(text.contains("Scope: temporary"));
+    assert!(text.contains("Target device"));
+    assert!(text.contains("Serial: <masked>"));
+    assert!(text.contains("Hash: <masked>"));
+    assert!(text.contains("Parent hash: <masked>"));
+    assert!(text.contains("candidate reject rules: 3"));
+    assert!(text.contains("reject rule #4 -> device #2 target allow"));
+    assert!(text.contains("Permanent device actions are disabled"));
+    assert!(text.contains("expires in"));
+    assert!(text.contains("Tab focus"));
+    assert_no_secrets(&text);
+
+    press(&mut app, KeyCode::Char('v'));
+    let revealed = render_text(&app, 100, 36);
+    assert!(revealed.contains("DEVICE-SERIAL-SECRET"));
+    assert!(revealed.contains("SENSITIVE VALUES REVEALED"));
+}
+
+#[test]
+fn rule_removal_modal_requires_exact_id_and_shows_candidate_limitation() {
+    let state = session_rule_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(rule_offer(&state)));
+    let text = render_text(&app, 100, 36);
+    assert!(text.contains("Confirm rule removal"));
+    assert!(text.contains("Confirm (need ID)"));
+    assert!(text.contains("Rule ID: _ (need 9)"));
+    assert!(text.contains("Persistence is UNKNOWN"));
+    assert!(text.contains("session-added provenance"));
+    assert!(text.contains("device #2 target allow"));
+    assert!(text.contains("selector matches only"));
+    assert!(!text.contains("SESSION-RULE-SECRET"));
+
+    press(&mut app, KeyCode::Tab);
+    press(&mut app, KeyCode::Char('9'));
+    press(&mut app, KeyCode::Enter);
+    let enabled = render_text(&app, 100, 36);
+    assert!(enabled.contains("[ Confirm ]"));
+}
+
+#[test]
+fn modal_buttons_remain_visible_at_minimum_terminal_size() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    let text = render_text(&app, 60, 16);
+    assert!(text.contains("Cancel"));
+    assert!(text.contains("Confirm"));
+    assert!(text.contains("Tab focus"));
+    assert!(text.contains("expires in"));
+}
+
+#[test]
+fn outcome_modals_present_all_outcome_classes_without_persistence_claims() {
+    let cases = [
+        (MutationOutcome::NotApplied, "NOT APPLIED", "No retry"),
+        (
+            MutationOutcome::Accepted,
+            "ACCEPTED, AWAITING RECONCILIATION",
+            "Acceptance is not proof",
+        ),
+        (
+            MutationOutcome::ObservedApplied,
+            "OBSERVED APPLIED",
+            "does not claim persistence",
+        ),
+        (
+            MutationOutcome::RemovedObserved,
+            "REMOVAL OBSERVED",
+            "Persistence unknown",
+        ),
+        (MutationOutcome::Conflict, "CONFLICT", "contradicted"),
+        (
+            MutationOutcome::OutcomeUnknown,
+            "OUTCOME UNKNOWN",
+            "delayed authorization",
+        ),
+    ];
+    for (outcome, heading, detail) in cases {
+        let mut app = App::new();
+        app.replace_state(ready_state());
+        app.apply_operation(Ok(report(outcome, 12)));
+        let text = render_text(&app, 110, 40);
+        assert!(
+            text.contains(heading),
+            "{outcome:?} missing heading\n{text}"
+        );
+        assert!(text.contains(detail), "{outcome:?} missing detail\n{text}");
+    }
+}
+
+#[test]
+fn outcome_modal_masks_failure_and_error_details_and_shows_hold_state() {
+    let mut report_value = report(MutationOutcome::OutcomeUnknown, 12);
+    report_value.failure = Some(MutationFailure::PermissionDenied(
+        "serial \"FAIL-SECRET\"".to_owned(),
+    ));
+    report_value.ambiguity = Some(MutationUncertainty::TimeoutAfterDispatch(
+        "hash \"TIMEOUT-SECRET\"".to_owned(),
+    ));
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    app.apply_operation(Ok(report_value));
+    let text = render_text(&app, 110, 40);
+    assert!(!text.contains("FAIL-SECRET"));
+    assert!(!text.contains("TIMEOUT-SECRET"));
+    assert!(text.contains("<masked>"));
+    assert!(text.contains("OUTCOME UNKNOWN"));
+    assert!(text.contains("Mutation hold"));
+    assert!(text.contains("Acknowledge (wait)"));
+
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_operation(Err(EngineError::Guard(
+        crate::domain::action_guard::GuardError::OfferInvalidated,
+    )));
+    let refused = render_text(&app, 100, 30);
+    assert!(refused.contains("Operation refused"));
+    assert!(refused.contains("Nothing was sent"));
+    assert!(refused.contains("OfferInvalidated") || refused.contains("invalidated"));
+}
+
+#[test]
+fn hold_modal_and_help_modal_render_reconciliation_state() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    press(&mut app, KeyCode::Char('h'));
+    let waiting = render_text(&app, 100, 30);
+    assert!(waiting.contains("Mutation hold active"));
+    assert!(waiting.contains("not yet reconciled"));
+    assert!(waiting.contains("Acknowledge (wait)"));
+    app.apply_hold(Some(hold(true)));
+    press(&mut app, KeyCode::Char('h'));
+    let reconciled = render_text(&app, 100, 30);
+    assert!(reconciled.contains("Reconciled revision"));
+    assert!(reconciled.contains("Acknowledge hold"));
+
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('?'));
+    let help = render_text(&app, 100, 36);
+    assert!(help.contains("Keyboard help"));
+    assert!(help.contains("temporary allow"));
+    assert!(help.contains("Permanent device actions are disabled"));
+}
+
+#[test]
+fn diagnostics_reports_candidate_device_counts_and_hold_state() {
+    let mut app = App::new();
+    app.replace_state(candidate_state());
+    press(&mut app, KeyCode::Char('4'));
+    let text = render_text(&app, 140, 40);
+    assert!(text.contains("2 probed reject rule(s), 2 with candidate devices"));
+    assert!(text.contains("Mutation hold: none"));
+}
+
+#[test]
+fn app_debug_output_does_not_contain_secrets_even_with_modal_and_reveal() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    press(&mut app, KeyCode::Char('v'));
+    let debug = format!("{app:?}");
+    assert_no_secrets(&debug);
+
+    let mut failure_report = report(MutationOutcome::OutcomeUnknown, 12);
+    failure_report.failure = Some(MutationFailure::PermissionDenied(
+        "serial \"DEBUG-ERROR-SECRET\"".to_owned(),
+    ));
+    app.apply_operation(Ok(failure_report));
+    let debug = format!("{app:?}");
+    assert!(!debug.contains("DEBUG-ERROR-SECRET"));
+    assert!(!debug.contains("DEVICE-SERIAL-SECRET"));
+}
+
+#[test]
+fn selection_is_preserved_when_earlier_devices_are_inserted() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.selected_device(), 1);
+    let mut expanded = ready_state();
+    expanded.replace_devices(vec![
+        crate::domain::backend::RawDevice {
+            id: DeviceId::new(0),
+            rule: "allow id 0000:0001 name \"Root\"".to_owned(),
+        },
+        crate::domain::backend::RawDevice {
+            id: DeviceId::new(1),
+            rule: "allow id 1d6b:0002 name \"Keyboard\"".to_owned(),
+        },
+        crate::domain::backend::RawDevice {
+            id: DeviceId::new(2),
+            rule: "allow id 7777:8888 name \"Storage\"".to_owned(),
+        },
+    ]);
+    app.replace_state(expanded);
+    assert_eq!(app.selected_device(), 2);
+}

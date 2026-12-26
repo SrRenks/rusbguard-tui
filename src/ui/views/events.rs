@@ -1,11 +1,12 @@
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Rect};
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::Line;
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::EventRecord;
 use crate::ui::app::App;
-use crate::ui::text::sanitize;
+use crate::ui::privacy::masked_text;
 use crate::ui::views::{panel, target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -13,16 +14,38 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     let events: Vec<&EventRecord> = state.events().iter().rev().collect();
     let title = format!(" Events ({}) ", events.len());
     if events.is_empty() {
-        frame.render_widget(
-            Paragraph::new("No events received in this session.").block(panel(title)),
-            area,
-        );
+        let message = if state.events_dropped() == 0 {
+            "No events received in this session."
+        } else {
+            "No retained events; earlier history was truncated."
+        };
+        frame.render_widget(Paragraph::new(message).block(panel(title)), area);
         return;
     }
 
+    let table_area = if state.events_dropped() > 0 {
+        let chunks = Layout::default()
+            .direction(ratatui::layout::Direction::Vertical)
+            .constraints([Constraint::Length(1), Constraint::Min(1)])
+            .split(area);
+        let warning = format!(
+            "History gap: {} older event(s) omitted; event history is incomplete.",
+            state.events_dropped()
+        );
+        frame.render_widget(
+            Paragraph::new(Line::from(warning)).style(Style::default().fg(Color::Yellow)),
+            chunks[0],
+        );
+        chunks[1]
+    } else {
+        area
+    };
+
     let rows = events.iter().map(|event| {
         let device = match (event.device_id, &event.device_label) {
-            (Some(id), Some(label)) => format!("#{id} {}", sanitize(label, 40)),
+            (Some(id), Some(label)) => {
+                format!("#{id} {}", masked_text(label, 40))
+            }
             (Some(id), None) => format!("#{id}"),
             (None, _) => "-".to_owned(),
         };
@@ -34,7 +57,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         let detail = event
             .detail
             .as_deref()
-            .map(|detail| sanitize(detail, 80))
+            .map(|detail| masked_text(detail, 80))
             .unwrap_or_default();
         Row::new(vec![
             Cell::from(event.sequence.to_string()),
@@ -64,7 +87,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .highlight_symbol("▶ ")
     .row_highlight_style(Style::default().fg(Color::Black).bg(Color::Cyan));
     let mut state = TableState::new().with_selected(Some(app.selected_event()));
-    frame.render_stateful_widget(table, area, &mut state);
+    frame.render_stateful_widget(table, table_area, &mut state);
 }
 
 fn change_text(event: &EventRecord) -> String {

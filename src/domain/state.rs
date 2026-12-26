@@ -93,6 +93,7 @@ pub struct ReadOnlyState {
     rules_fresh: bool,
     parameter_fresh: bool,
     reject_analysis_settled: bool,
+    events_dropped: u64,
     last_device_sync: Option<Instant>,
     last_rule_sync: Option<Instant>,
     last_error: Option<String>,
@@ -126,6 +127,7 @@ impl ReadOnlyState {
             rules_fresh: false,
             parameter_fresh: false,
             reject_analysis_settled: false,
+            events_dropped: 0,
             last_device_sync: None,
             last_rule_sync: None,
             last_error: None,
@@ -137,7 +139,7 @@ impl ReadOnlyState {
 
     pub fn diagnostics_snapshot(&self) -> String {
         format!(
-            "status={:?} generation={} revision={} devices={} rules={} events={} \
+            "status={:?} generation={} revision={} devices={} rules={} events={} events_dropped={} \
              fresh(devices={},rules={},parameter={}) reject_settled={}",
             self.status,
             self.generation.get(),
@@ -145,6 +147,7 @@ impl ReadOnlyState {
             self.devices.len(),
             self.rules.len(),
             self.events.len(),
+            self.events_dropped,
             self.devices_fresh,
             self.rules_fresh,
             self.parameter_fresh,
@@ -178,6 +181,10 @@ impl ReadOnlyState {
 
     pub fn events(&self) -> &VecDeque<EventRecord> {
         &self.events
+    }
+
+    pub fn events_dropped(&self) -> u64 {
+        self.events_dropped
     }
 
     pub fn status(&self) -> ConnectionStatus {
@@ -391,6 +398,7 @@ impl ReadOnlyState {
         self.events.push_back(record);
         while self.events.len() > EVENT_HISTORY_CAPACITY {
             self.events.pop_front();
+            self.events_dropped = self.events_dropped.saturating_add(1);
         }
     }
 
@@ -646,6 +654,7 @@ mod tests {
         }
         assert_eq!(state.events().len(), EVENT_HISTORY_CAPACITY);
         assert_eq!(state.events().front().unwrap().sequence, 3);
+        assert_eq!(state.events_dropped(), 2);
     }
 
     #[test]

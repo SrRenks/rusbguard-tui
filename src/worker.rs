@@ -8,7 +8,7 @@ use tokio::sync::mpsc::{
 };
 
 use crate::backend::DbusBackend;
-use crate::domain::action_guard::{DeviceAction, GuardError, OfferId};
+use crate::domain::action_guard::{DeviceAction, GuardError, MutationHold, OfferId};
 use crate::domain::backend::{UsbGuardBackend, UsbGuardMutationBackend};
 use crate::domain::engine::{Engine, EngineError, OfferView, OperationReport};
 use crate::domain::error::BackendError;
@@ -45,6 +45,7 @@ pub enum WorkerCommand {
 #[derive(Debug)]
 pub enum WorkerEvent {
     View(ReadOnlyState),
+    Hold(Option<MutationHold>),
     Offer(Result<OfferView, EngineError>),
     Operation(Result<OperationReport, EngineError>),
     HoldAcknowledged(Result<(), EngineError>),
@@ -230,6 +231,9 @@ async fn run_worker<B, F, Fut>(
                             &engine.state(),
                             WorkerEvent::HoldAcknowledged(result),
                         ) {
+                            return;
+                        }
+                        if !sink.send_event(&engine.state(), WorkerEvent::Hold(engine.hold())) {
                             return;
                         }
                     }

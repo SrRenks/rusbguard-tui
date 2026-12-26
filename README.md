@@ -1,9 +1,11 @@
 # usbguard-tui-rs
 
-USBGuard terminal UI over D-Bus, written in Rust. The visible TUI is still
-read-only: the guarded mutation backend, action guard, engine and worker are
-implemented and tested below the UI, but mutation controls and confirmation
-screens are not exposed until Increment 4.
+USBGuard terminal UI over D-Bus, written in Rust. The TUI shows USBGuard
+devices, events, rules and diagnostics, and exposes guarded temporary allow and
+block actions plus provenance-restricted rule removal. Every mutation uses an
+opaque engine offer, an explicit default-Cancel confirmation and fresh
+preflight. Real-daemon validation and packaging closeout remain Increment 5
+work; see TODO.md.
 
 The final project and AUR package name is **`usbguard-tui-rs`**. It is not
 published to the AUR or crates.io yet.
@@ -17,40 +19,48 @@ published to the AUR or crates.io yet.
   generation, snapshot freshness, reject-candidate analysis, single-use action
   tokens, canonical engine state, fresh preflight, reconciliation and the
   outcome-unknown mutation hold.
-- Worker: owns the engine and canonical state, publishes read-only state
-  snapshots, verifies service readiness before a connected view, watches
+- Worker: owns the engine and canonical state, publishes read-only state and
+  hold snapshots, verifies service readiness before a connected view, watches
   `NameOwnerChanged`, records signal-queue gaps, and keeps processing signals
   and bounded commands while a long mutation is in flight.
-- TUI: four read-only tabs (`Devices`, `Events`, `Rules`, `Diagnostics`), a
-  read-only inspector, explicit stale/disconnected indication, and terminal
-  sanitization. There are no allow/block/reject action keys yet.
+- TUI: four tabs (`Devices`, `Events`, `Rules`, `Diagnostics`), temporary
+  allow/block and eligible rule-removal controls, default-Cancel confirmation
+  modals, outcome and hold review, masking by default with explicit temporary
+  reveal, inspector scrolling and a help overlay. Permanent device actions are
+  disabled and explained.
+- Privacy and hardening: serials, device hashes, parent hashes and raw rule
+  text are masked by default across tabs, events, diagnostics, errors and
+  modals. `v` reveals values for the current view only and resets on tab
+  change. The binary refuses effective UID 0 before terminal or D-Bus use, and
+  a terminal guard restores raw mode, alternate screen, cursor and exact
+  termios on errors, resize, quit and panic.
 - Events: five USBGuard signal subscriptions plus the D-Bus owner watcher feed
   a bounded in-memory history. Signals invalidate state and trigger
-  reconciliation; snapshots remain authoritative. Dropped signal batches are
-  recorded as gaps. No history is written to disk.
-- Temporary allow/block and provenance-restricted rule removal are implemented
-  in the backend and engine only; permanent device actions, append/remove for
-  existing rules, parameter writes, NixOS export and configuration editing are
-  not exposed. UI privacy reveal and root refusal remain Increment 4 work.
+  reconciliation; snapshots remain authoritative. Dropped signal batches and
+  dropped history rows are shown in Events. No history is written to disk.
+- Temporary allow/block and provenance-restricted rule removal are reachable
+  from the TUI through the worker engine only. Permanent device actions,
+  existing-rule removal, append/parameter writes, NixOS export and
+  configuration editing remain unavailable.
 - The application never requires root and never invokes `sudo`. It does not
   enable, configure, or modify USBGuard, Polkit, D-Bus, or systemd.
 
 The conservative reject check ignores rule conditions because the daemon's
 `listDevices("match ...")` selector query does not evaluate them. A device is
-shown as `clear`, `candidate`, `unknown`, or `pending`; candidates and failed
-probes disable allow actions in the engine. The visible TUI has no action key
-yet, so no allow path is exposed there.
+shown as `clear`, `candidate`, `unknown`, or `pending`; candidates, failed
+probes and unknown analysis disable allow actions in the engine and UI. Block
+remains available with the reject state shown in the confirmation modal.
 
 ## Requirements
 
 - Linux, Arch Linux first (x86_64 validated for packaging; other architectures
   are not yet validated).
 - A running USBGuard 1.1.4 daemon and the `org.usbguard1` D-Bus service.
-- A normal D-Bus/Polkit environment for reads. The default USBGuard policy
-  allows `listDevices`, `listRules`, and `getParameter` for an active local
-  session; a denied or inactive session is reported as stale data, not guessed.
+- A normal non-root D-Bus/Polkit environment. Reads use the default USBGuard
+  policy for an active local session; mutations use interactive authorization
+  with `NO_AUTO_START` and fail visibly when denied, cancelled or unavailable.
 - Rust 1.89 or newer only if building from source. Rust/Cargo 1.89.0 is the
-  verified MSRV and the version used for the recorded Phase 1 evidence.
+  verified MSRV and the version used for recorded evidence.
 
 The app never starts or enables services. Read calls keep normal D-Bus
 activation semantics; mutation calls set `NO_AUTO_START` and
@@ -76,11 +86,18 @@ cargo +1.89.0 build --release --locked
 
 Test composition in this checkout:
 
-- Domain, engine, worker, backend and TUI unit tests.
+- 128 unit tests for domain, guard, engine, worker, UI state, privacy, masking,
+  rendering and terminal guard behavior.
+- 2 capability-boundary tests that scan UI sources and terminal command
+  dispatch for forbidden backend, guard or raw mutation capability.
 - 7 private-bus integration tests. They start a private `dbus-daemon`, expose a
   fake `org.usbguard1` service with the real methods, paths, all five signal
   contracts, and error names, and drive the production zbus client. Additional
   private-bus mutation and owner-change tests live with the backend modules.
+- 5 PTY integration tests plus 2 helper entry points invoked by parent PTY
+  tests. They spawn the built binary or helper processes on real PTYs and check
+  exact termios restoration after quit, initialization failure, draw failure,
+  resize and panic.
 - 12 compile-fail doctests for token privacy, non-`Clone`, private construction
   and raw-ID mutation rejection.
 
@@ -97,8 +114,10 @@ sudo pacman -S --needed usbguard dbus
 sudo systemctl enable --now usbguard.service usbguard-dbus.service
 ```
 
-On this development host those services were not changed; validation status is
-recorded in docs/phase1-evidence.md.
+On the development host those services were not changed; validation status is
+recorded in docs/phase1-evidence.md and the
+Increment 5 evidence. Packaging tests use disposable environments or a local
+source tarball, never the host package database.
 
 Local source install, without an AUR package:
 
@@ -114,10 +133,11 @@ usbguard-tui-rs
 usbguard-tui-rs --probe   # headless read-only smoke/diagnostic
 ```
 
+Effective UID 0 is refused before arguments, terminal setup or D-Bus access.
 If the D-Bus service is disabled or `usbguard-dbus` cannot activate, the TUI
 starts, reports `D-Bus: disconnected` or `D-Bus: connecting`, keeps cached data
-marked stale, and does not fall back to the CLI. It never edits service or
-Polkit configuration.
+marked stale, disables mutations, and does not fall back to the CLI. It never
+edits service or Polkit configuration.
 
 ## Usage and keys
 
@@ -126,15 +146,26 @@ Polkit configuration.
 | `1`..`4` | Devices / Events / Rules / Diagnostics |
 | `Tab`, `Shift+Tab` | Next / previous tab |
 | `Up`, `k` / `Down`, `j` | Move selection |
-| `r` | Request an immediate read-only refresh |
-| `q`, `Ctrl+C` | Quit and restore the terminal |
+| `a` / `b` | Request temporary allow / block offer on Devices |
+| `x` | Request rule-removal offer on Rules (session provenance only) |
+| `i` | Toggle scrollable device inspector on Devices |
+| `PageUp`, `PageDown` | Scroll inspector or open modal |
+| `v` | Toggle temporary sensitive-data reveal for the current view |
+| `h` | Review mutation hold and acknowledge only after reconciliation |
+| `?` | Show keyboard help |
+| `r` | Request an immediate refresh |
+| `q`, `Ctrl+C` | Quit when no mutation or hold is active |
 
-The header states connection and freshness. The footer shows a stale banner
-when data cannot be trusted. The inspector hides serial and hash values.
+Confirmation modals start with Cancel focused. `Tab`/`Shift+Tab` moves focus,
+`Enter` activates the focused button, and `Esc` cancels. Rule removal also
+requires typing the exact rule ID before Confirm is enabled. Quit is blocked
+while a mutation is in flight or a hold is active.
 
-`--probe` performs one complete read-only connection and prints counts,
-`ImplicitPolicyTarget`, parsed device identities, and reject-check status. It
-uses the same production D-Bus backend as the TUI.
+The header states connection, freshness and hold status. The footer shows
+mutation state, context keys and the temporary reveal warning. The Events tab
+marks signal gaps and dropped history rows. `--probe` performs one complete
+read-only connection and prints counts, `ImplicitPolicyTarget`, parsed device
+identities, and reject-check status using the production D-Bus backend.
 
 ## Packaging
 
@@ -143,19 +174,21 @@ Arch Linux packaging metadata is added with the release package.
 ## Verification status
 
 See TODO.md for the living roadmap, docs/phase2/index.md
-for the latest increment verification, and
-docs/phase1-evidence.md for the Phase 1 baseline. In short:
+for increment verification, and docs/phase1-evidence.md
+for the Phase 1 baseline. In short:
 
-- Real Rust/Cargo 1.89.0 tests, clippy, release build, and static musl build:
-  **pass**.
-- Private-bus D-Bus contract tests: **pass**.
-- Real USBGuard 1.1.4 in a disposable Alpine 3.23 QEMU VM: `listDevices`,
-  `listRules`, `getParameter`, target-rewritten reject candidate query, and a
-  serial-console TUI smoke run **pass**.
-- Real Arch-host D-Bus service, non-root Polkit reads in the VM, and
-  real-daemon signal delivery remain **unverified** and are not claimed as
-  passing. Guarded mutation UI controls, privacy masking/reveal, UID 0 refusal
-  and real non-root mutation validation remain pending Increment 4/5 work.
+- Rust/Cargo 1.89.0 tests, clippy, release build, and static musl build:
+  **pass** in the recorded environment.
+- Private-bus D-Bus contract and mutation tests: **pass**.
+- Real PTY tests for terminal restoration, initialization failure, draw error,
+  resize, quit and panic: **pass**.
+- UID 0 refusal with a user-namespace root process: **pass**.
+- Real USBGuard 1.1.4 in a disposable Alpine 3.23 QEMU VM from Phase 1:
+  `listDevices`, `listRules`, `getParameter`, target-rewritten reject candidate
+  query, and a serial-console TUI smoke run **pass**; non-root Polkit mutation
+  validation and real-daemon UI workflows remain Increment 5.
+- Real Arch-host D-Bus service and non-root Polkit reads remain **unverified**
+  and are not claimed as passing.
 
 Raw logs are in evidence/.
 

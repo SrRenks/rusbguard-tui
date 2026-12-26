@@ -3,7 +3,14 @@ mod terminal;
 
 use std::process::ExitCode;
 
+use usbguard_tui_rs::security;
+use usbguard_tui_rs::ui::text::sanitize;
+
 fn main() -> ExitCode {
+    if let Err(error) = security::ensure_non_root() {
+        eprintln!("usbguard-tui-rs: {error}");
+        return ExitCode::FAILURE;
+    }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments.first().map(String::as_str) {
         Some("--version") => {
@@ -17,7 +24,7 @@ fn main() -> ExitCode {
         Some("--probe") => match runtime::probe_blocking() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
-                eprintln!("probe failed: {error}");
+                eprintln!("probe failed: {}", sanitize(&error, 300));
                 ExitCode::FAILURE
             }
         },
@@ -39,15 +46,16 @@ fn main() -> ExitCode {
 fn print_help() {
     println!(
         "usbguard-tui-rs {}\n\n\
-         USBGuard D-Bus terminal interface (read-only TUI).\n\n\
+         USBGuard D-Bus terminal interface with guarded temporary mutations.\n\n\
          Usage:\n\
-           usbguard-tui-rs           run the read-only TUI\n\
+           usbguard-tui-rs           run the TUI\n\
            usbguard-tui-rs --probe   run one headless read-only D-Bus probe\n\
            usbguard-tui-rs --version\n\
            usbguard-tui-rs --help\n\n\
-         Requires the org.usbguard1 D-Bus service and read-only access.\n\
-         Guarded mutation backend and engine are not wired to TUI controls in\n\
-         this build; no action key authorizes, blocks, appends or removes policy.",
+         Run as a non-root user. Refuses effective UID 0. Requires the\n\
+         org.usbguard1 D-Bus service and Polkit authorization for mutations.\n\
+         Temporary allow/block requires explicit confirmation. Permanent\n\
+         device actions and existing-rule removal are disabled.",
         env!("CARGO_PKG_VERSION")
     );
 }

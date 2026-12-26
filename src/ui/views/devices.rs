@@ -6,10 +6,15 @@ use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState, Wrap};
 
 use crate::domain::DeviceRecord;
 use crate::ui::app::App;
+use crate::ui::privacy::{MASK, masked_text};
 use crate::ui::text::sanitize;
-use crate::ui::views::{panel, reject_note, target_text};
+use crate::ui::views::{panel, reject_detail, reject_note, target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
+    if app.show_inspector() {
+        render_inspector(frame, app, area);
+        return;
+    }
     if area.width >= 100 {
         let chunks = Layout::default()
             .direction(Direction::Horizontal)
@@ -99,13 +104,43 @@ fn render_inspector(frame: &mut Frame, app: &App, area: Rect) {
     let Some(device) = device else {
         frame.render_widget(
             Paragraph::new("Select a device to inspect it.")
-                .block(panel(" Inspector (read-only) ")),
+                .block(panel(" Inspector (i toggle, PgUp/PgDn scroll) ")),
             area,
         );
         return;
     };
+    let lines = inspector_lines(app, device);
+    let scroll = app
+        .inspector_scroll()
+        .min(lines.len().saturating_sub(1) as u16);
+    let title = if app.reveal_sensitive() {
+        " Inspector | SENSITIVE VALUES REVEALED | PgUp/PgDn scroll "
+    } else {
+        " Inspector (i toggle, PgUp/PgDn scroll) "
+    };
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: true })
+            .scroll((scroll, 0))
+            .block(panel(title)),
+        area,
+    );
+}
+
+fn inspector_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
+    let state = app.state();
     let fingerprint = &device.fingerprint;
-    let lines = vec![
+    let reveal = app.reveal_sensitive();
+    let serial = secret_value(fingerprint.serial.as_deref(), reveal);
+    let hash = fingerprint_hash_value(fingerprint, reveal);
+    let parent_hash = secret_value(fingerprint.parent_hash.as_deref(), reveal);
+    let interfaces = if fingerprint.interfaces.is_empty() {
+        "not provided".to_owned()
+    } else {
+        sanitize(&fingerprint.interfaces.join(", "), 160)
+    };
+    let mut lines = vec![
+        Line::from("Source: USBGuard D-Bus device rule."),
         field("Session ID", device.id.to_string()),
         field("Target", target_text(device.target).to_owned()),
         field(
@@ -140,34 +175,53 @@ fn render_inspector(frame: &mut Frame, app: &App, area: Rect) {
                 .map(|value| sanitize(value, 64))
                 .unwrap_or_else(|| "not provided".to_owned()),
         ),
-        field("Serial", "hidden by default".to_owned()),
+        field("Serial", serial),
+        field("Hash", hash),
+        field("Parent hash", parent_hash),
+        field("Interfaces", interfaces),
+        field("Reject check", reject_detail(state, device.id)),
         field(
-            "Hash",
-            if fingerprint.hash.is_some() {
-                "present (masked)".to_owned()
-            } else {
-                "not provided".to_owned()
-            },
+            "Permanent actions",
+            "disabled: persistence cannot be verified through USBGuard 1.1.4 D-Bus".to_owned(),
         ),
-        field("Reject check", reject_note(state, device.id).to_owned()),
     ];
-    let mut text = vec![Line::from("Source: USBGuard D-Bus device rule.")];
-    text.extend(lines);
     if let Some(error) = &device.parse_error {
-        text.push(Line::from(Span::styled(
-            format!("Parse issue: {}", sanitize(error, 120)),
+        lines.push(Line::from(Span::styled(
+            format!("Parse issue: {}", masked_text(error, 120)),
             Style::default().fg(Color::Yellow),
         )));
     }
-    text.push(Line::from(
-        "Session ID is not a persistent identity; serial/hash are not shown by default.",
+    lines.push(Line::from(
+        "Session ID is not a persistent identity; sensitive fields are masked by default.",
     ));
-    frame.render_widget(
-        Paragraph::new(text)
-            .wrap(Wrap { trim: true })
-            .block(panel(" Inspector (read-only) ")),
-        area,
-    );
+    lines
+}
+
+fn secret_value(value: Option<&str>, reveal: bool) -> String {
+    match value {
+        Some(secret) if reveal => sanitize(secret, 120),
+        Some(_) => MASK.to_owned(),
+        None => "not provided".to_owned(),
+    }
+}
+
+fn fingerprint_hash_value(
+    fingerprint: &crate::domain::identity::DeviceFingerprint,
+    reveal: bool,
+) -> String {
+    match fingerprint.hash.as_deref() {
+        Some(value) if reveal => {
+            let validity = if fingerprint.has_valid_hash() {
+                "valid format"
+            } else {
+                "unrecognized format"
+            };
+            format!("{} ({validity})", sanitize(value, 120))
+        }
+        Some(_) if fingerprint.has_valid_hash() => format!("{MASK} (valid format)"),
+        Some(_) => format!("{MASK} (unrecognized format)"),
+        None => "not provided".to_owned(),
+    }
 }
 
 fn field<'a>(label: &'a str, value: String) -> Line<'a> {

@@ -1,0 +1,331 @@
+use super::*;
+use crate::domain::action_guard::{GuardError, MutationOutcome, OfferId};
+use crate::domain::engine::{EngineError, OfferSubject};
+use crate::domain::identity::RuleId;
+use crate::ui::modal::{HoldFocus, OfferFocus, OutcomeFocus};
+use crate::ui::test_support::{
+    candidate_state, device_offer, hold, ready_state, report, rule_offer, session_rule_state,
+    unknown_state,
+};
+
+fn key(code: KeyCode) -> KeyEvent {
+    KeyEvent::new(code, KeyModifiers::NONE)
+}
+
+fn press(app: &mut App, code: KeyCode) -> UiAction {
+    app.handle_key(key(code))
+}
+
+#[test]
+fn tab_keys_and_navigation_are_ui_actions() {
+    let mut app = App::new();
+    assert_eq!(press(&mut app, KeyCode::Char('2')), UiAction::None);
+    assert_eq!(app.tab(), Tab::Events);
+    assert_eq!(press(&mut app, KeyCode::Char('r')), UiAction::Refresh);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
+    assert_eq!(
+        app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        UiAction::Quit
+    );
+}
+
+#[test]
+fn device_offer_requires_modal_confirmation_and_defaults_to_cancel() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    assert_eq!(
+        press(&mut app, KeyCode::Char('a')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(1),
+            action: DeviceAction::Allow,
+        }
+    );
+    assert!(app.awaiting_offer());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Allow)));
+    assert!(!app.awaiting_offer());
+    let Some(Modal::Offer(modal)) = app.modal() else {
+        panic!("offer modal missing");
+    };
+    assert_eq!(modal.focus, OfferFocus::Cancel);
+
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::None);
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("Cancelled"));
+
+    assert_eq!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(1),
+            action: DeviceAction::Block,
+        }
+    );
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    press(&mut app, KeyCode::Tab);
+    assert_eq!(
+        press(&mut app, KeyCode::Enter),
+        UiAction::ConfirmOffer {
+            offer_id: OfferId::new(11)
+        }
+    );
+    assert!(app.operation_pending());
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    app.apply_operation(Ok(report(MutationOutcome::ObservedApplied, 5)));
+    assert!(matches!(app.modal(), Some(Modal::Outcome(_))));
+    press(&mut app, KeyCode::Esc);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
+}
+
+#[test]
+fn allow_is_disabled_when_reject_impact_is_candidate_or_unknown() {
+    let mut app = App::new();
+    app.replace_state(candidate_state());
+    assert_eq!(press(&mut app, KeyCode::Char('a')), UiAction::None);
+    assert!(app.notice().unwrap().contains("Allow disabled"));
+    assert!(app.notice().unwrap().contains("candidate reject rules: 3"));
+    assert_eq!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(1),
+            action: DeviceAction::Block,
+        }
+    );
+
+    let mut app = App::new();
+    app.replace_state(unknown_state());
+    assert_eq!(press(&mut app, KeyCode::Char('a')), UiAction::None);
+    assert!(app.notice().unwrap().contains("reject impact unknown"));
+    assert!(app.notice().unwrap().contains("selector probe failed"));
+}
+
+#[test]
+fn stale_state_and_hold_block_actions_and_quit() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.state_mut().set_connecting();
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("disabled"));
+
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("outcome unknown"));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(app.notice().unwrap().contains("acknowledge"));
+    app.apply_hold(Some(hold(true)));
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("acknowledge"));
+    app.apply_hold(None);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
+}
+
+#[test]
+fn existing_rule_removal_is_disabled_but_session_rule_requires_exact_id() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('3'));
+    assert_eq!(press(&mut app, KeyCode::Char('x')), UiAction::None);
+    assert!(app.notice().unwrap().contains("provenance is unknown"));
+
+    let state = session_rule_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('3'));
+    assert_eq!(
+        press(&mut app, KeyCode::Char('x')),
+        UiAction::RequestRuleRemovalOffer {
+            rule_id: RuleId::new(9)
+        }
+    );
+    app.apply_offer(Ok(rule_offer(&state)));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::RuleId
+    ));
+    press(&mut app, KeyCode::Char('8'));
+    press(&mut app, KeyCode::Tab);
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::None);
+    assert!(app.notice().unwrap().contains("Confirm disabled"));
+    assert!(app.modal().is_some());
+
+    let state = session_rule_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('3'));
+    press(&mut app, KeyCode::Char('x'));
+    app.apply_offer(Ok(rule_offer(&state)));
+    press(&mut app, KeyCode::Tab);
+    press(&mut app, KeyCode::Char('9'));
+    press(&mut app, KeyCode::Enter);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Confirm
+    ));
+    assert_eq!(
+        press(&mut app, KeyCode::Enter),
+        UiAction::ConfirmOffer {
+            offer_id: OfferId::new(12)
+        }
+    );
+}
+
+#[test]
+fn offer_expiry_and_state_changes_invalidate_modal() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    app.poll_timeouts(Instant::now() + std::time::Duration::from_secs(61));
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("expired"));
+
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    let mut changed = state.clone();
+    changed.record_event(crate::domain::BackendEvent::ExceptionMessage {
+        context: "test".to_owned(),
+        object: "state".to_owned(),
+        reason: "changed".to_owned(),
+    });
+    app.replace_state(changed);
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("invalidated"));
+}
+
+#[test]
+fn hold_review_requires_reconciliation_before_acknowledgement() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    assert_eq!(press(&mut app, KeyCode::Char('h')), UiAction::None);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Close
+    ));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Close
+    ));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.modal().is_none());
+
+    app.apply_hold(Some(hold(true)));
+    press(&mut app, KeyCode::Char('h'));
+    press(&mut app, KeyCode::Tab);
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::AcknowledgeHold);
+    app.apply_hold_ack(Ok(()));
+    app.apply_hold(None);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
+}
+
+#[test]
+fn outcome_modal_acknowledgement_is_disabled_until_reconciled() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    app.apply_operation(Ok(report(MutationOutcome::OutcomeUnknown, 12)));
+    assert!(matches!(app.modal(), Some(Modal::Outcome(_))));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Outcome(modal)) if modal.focus == OutcomeFocus::Close
+    ));
+
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(true)));
+    app.apply_operation(Ok(report(MutationOutcome::OutcomeUnknown, 12)));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Outcome(modal)) if modal.focus == OutcomeFocus::Acknowledge
+    ));
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::AcknowledgeHold);
+}
+
+#[test]
+fn reveal_is_explicit_and_resets_on_tab_change() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    assert!(!app.reveal_sensitive());
+    press(&mut app, KeyCode::Char('v'));
+    assert!(app.reveal_sensitive());
+    assert!(app.notice().unwrap().contains("revealed"));
+    press(&mut app, KeyCode::Char('2'));
+    assert!(!app.reveal_sensitive());
+    assert_eq!(app.tab(), Tab::Events);
+}
+
+#[test]
+fn inspector_toggle_and_scroll_are_keyboard_reachable() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('i'));
+    assert!(app.show_inspector());
+    press(&mut app, KeyCode::PageDown);
+    assert_eq!(app.inspector_scroll(), 5);
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.show_inspector());
+    assert_eq!(app.inspector_scroll(), 0);
+}
+
+#[test]
+fn offer_errors_and_command_failures_are_surfaced() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('a'));
+    app.apply_offer(Err(EngineError::Guard(GuardError::StateNotReady)));
+    assert!(!app.awaiting_offer());
+    assert!(app.notice().unwrap().contains("Action unavailable"));
+    app.apply_offer(Ok(device_offer(&ready_state(), DeviceAction::Block)));
+    assert!(matches!(app.modal(), Some(Modal::Offer(_))));
+    app.command_failed("Confirmation was not sent");
+    assert!(app.notice().unwrap().contains("not sent"));
+}
+
+#[test]
+fn worker_stop_preserves_specific_worker_error() {
+    let mut app = App::new();
+    app.state_mut().set_disconnected("specific worker error");
+    app.worker_stopped();
+    assert_eq!(app.state().last_error(), Some("specific worker error"));
+
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.worker_stopped();
+    assert_eq!(app.state().last_error(), Some("backend worker stopped"));
+}
+
+#[test]
+fn modal_exposes_privacy_reveal_and_help_closes() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    press(&mut app, KeyCode::Char('v'));
+    assert!(app.reveal_sensitive());
+    assert!(matches!(app.modal(), Some(Modal::Offer(_))));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('?'));
+    assert!(matches!(app.modal(), Some(Modal::Help)));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.modal().is_none());
+}
+
+#[test]
+fn rule_offer_carries_only_session_rule_subject_and_opaque_id() {
+    let state = session_rule_state();
+    let view = rule_offer(&state);
+    match view.subject {
+        OfferSubject::RuleRemoval { rule_id, .. } => assert_eq!(rule_id, RuleId::new(9)),
+        _ => panic!("expected rule removal offer"),
+    }
+    assert_eq!(
+        view.offer.kind(),
+        crate::domain::action_guard::OfferKind::RuleRemoval
+    );
+}

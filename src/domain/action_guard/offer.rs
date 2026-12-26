@@ -61,6 +61,15 @@ impl ActionOffer {
     pub const fn expires_at(&self) -> Instant {
         self.expires_at
     }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(id: u64, kind: OfferKind, expires_at: Instant) -> Self {
+        Self {
+            id: OfferId::new(id),
+            kind,
+            expires_at,
+        }
+    }
 }
 
 /// Domain-level outcome vocabulary for Phase 2 operations.
@@ -126,6 +135,22 @@ impl MutationHold {
 
     pub(super) fn set_reconciled_revision(&mut self, revision: SnapshotRevision) {
         self.reconciled_revision = Some(revision);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(
+        operation_id: OfferId,
+        snapshot_revision: SnapshotRevision,
+        reconciled: bool,
+    ) -> Self {
+        Self {
+            operation_id,
+            generation: ConnectionGeneration::new(1),
+            snapshot_revision,
+            since: Instant::now(),
+            reconciled_revision: reconciled
+                .then_some(SnapshotRevision::new(snapshot_revision.get() + 1)),
+        }
     }
 }
 

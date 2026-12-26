@@ -1,28 +1,34 @@
 use std::sync::mpsc::TryRecvError;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossterm::event::{self, Event, KeyEventKind};
-use ratatui::DefaultTerminal;
+use ratatui::Terminal;
+use ratatui::backend::CrosstermBackend;
+use tokio::sync::mpsc::error::TrySendError;
 
+use usbguard_tui_rs::terminal_guard::TerminalGuard;
 use usbguard_tui_rs::ui::{App, UiAction, render};
 use usbguard_tui_rs::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
 pub fn run() -> Result<(), String> {
+    let mut guard = TerminalGuard::enter()?;
+    let backend = CrosstermBackend::new(std::io::stdout());
+    let mut terminal = Terminal::new(backend)
+        .map_err(|error| format!("could not initialize terminal screen: {error}"))?;
     let mut worker = spawn_system_worker();
     let mut app = App::new();
-    let mut terminal =
-        ratatui::try_init().map_err(|error| format!("could not initialize terminal: {error}"))?;
     let result = run_loop(&mut terminal, &mut app, &mut worker);
-    ratatui::restore();
+    guard.restore();
     result
 }
 
 fn run_loop(
-    terminal: &mut DefaultTerminal,
+    terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
     app: &mut App,
     worker: &mut WorkerHandle,
 ) -> Result<(), String> {
     loop {
+        app.poll_timeouts(Instant::now());
         drain_worker_events(worker, app);
         app.clamp_selection();
         terminal
@@ -33,31 +39,84 @@ fn run_loop(
             .map_err(|error| format!("terminal poll failed: {error}"))?
         {
             let event = event::read().map_err(|error| format!("terminal read failed: {error}"))?;
-            if let Event::Key(key) = event {
-                if key.kind != KeyEventKind::Press {
-                    continue;
-                }
-                match app.handle_key(key) {
-                    UiAction::Quit => {
-                        let _ = worker.commands.try_send(WorkerCommand::Shutdown);
+            match event {
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    let action = app.handle_key(key);
+                    if dispatch_action(worker, app, action) {
                         return Ok(());
                     }
-                    UiAction::Refresh => {
-                        match worker.commands.try_send(WorkerCommand::Refresh) {
-                            Ok(()) => {}
-                            Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {
-                                // Bounded command backpressure: the periodic
-                                // reconcile tick will refresh soon.
-                            }
-                            Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
-                                app.state_mut()
-                                    .set_disconnected("backend worker is no longer running");
-                            }
-                        }
-                    }
-                    UiAction::None => {}
                 }
+                Event::Resize(_, _) => {}
+                _ => {}
             }
+        }
+    }
+}
+
+fn dispatch_action(worker: &mut WorkerHandle, app: &mut App, action: UiAction) -> bool {
+    match action {
+        UiAction::None => false,
+        UiAction::Quit => {
+            let _ = worker.commands.try_send(WorkerCommand::Shutdown);
+            true
+        }
+        UiAction::Refresh => {
+            send_command(worker, app, WorkerCommand::Refresh, "Refresh");
+            false
+        }
+        UiAction::RequestDeviceOffer { device_id, action } => {
+            send_command(
+                worker,
+                app,
+                WorkerCommand::RequestDeviceOffer { device_id, action },
+                "Action request",
+            );
+            false
+        }
+        UiAction::RequestRuleRemovalOffer { rule_id } => {
+            send_command(
+                worker,
+                app,
+                WorkerCommand::RequestRuleRemovalOffer { rule_id },
+                "Rule-removal request",
+            );
+            false
+        }
+        UiAction::ConfirmOffer { offer_id } => {
+            send_command(
+                worker,
+                app,
+                WorkerCommand::ConfirmOffer { offer_id },
+                "Confirmation",
+            );
+            false
+        }
+        UiAction::AcknowledgeHold => {
+            send_command(
+                worker,
+                app,
+                WorkerCommand::AcknowledgeHold,
+                "Hold acknowledgement",
+            );
+            false
+        }
+    }
+}
+
+fn send_command(worker: &WorkerHandle, app: &mut App, command: WorkerCommand, label: &str) {
+    let refresh_only = matches!(command, WorkerCommand::Refresh);
+    match worker.commands.try_send(command) {
+        Ok(()) => {}
+        Err(TrySendError::Full(_)) => {
+            let message = format!("{label} was not sent: worker command queue is full.");
+            if refresh_only {
+                app.set_notice(message);
+            } else {
+                app.command_failed(message);
+            }
+        }
+        Err(TrySendError::Closed(_)) => {
+            app.worker_stopped();
         }
     }
 }
@@ -68,7 +127,7 @@ fn drain_worker_events(worker: &WorkerHandle, app: &mut App) {
             Ok(message) => apply_worker_event(app, message),
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => {
-                app.state_mut().set_disconnected("backend worker stopped");
+                app.worker_stopped();
                 return;
             }
         }
@@ -78,8 +137,9 @@ fn drain_worker_events(worker: &WorkerHandle, app: &mut App) {
 fn apply_worker_event(app: &mut App, message: WorkerEvent) {
     match message {
         WorkerEvent::View(state) => app.replace_state(state),
-        WorkerEvent::Offer(_) | WorkerEvent::Operation(_) | WorkerEvent::HoldAcknowledged(_) => {
-            // Mutation controls are intentionally not present in this phase.
-        }
+        WorkerEvent::Hold(hold) => app.apply_hold(hold),
+        WorkerEvent::Offer(result) => app.apply_offer(result),
+        WorkerEvent::Operation(result) => app.apply_operation(result),
+        WorkerEvent::HoldAcknowledged(result) => app.apply_hold_ack(result),
     }
 }

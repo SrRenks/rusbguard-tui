@@ -5,7 +5,7 @@ use std::time::Instant;
 use futures_util::StreamExt;
 use tokio::sync::mpsc::Receiver as CommandReceiver;
 
-use crate::domain::action_guard::OfferId;
+use crate::domain::action_guard::{MutationHold, OfferId};
 use crate::domain::backend::{BackendEvent, UsbGuardBackend, UsbGuardMutationBackend};
 use crate::domain::engine::{Engine, EngineError, OperationReport};
 
@@ -64,6 +64,10 @@ where
     if !sink.send_view(&engine.state()) {
         return SessionExit::shutdown(false);
     }
+    let mut last_hold: Option<MutationHold> = None;
+    if !emit_hold(engine, sink, &mut last_hold) {
+        return SessionExit::shutdown(false);
+    }
 
     let mut dirty = false;
     let mut last_refresh = Instant::now();
@@ -94,6 +98,9 @@ where
                     crate::domain::action_guard::GuardError::StateNotReady,
                 ));
                 if !sink.send_event(&engine.state(), WorkerEvent::Operation(result)) {
+                    delivery_lost = true;
+                }
+                if !emit_hold(engine, sink, &mut last_hold) {
                     delivery_lost = true;
                 }
             }
@@ -139,10 +146,14 @@ where
         match loop_event {
             LoopEvent::MutationDone(result) => {
                 in_flight = None;
+                let succeeded = result.is_ok();
                 if !sink.send_view(&engine.state()) {
                     delivery_lost = true;
                 }
                 if !sink.send_event(&engine.state(), WorkerEvent::Operation(result)) {
+                    delivery_lost = true;
+                }
+                if !emit_hold(engine, sink, &mut last_hold) {
                     delivery_lost = true;
                 }
                 if delivery_lost || shutdown_requested {
@@ -154,8 +165,10 @@ where
                 if let Some(reason) = engine.last_connection_failure() {
                     return SessionExit::reconnect(reason, true);
                 }
-                dirty = false;
-                last_refresh = Instant::now();
+                dirty = !succeeded;
+                if succeeded {
+                    last_refresh = Instant::now();
+                }
             }
             LoopEvent::Stream(event) => match event {
                 Some(event) => {
@@ -184,15 +197,22 @@ where
                 }
                 Some(WorkerCommand::Refresh) => {
                     if !shutdown_requested && reconnect_reason.is_none() {
-                        let refresh = engine.refresh(&backend).await;
-                        if !sink.send_view(&engine.state()) {
-                            delivery_lost = true;
+                        if in_flight.is_some() {
+                            dirty = true;
+                        } else {
+                            let refresh = engine.refresh(&backend).await;
+                            if !sink.send_view(&engine.state()) {
+                                delivery_lost = true;
+                            }
+                            if let Some(reason) = refresh.fatal {
+                                reconnect_reason.get_or_insert(reason);
+                            }
+                            if !emit_hold(engine, sink, &mut last_hold) {
+                                delivery_lost = true;
+                            }
+                            dirty = false;
+                            last_refresh = Instant::now();
                         }
-                        if let Some(reason) = refresh.fatal {
-                            reconnect_reason.get_or_insert(reason);
-                        }
-                        dirty = false;
-                        last_refresh = Instant::now();
                     }
                 }
                 Some(WorkerCommand::RequestDeviceOffer { device_id, action }) => {
@@ -215,6 +235,9 @@ where
                         if let Some(reason) = engine.last_connection_failure() {
                             reconnect_reason.get_or_insert(reason);
                         }
+                        if !emit_hold(engine, sink, &mut last_hold) {
+                            delivery_lost = true;
+                        }
                         dirty = false;
                         last_refresh = Instant::now();
                     }
@@ -236,6 +259,9 @@ where
                         }
                         if let Some(reason) = engine.last_connection_failure() {
                             reconnect_reason.get_or_insert(reason);
+                        }
+                        if !emit_hold(engine, sink, &mut last_hold) {
+                            delivery_lost = true;
                         }
                         dirty = false;
                         last_refresh = Instant::now();
@@ -263,7 +289,14 @@ where
                     } else {
                         engine.acknowledge_hold()
                     };
+                    let acknowledged = result.is_ok();
                     if !sink.send_event(&engine.state(), WorkerEvent::HoldAcknowledged(result)) {
+                        delivery_lost = true;
+                    }
+                    if acknowledged
+                        && in_flight.is_none()
+                        && !emit_hold(engine, sink, &mut last_hold)
+                    {
                         delivery_lost = true;
                     }
                 }
@@ -271,6 +304,7 @@ where
             LoopEvent::Tick => {
                 if !shutdown_requested
                     && reconnect_reason.is_none()
+                    && in_flight.is_none()
                     && (dirty || last_refresh.elapsed() >= RECONCILE)
                 {
                     let refresh = engine.refresh(&backend).await;
@@ -280,6 +314,9 @@ where
                     if let Some(reason) = refresh.fatal {
                         reconnect_reason.get_or_insert(reason);
                     }
+                    if !emit_hold(engine, sink, &mut last_hold) {
+                        delivery_lost = true;
+                    }
                     dirty = false;
                     last_refresh = Instant::now();
                 } else if !delivery_lost && !sink.flush_view(&engine.state()) {
@@ -288,4 +325,13 @@ where
             }
         }
     }
+}
+
+fn emit_hold(engine: &Engine, sink: &mut EventSink, last: &mut Option<MutationHold>) -> bool {
+    let hold = engine.hold();
+    if hold == *last {
+        return true;
+    }
+    *last = hold.clone();
+    sink.send_event(&engine.state(), WorkerEvent::Hold(hold))
 }
