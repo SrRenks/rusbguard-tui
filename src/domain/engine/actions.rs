@@ -159,6 +159,7 @@ impl Engine {
         offer_id: OfferId,
         now: Instant,
     ) -> Result<OperationReport, EngineError> {
+        let clock_start = Instant::now();
         let pending = {
             let mut slot = self.pending_offer.lock().unwrap();
             let Some(offer) = slot.as_ref() else {
@@ -179,11 +180,12 @@ impl Engine {
                 fingerprint,
                 expected_target,
             } => {
+                let expected_revision = self.state.lock().unwrap().snapshot_revision();
                 let fresh = read_fresh(backend).await;
                 let data = match fresh.preflight_data() {
                     Ok(data) => data,
                     Err(detail) => {
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Ok(self.not_applied(
                             offer_id,
                             MutationFailure::NotSent(format!("preflight failed: {detail}")),
@@ -197,23 +199,24 @@ impl Engine {
                     data.parameter,
                     data.analysis,
                 );
+                let dispatch_now = now + clock_start.elapsed();
                 let mut guard = self
                     .guard
                     .try_lock()
                     .map_err(|_| EngineError::MutationInProgress)?;
-                let intent = match guard.confirm_device_offer(&state, offer_id, now) {
+                let intent = match guard.confirm_device_offer(&state, offer_id, dispatch_now) {
                     Ok(intent) => intent,
                     Err(error) => {
                         drop(guard);
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Err(EngineError::Guard(error));
                     }
                 };
-                let target = match intent.verify(&verification, now) {
+                let target = match intent.verify(&verification, dispatch_now) {
                     Ok(target) => target,
                     Err(error) => {
                         drop(guard);
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Ok(self.not_applied(
                             offer_id,
                             MutationFailure::NotSent(format!("preflight conflict: {error}")),
@@ -231,7 +234,7 @@ impl Engine {
                         expected_target,
                     },
                     call,
-                    now,
+                    dispatch_now,
                 )
                 .await
             }
@@ -241,11 +244,12 @@ impl Engine {
                 position,
                 candidate_devices,
             } => {
+                let expected_revision = self.state.lock().unwrap().snapshot_revision();
                 let fresh = read_fresh(backend).await;
                 let data = match fresh.preflight_data() {
                     Ok(data) => data,
                     Err(detail) => {
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Ok(self.not_applied(
                             offer_id,
                             MutationFailure::NotSent(format!("preflight failed: {detail}")),
@@ -254,14 +258,14 @@ impl Engine {
                 };
                 let current_rule = data.rules.iter().find(|rule| rule.id == rule_id);
                 let Some(current_rule) = current_rule else {
-                    self.apply_fresh_read(fresh);
+                    self.apply_fresh_read(fresh, expected_revision);
                     return Ok(self.not_applied(
                         offer_id,
                         MutationFailure::NotSent("preflight conflict: rule disappeared".to_owned()),
                     ));
                 };
                 if current_rule.text != raw_text {
-                    self.apply_fresh_read(fresh);
+                    self.apply_fresh_read(fresh, expected_revision);
                     return Ok(self.not_applied(
                         offer_id,
                         MutationFailure::NotSent(
@@ -271,7 +275,7 @@ impl Engine {
                 }
                 let recorded = RuleRecord::parse(rule_id, &current_rule.text);
                 let Some(selector) = recorded.selector.as_ref() else {
-                    self.apply_fresh_read(fresh);
+                    self.apply_fresh_read(fresh, expected_revision);
                     return Ok(self.not_applied(
                         offer_id,
                         MutationFailure::NotSent(
@@ -282,7 +286,7 @@ impl Engine {
                 let fresh_candidates = match query_rule_candidates(backend, selector.body()).await {
                     Ok(candidates) => candidates,
                     Err(error) => {
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Ok(self.not_applied(
                             offer_id,
                             MutationFailure::NotSent(format!(
@@ -292,7 +296,7 @@ impl Engine {
                     }
                 };
                 if fresh_candidates != candidate_devices {
-                    self.apply_fresh_read(fresh);
+                    self.apply_fresh_read(fresh, expected_revision);
                     return Ok(self.not_applied(
                         offer_id,
                         MutationFailure::NotSent(
@@ -307,23 +311,25 @@ impl Engine {
                     data.parameter,
                     data.analysis,
                 );
+                let dispatch_now = now + clock_start.elapsed();
                 let mut guard = self
                     .guard
                     .try_lock()
                     .map_err(|_| EngineError::MutationInProgress)?;
-                let intent = match guard.confirm_rule_removal_offer(&state, offer_id, now) {
+                let intent = match guard.confirm_rule_removal_offer(&state, offer_id, dispatch_now)
+                {
                     Ok(intent) => intent,
                     Err(error) => {
                         drop(guard);
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Err(EngineError::Guard(error));
                     }
                 };
-                let target = match intent.verify(&verification, now) {
+                let target = match intent.verify(&verification, dispatch_now) {
                     Ok(target) => target,
                     Err(error) => {
                         drop(guard);
-                        self.apply_fresh_read(fresh);
+                        self.apply_fresh_read(fresh, expected_revision);
                         return Ok(self.not_applied(
                             offer_id,
                             MutationFailure::NotSent(format!("preflight conflict: {error}")),
@@ -332,7 +338,7 @@ impl Engine {
                 };
                 let call = backend.remove_rule(target).await;
                 drop(guard);
-                self.finish_rule_operation(backend, offer_id, rule_id, position, call, now)
+                self.finish_rule_operation(backend, offer_id, rule_id, position, call, dispatch_now)
                     .await
             }
         }

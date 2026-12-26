@@ -93,6 +93,8 @@ fn assert_termios_restored(fd: RawFd, original: &libc::termios) {
     assert_eq!(current.c_oflag, original.c_oflag, "c_oflag not restored");
     assert_eq!(current.c_cflag, original.c_cflag, "c_cflag not restored");
     assert_eq!(current.c_lflag, original.c_lflag, "c_lflag not restored");
+    assert_eq!(current.c_cc, original.c_cc, "c_cc not restored");
+    assert_eq!(current.c_line, original.c_line, "c_line not restored");
 }
 
 fn wait_exit(child: &mut Child, timeout: Duration) -> ExitStatus {

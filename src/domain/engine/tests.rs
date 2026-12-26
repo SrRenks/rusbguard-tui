@@ -43,6 +43,7 @@ struct FakeBackend {
     selector_errors: Mutex<BTreeMap<String, BackendError>>,
     match_queries: Mutex<Vec<String>>,
     mutation_result: Mutex<MutationCallResult>,
+    read_delay: Mutex<Option<std::time::Duration>>,
     apply_device_on_call: Mutex<bool>,
     fail_devices_after_call: Mutex<bool>,
     remove_rule_on_call: Mutex<bool>,
@@ -67,6 +68,7 @@ impl FakeBackend {
             selector_errors: Mutex::new(BTreeMap::new()),
             match_queries: Mutex::new(Vec::new()),
             mutation_result: Mutex::new(MutationCallResult::Accepted),
+            read_delay: Mutex::new(None),
             apply_device_on_call: Mutex::new(false),
             fail_devices_after_call: Mutex::new(false),
             remove_rule_on_call: Mutex::new(false),
@@ -113,6 +115,10 @@ impl FakeBackend {
         *self.mutation_result.lock().unwrap() = result;
     }
 
+    fn set_read_delay(&self, delay: Option<std::time::Duration>) {
+        *self.read_delay.lock().unwrap() = delay;
+    }
+
     fn set_apply_device_on_call(&self, enabled: bool) {
         *self.apply_device_on_call.lock().unwrap() = enabled;
     }
@@ -146,6 +152,10 @@ impl UsbGuardBackend for FakeBackend {
     async fn list_devices(&self, query: &DeviceQuery) -> Result<Vec<RawDevice>, BackendError> {
         match query {
             DeviceQuery::All => {
+                let delay = *self.read_delay.lock().unwrap();
+                if let Some(delay) = delay {
+                    tokio::time::sleep(delay).await;
+                }
                 if let Some(error) = self.devices_error.lock().unwrap().clone() {
                     return Err(error);
                 }

@@ -619,3 +619,24 @@ async fn accepted_reply_without_observation_is_conflict_or_unverified() {
     assert!(!engine.state().is_mutation_ready());
     assert_eq!(backend.device_mutations().len(), 1);
 }
+
+#[tokio::test]
+async fn confirmation_expires_when_preflight_uses_the_remaining_lifetime() {
+    let backend = FakeBackend::new();
+    let engine = ready_engine(&backend).await;
+    let offer = engine
+        .request_device_offer(&backend, DeviceId::new(1), DeviceAction::Block)
+        .await
+        .unwrap();
+    let expires_at = offer.offer.expires_at();
+    let confirm_now = expires_at - std::time::Duration::from_millis(40);
+    backend.set_read_delay(Some(std::time::Duration::from_millis(120)));
+    let result = engine
+        .confirm_offer_with_now(&backend, offer.offer.id(), confirm_now)
+        .await;
+    assert!(matches!(
+        result,
+        Err(EngineError::Guard(GuardError::OfferExpired))
+    ));
+    assert!(backend.device_mutations().is_empty());
+}

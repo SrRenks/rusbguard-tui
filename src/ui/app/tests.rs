@@ -329,3 +329,20 @@ fn rule_offer_carries_only_session_rule_subject_and_opaque_id() {
         crate::domain::action_guard::OfferKind::RuleRemoval
     );
 }
+
+#[test]
+fn operation_hold_gap_blocks_quit_and_actions_until_hold_event() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_operation(Ok(report(MutationOutcome::OutcomeUnknown, 12)));
+    assert_eq!(press(&mut app, KeyCode::Esc), UiAction::None);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(app.notice().unwrap().contains("hold state"));
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("hold state"));
+    app.apply_hold(Some(hold(false)));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(app.notice().unwrap().contains("Mutation hold active"));
+    app.apply_hold(None);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
+}

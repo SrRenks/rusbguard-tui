@@ -146,11 +146,12 @@ where
         match loop_event {
             LoopEvent::MutationDone(result) => {
                 in_flight = None;
-                let succeeded = result.is_ok();
-                if !sink.send_view(&engine.state()) {
+                let state = engine.state();
+                let settled = result.is_ok() && state.is_mutation_ready();
+                if !sink.send_view(&state) {
                     delivery_lost = true;
                 }
-                if !sink.send_event(&engine.state(), WorkerEvent::Operation(result)) {
+                if !sink.send_event(&state, WorkerEvent::Operation(result)) {
                     delivery_lost = true;
                 }
                 if !emit_hold(engine, sink, &mut last_hold) {
@@ -165,8 +166,8 @@ where
                 if let Some(reason) = engine.last_connection_failure() {
                     return SessionExit::reconnect(reason, true);
                 }
-                dirty = !succeeded;
-                if succeeded {
+                dirty = !settled;
+                if settled {
                     last_refresh = Instant::now();
                 }
             }

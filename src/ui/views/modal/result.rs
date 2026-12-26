@@ -6,7 +6,7 @@ use crate::domain::backend::{MutationFailure, MutationUncertainty};
 use crate::domain::engine::EngineError;
 use crate::ui::app::App;
 use crate::ui::modal::{HoldFocus, HoldModal, OutcomeFocus, OutcomeModal};
-use crate::ui::privacy::masked_text;
+use crate::ui::privacy::display_text;
 use crate::ui::text::{format_age, sanitize};
 
 use super::{button, field, heading};
@@ -59,7 +59,7 @@ pub(super) fn outcome_lines(app: &App, modal: &OutcomeModal) -> Vec<Line<'static
         )));
     }
     match &modal.result {
-        Err(error) => lines.extend(error_lines(error)),
+        Err(error) => lines.extend(error_lines(error, app.reveal_sensitive())),
         Ok(report) => lines.extend(report_lines(app, report)),
     }
     if let Some(hold) = app.hold() {
@@ -84,23 +84,24 @@ pub(super) fn outcome_lines(app: &App, modal: &OutcomeModal) -> Vec<Line<'static
     lines
 }
 
-fn error_lines(error: &EngineError) -> Vec<Line<'static>> {
+fn error_lines(error: &EngineError, reveal: bool) -> Vec<Line<'static>> {
     vec![
         heading("Operation refused".to_owned()),
         Line::from("Nothing was sent by this request."),
-        field("Reason", masked_text(&error.to_string(), 300)),
+        field("Reason", display_text(&error.to_string(), 300, reveal)),
         Line::from("No automatic retry."),
     ]
 }
 
 fn report_lines(app: &App, report: &crate::domain::engine::OperationReport) -> Vec<Line<'static>> {
+    let reveal = app.reveal_sensitive();
     let mut lines = vec![heading(outcome_title(report.outcome))];
     lines.push(Line::from(outcome_explanation(report.outcome)));
     if let Some(failure) = &report.failure {
-        lines.push(field("Failure", failure_text(failure)));
+        lines.push(field("Failure", failure_text(failure, reveal)));
     }
     if let Some(ambiguity) = &report.ambiguity {
-        lines.push(field("Uncertainty", ambiguity_text(ambiguity)));
+        lines.push(field("Uncertainty", ambiguity_text(ambiguity, reveal)));
     }
     lines.push(field(
         "Operation ID",
@@ -206,41 +207,47 @@ pub(super) fn outcome_explanation(outcome: MutationOutcome) -> &'static str {
     }
 }
 
-pub(super) fn failure_text(failure: &MutationFailure) -> String {
+pub(super) fn failure_text(failure: &MutationFailure, reveal: bool) -> String {
     match failure {
         MutationFailure::PermissionDenied(detail) => {
             format!(
                 "Permission denied (explicit Polkit/D-Bus denial): {}",
-                masked_text(detail, 200)
+                display_text(detail, 200, reveal)
             )
         }
         MutationFailure::Rejected(detail) => {
-            format!("Rejected before applying: {}", masked_text(detail, 200))
+            format!(
+                "Rejected before applying: {}",
+                display_text(detail, 200, reveal)
+            )
         }
         MutationFailure::NotSent(detail) => {
-            format!("Not sent: {}", masked_text(detail, 200))
+            format!("Not sent: {}", display_text(detail, 200, reveal))
         }
     }
 }
 
-pub(super) fn ambiguity_text(ambiguity: &MutationUncertainty) -> String {
+pub(super) fn ambiguity_text(ambiguity: &MutationUncertainty, reveal: bool) -> String {
     match ambiguity {
         MutationUncertainty::TimeoutAfterDispatch(detail) => {
-            format!("Timeout after dispatch: {}", masked_text(detail, 200))
+            format!(
+                "Timeout after dispatch: {}",
+                display_text(detail, 200, reveal)
+            )
         }
         MutationUncertainty::ConnectionLostAfterDispatch(detail) => {
             format!(
                 "Connection lost after dispatch: {}",
-                masked_text(detail, 200)
+                display_text(detail, 200, reveal)
             )
         }
         MutationUncertainty::AmbiguousReply(detail) => {
-            format!("Ambiguous reply: {}", masked_text(detail, 200))
+            format!("Ambiguous reply: {}", display_text(detail, 200, reveal))
         }
         MutationUncertainty::TransportAfterDispatch(detail) => {
             format!(
                 "Transport failure after dispatch: {}",
-                masked_text(detail, 200)
+                display_text(detail, 200, reveal)
             )
         }
     }

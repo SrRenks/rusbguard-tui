@@ -22,19 +22,19 @@ pub enum BackendError {
 pub enum RuleSyntaxError {
     #[error("empty rule")]
     EmptyRule,
-    #[error("unknown rule target `{0}`")]
+    #[error("unknown rule target")]
     UnknownTarget(String),
     #[error("unterminated quoted string")]
     UnterminatedQuote,
-    #[error("missing value after `{0}`")]
+    #[error("missing value after field")]
     MissingValue(String),
-    #[error("expected a word but found `{0}`")]
+    #[error("expected a word")]
     ExpectedWord(String),
-    #[error("unsupported field or condition `{0}`")]
+    #[error("unsupported field or condition")]
     UnsupportedField(String),
     #[error("missing required field `{0}`")]
     MissingField(&'static str),
-    #[error("unexpected token `{0}`")]
+    #[error("unexpected token")]
     UnexpectedToken(String),
     #[error("unterminated set")]
     UnterminatedSet,

@@ -6,7 +6,7 @@ use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::EventRecord;
 use crate::ui::app::App;
-use crate::ui::privacy::masked_text;
+use crate::ui::privacy::display_text;
 use crate::ui::views::{panel, target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -41,10 +41,11 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         area
     };
 
+    let reveal = app.reveal_sensitive();
     let rows = events.iter().map(|event| {
         let device = match (event.device_id, &event.device_label) {
             (Some(id), Some(label)) => {
-                format!("#{id} {}", masked_text(label, 40))
+                format!("#{id} {}", display_text(label, 40, reveal))
             }
             (Some(id), None) => format!("#{id}"),
             (None, _) => "-".to_owned(),
@@ -57,7 +58,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         let detail = event
             .detail
             .as_deref()
-            .map(|detail| masked_text(detail, 80))
+            .map(|detail| display_text(detail, 80, reveal))
             .unwrap_or_default();
         Row::new(vec![
             Cell::from(event.sequence.to_string()),

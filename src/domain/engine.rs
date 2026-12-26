@@ -219,8 +219,9 @@ impl Engine {
     }
 
     pub async fn refresh<B: UsbGuardBackend>(&self, backend: &B) -> RefreshResult {
+        let expected_revision = self.state.lock().unwrap().snapshot_revision();
         let fresh = read_fresh(backend).await;
-        self.apply_fresh_read(fresh)
+        self.apply_fresh_read(fresh, expected_revision)
     }
 
     pub fn acknowledge_hold(&self) -> Result<(), EngineError> {
@@ -231,7 +232,11 @@ impl Engine {
         guard.acknowledge_hold().map_err(EngineError::from)
     }
 
-    fn apply_fresh_read(&self, fresh: FreshRead) -> RefreshResult {
+    fn apply_fresh_read(
+        &self,
+        fresh: FreshRead,
+        expected_revision: SnapshotRevision,
+    ) -> RefreshResult {
         let mut devices_error = None;
         let mut rules_error = None;
         let mut parameter_error = None;
@@ -239,6 +244,19 @@ impl Engine {
         let mut devices_ok = false;
         let mut rules_ok = false;
         let mut state = self.state.lock().unwrap();
+        if state.snapshot_revision() != expected_revision {
+            let revision = state.snapshot_revision();
+            drop(state);
+            *self.pending_offer.lock().unwrap() = None;
+            let detail = "refresh superseded by concurrent state change".to_owned();
+            return RefreshResult {
+                devices_error: Some(detail.clone()),
+                rules_error: Some(detail),
+                parameter_error: None,
+                fatal: None,
+                snapshot_revision: revision,
+            };
+        }
 
         match fresh.devices {
             Ok(devices) => {

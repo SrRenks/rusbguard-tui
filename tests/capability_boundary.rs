@@ -1,6 +1,8 @@
 const UI_SOURCES: &[(&str, &str)] = &[
     ("ui/mod.rs", include_str!("../src/ui/mod.rs")),
     ("ui/app.rs", include_str!("../src/ui/app.rs")),
+    ("ui/app/keys.rs", include_str!("../src/ui/app/keys.rs")),
+    ("ui/app/events.rs", include_str!("../src/ui/app/events.rs")),
     ("ui/modal.rs", include_str!("../src/ui/modal.rs")),
     ("ui/privacy.rs", include_str!("../src/ui/privacy.rs")),
     ("ui/render.rs", include_str!("../src/ui/render.rs")),
@@ -25,6 +27,14 @@ const UI_SOURCES: &[(&str, &str)] = &[
     (
         "ui/views/modal.rs",
         include_str!("../src/ui/views/modal.rs"),
+    ),
+    (
+        "ui/views/modal/offer.rs",
+        include_str!("../src/ui/views/modal/offer.rs"),
+    ),
+    (
+        "ui/views/modal/result.rs",
+        include_str!("../src/ui/views/modal/result.rs"),
     ),
 ];
 

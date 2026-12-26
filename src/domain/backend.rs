@@ -10,16 +10,36 @@ use crate::domain::device::AuthorizationTarget;
 use crate::domain::error::BackendError;
 use crate::domain::identity::{DeviceId, RuleId};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct RawDevice {
     pub id: DeviceId,
     pub rule: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl fmt::Debug for RawDevice {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RawDevice")
+            .field("id", &self.id)
+            .field("rule", &"<redacted>")
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
 pub struct RawRule {
     pub id: RuleId,
     pub text: String,
+}
+
+impl fmt::Debug for RawRule {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RawRule")
+            .field("id", &self.id)
+            .field("text", &"<redacted>")
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

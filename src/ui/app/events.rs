@@ -25,6 +25,7 @@ impl App {
     pub fn apply_operation(&mut self, result: Result<OperationReport, EngineError>) {
         self.awaiting_offer = false;
         self.operation_pending = false;
+        self.hold_pending = result.as_ref().is_ok_and(|report| report.hold_active);
         self.notice = None;
         self.modal = Some(Modal::Outcome(OutcomeModal::new(
             result,
@@ -33,6 +34,7 @@ impl App {
     }
 
     pub fn apply_hold(&mut self, hold: Option<MutationHold>) {
+        self.hold_pending = false;
         let was_active = self.hold.is_some();
         self.hold = hold;
         if self.hold.is_none() && matches!(self.modal, Some(Modal::Hold(_))) {
@@ -68,6 +70,7 @@ impl App {
         }
         self.awaiting_offer = false;
         self.operation_pending = false;
+        self.hold_pending = false;
         self.invalidate_offer_if_state_changed();
         self.notice = Some("Backend worker stopped.".to_owned());
     }
@@ -75,6 +78,7 @@ impl App {
     pub fn command_failed(&mut self, message: impl Into<String>) {
         self.awaiting_offer = false;
         self.operation_pending = false;
+        self.hold_pending = false;
         self.notice = Some(message.into());
     }
 

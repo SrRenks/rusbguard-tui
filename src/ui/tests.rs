@@ -411,3 +411,40 @@ fn selection_is_preserved_when_earlier_devices_are_inserted() {
     app.replace_state(expanded);
     assert_eq!(app.selected_device(), 2);
 }
+
+#[test]
+fn reveal_indicator_survives_notices_and_applies_to_events_and_diagnostics() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('3'));
+    press(&mut app, KeyCode::Char('v'));
+    press(&mut app, KeyCode::Char('x'));
+    let rules = render_text(&app, 120, 30);
+    assert!(rules.contains("RULE-SERIAL-SECRET"));
+    assert!(rules.contains("REVEALED"));
+    assert!(rules.contains("Rule removal disabled"));
+
+    let mut state = ready_state();
+    state.record_event(BackendEvent::ExceptionMessage {
+        context: "device serial \"EVENT-REVEAL-SECRET\"".to_owned(),
+        object: "hash \"EVENTHASH\"".to_owned(),
+        reason: "failure".to_owned(),
+    });
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    press(&mut app, KeyCode::Char('v'));
+    let events = render_text(&app, 140, 30);
+    assert!(events.contains("EVENT-REVEAL-SECRET"));
+    assert!(events.contains("REVEALED"));
+
+    let mut state = ready_state();
+    state.set_error("serial \"ERR-REVEAL-SECRET\" hash \"ERRHASH\"");
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('4'));
+    press(&mut app, KeyCode::Char('v'));
+    let diagnostics = render_text(&app, 140, 36);
+    assert!(diagnostics.contains("ERR-REVEAL-SECRET"));
+    assert!(diagnostics.contains("REVEALED for this view"));
+}

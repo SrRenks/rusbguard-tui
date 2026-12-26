@@ -69,6 +69,7 @@ pub struct App {
     hold: Option<MutationHold>,
     notice: Option<String>,
     operation_pending: bool,
+    hold_pending: bool,
     awaiting_offer: bool,
     last_context: Option<String>,
 }
@@ -83,6 +84,7 @@ impl std::fmt::Debug for App {
             .field("hold_active", &self.hold.is_some())
             .field("reveal_sensitive", &self.reveal_sensitive)
             .field("operation_pending", &self.operation_pending)
+            .field("hold_pending", &self.hold_pending)
             .field("awaiting_offer", &self.awaiting_offer)
             .finish()
     }
@@ -109,6 +111,7 @@ impl App {
             hold: None,
             notice: None,
             operation_pending: false,
+            hold_pending: false,
             awaiting_offer: false,
             last_context: None,
         }
@@ -342,6 +345,12 @@ impl App {
             self.notice = Some("Mutation in progress; wait for the operation outcome.".to_owned());
             return UiAction::None;
         }
+        if self.hold_pending {
+            self.notice = Some(
+                "Mutation hold state is still being delivered; wait before quitting.".to_owned(),
+            );
+            return UiAction::None;
+        }
         if self.hold.is_some() {
             self.notice = Some("Mutation hold active; acknowledge it before quitting.".to_owned());
             return UiAction::None;
@@ -368,6 +377,11 @@ impl App {
     fn mutation_block_reason(&self) -> Option<String> {
         if self.operation_pending {
             return Some("Action disabled: a mutation is in progress.".to_owned());
+        }
+        if self.hold_pending {
+            return Some(
+                "Action disabled: mutation hold state is still being delivered.".to_owned(),
+            );
         }
         if let Some(hold) = &self.hold {
             return Some(if hold.is_reconciled() {

@@ -42,6 +42,15 @@ pub fn masked_text(input: &str, max_chars: usize) -> String {
     sanitize(&mask_rule_text(input), max_chars)
 }
 
+/// Show masked text by default, or raw sanitized text when reveal is active.
+pub fn display_text(input: &str, max_chars: usize, reveal: bool) -> String {
+    if reveal {
+        sanitize(input, max_chars)
+    } else {
+        masked_text(input, max_chars)
+    }
+}
+
 fn copy_quoted(chars: &[char], index: &mut usize, output: &mut String) {
     output.push('"');
     *index += 1;
@@ -59,9 +68,20 @@ fn copy_quoted(chars: &[char], index: &mut usize, output: &mut String) {
 }
 
 fn mask_following_value(chars: &[char], index: &mut usize, output: &mut String) {
-    while *index < chars.len() && chars[*index].is_whitespace() {
-        output.push(chars[*index]);
-        *index += 1;
+    loop {
+        while *index < chars.len() && chars[*index].is_whitespace() {
+            output.push(chars[*index]);
+            *index += 1;
+        }
+        let Some(&next) = chars.get(*index) else {
+            return;
+        };
+        if matches!(next, '=' | '<' | '>' | '!' | '~' | ':') {
+            output.push(next);
+            *index += 1;
+            continue;
+        }
+        break;
     }
     let Some(&next) = chars.get(*index) else {
         return;
@@ -84,7 +104,41 @@ fn mask_following_value(chars: &[char], index: &mut usize, output: &mut String) 
         if closed {
             output.push('"');
         }
-    } else if next != '{' && next != '}' {
+    } else if next == '{' {
+        output.push('{');
+        *index += 1;
+        let mut depth = 1usize;
+        while *index < chars.len() && depth > 0 {
+            let character = chars[*index];
+            if character == '"' {
+                *index += 1;
+                while *index < chars.len() {
+                    let quoted = chars[*index];
+                    *index += 1;
+                    if quoted == '\\' && *index < chars.len() {
+                        *index += 1;
+                    } else if quoted == '"' {
+                        break;
+                    }
+                }
+            } else {
+                *index += 1;
+                if character == '{' {
+                    depth += 1;
+                } else if character == '}' {
+                    depth -= 1;
+                }
+            }
+        }
+        output.push_str(MASK);
+        if depth == 0 {
+            output.push('}');
+        }
+    } else if next == '}' {
+        output.push('}');
+        *index += 1;
+        mask_following_value(chars, index, output);
+    } else {
         while *index < chars.len()
             && !chars[*index].is_whitespace()
             && chars[*index] != '{'
@@ -92,7 +146,9 @@ fn mask_following_value(chars: &[char], index: &mut usize, output: &mut String) 
         {
             *index += 1;
         }
-        output.push_str(MASK);
+        if *index > 0 {
+            output.push_str(MASK);
+        }
     }
 }
 
@@ -130,5 +186,19 @@ mod tests {
         assert!(!masked.contains("SECRET"));
         assert!(!masked.contains('\u{1b}'));
         assert!(!masked.contains('\u{61c}'));
+    }
+
+    #[test]
+    fn brace_and_operator_forms_do_not_fail_open() {
+        let raw = "allow serial { \"BRACE-SECRET\" } hash == \"OP-SECRET\" \
+                   parent-hash{\"PAREN-SECRET\"} serial } \"AFTER-SECRET\"";
+        let masked = mask_rule_text(raw);
+        assert!(!masked.contains("BRACE-SECRET"));
+        assert!(!masked.contains("OP-SECRET"));
+        assert!(!masked.contains("PAREN-SECRET"));
+        assert!(!masked.contains("AFTER-SECRET"));
+        assert!(masked.contains("serial {<masked>}"));
+        assert!(masked.contains("hash == \"<masked>\""));
+        assert!(masked.contains("parent-hash{<masked>}"));
     }
 }

@@ -4,8 +4,11 @@ USBGuard terminal UI over D-Bus, written in Rust. The TUI shows USBGuard
 devices, events, rules and diagnostics, and exposes guarded temporary allow and
 block actions plus provenance-restricted rule removal. Every mutation uses an
 opaque engine offer, an explicit default-Cancel confirmation and fresh
-preflight. Real-daemon validation and packaging closeout remain Increment 5
-work; see TODO.md.
+preflight. Version 0.2.0 is a release candidate: real USBGuard/Polkit validation
+in a disposable VM and local Arch packaging validation passed; public upstream
+metadata, AUR submission and push remain owner-authorized actions. See
+Increment 5 verification and
+TODO.md.
 
 The final project and AUR package name is **`usbguard-tui-rs`**. It is not
 published to the AUR or crates.io yet.
@@ -38,6 +41,8 @@ published to the AUR or crates.io yet.
   a bounded in-memory history. Signals invalidate state and trigger
   reconciliation; snapshots remain authoritative. Dropped signal batches and
   dropped history rows are shown in Events. No history is written to disk.
+  While a mutation is in flight, periodic and explicit refresh reads are
+  deferred so a blocked daemon read cannot stop timeout or outcome processing.
 - Temporary allow/block and provenance-restricted rule removal are reachable
   from the TUI through the worker engine only. Permanent device actions,
   existing-rule removal, append/parameter writes, NixOS export and
@@ -86,7 +91,7 @@ cargo +1.89.0 build --release --locked
 
 Test composition in this checkout:
 
-- 128 unit tests for domain, guard, engine, worker, UI state, privacy, masking,
+- 129 unit tests for domain, guard, engine, worker, UI state, privacy, masking,
   rendering and terminal guard behavior.
 - 2 capability-boundary tests that scan UI sources and terminal command
   dispatch for forbidden backend, guard or raw mutation capability.
@@ -183,12 +188,23 @@ for the Phase 1 baseline. In short:
 - Real PTY tests for terminal restoration, initialization failure, draw error,
   resize, quit and panic: **pass**.
 - UID 0 refusal with a user-namespace root process: **pass**.
-- Real USBGuard 1.1.4 in a disposable Alpine 3.23 QEMU VM from Phase 1:
-  `listDevices`, `listRules`, `getParameter`, target-rewritten reject candidate
-  query, and a serial-console TUI smoke run **pass**; non-root Polkit mutation
-  validation and real-daemon UI workflows remain Increment 5.
-- Real Arch-host D-Bus service and non-root Polkit reads remain **unverified**
-  and are not claimed as passing.
+- Real USBGuard 1.1.4-r1, D-Bus 1.16.6 and Polkit in a disposable Alpine 3.23
+  QEMU TCG VM as non-root `tester`: non-root reads, real `pkttyagent` allow
+  and block, authorization cancellation, missing-agent denial, default-Cancel
+  and privacy/reveal, QEMU USB remove/insert signals, offer invalidation,
+  service-owner loss, daemon and bridge restart, real 120-second timeout as
+  `OUTCOME UNKNOWN`, hold reconciliation and acknowledgement, reject gating and
+  existing-rule removal refusal **pass**. The VM used a test-only Polkit rule
+  to emulate active-session defaults because Alpine live has no logind session.
+- Dependency audit: `cargo audit` 0.23.0 scanned 130 locked dependencies with
+  no reported vulnerability. `cargo-deny` and `semgrep` were not available.
+- Local Arch packaging: `makepkg`, package integrity, and install 0.1.0,
+  upgrade to 0.2.0 and removal in a disposable pacman root **pass**. `namcap`
+  reports only documented warnings for `libm`, `libgcc` and runtime service
+  dependencies. The committed PKGBUILD still has blocked URL, maintainer and
+  checksum placeholders.
+- The host's real system D-Bus service was not modified or used; host
+  USBGuard/Polkit state remains outside this validation.
 
 Raw logs are in evidence/.
 

@@ -14,4 +14,4 @@ pub(crate) mod test_support;
 mod tests;
 
 pub use app::{App, Tab, UiAction};
-pub use render::render;
+pub use render::{MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, render};

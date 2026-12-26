@@ -311,6 +311,17 @@ mod tests {
     }
 
     #[test]
+    fn parse_errors_do_not_embed_offending_tokens() {
+        let record = DeviceRecord::parse(
+            DeviceId::new(4),
+            "allow id 1:2 with-interface serial \"SERIAL-SECRET\"",
+        );
+        let error = record.parse_error.clone().unwrap();
+        assert!(!error.contains("SERIAL-SECRET"));
+        assert!(!format!("{record:?}").contains("SERIAL-SECRET"));
+    }
+
+    #[test]
     fn rejects_invalid_target_and_missing_id() {
         assert!(
             DeviceRecord::parse(DeviceId::new(1), "deny id 1:2")

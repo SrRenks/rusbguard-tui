@@ -1,13 +1,13 @@
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
-use crossterm::event::{self, Event, KeyEventKind};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use tokio::sync::mpsc::error::TrySendError;
 
 use usbguard_tui_rs::terminal_guard::TerminalGuard;
-use usbguard_tui_rs::ui::{App, UiAction, render};
+use usbguard_tui_rs::ui::{App, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, UiAction, render};
 use usbguard_tui_rs::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
 pub fn run() -> Result<(), String> {
@@ -34,6 +34,9 @@ fn run_loop(
         terminal
             .draw(|frame| render(frame, app))
             .map_err(|error| format!("terminal draw failed: {error}"))?;
+        let size = terminal
+            .size()
+            .map_err(|error| format!("terminal size failed: {error}"))?;
 
         if event::poll(Duration::from_millis(100))
             .map_err(|error| format!("terminal poll failed: {error}"))?
@@ -41,7 +44,7 @@ fn run_loop(
             let event = event::read().map_err(|error| format!("terminal read failed: {error}"))?;
             match event {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
-                    let action = app.handle_key(key);
+                    let action = apply_key_event(app, key, size.width, size.height);
                     if dispatch_action(worker, app, action) {
                         return Ok(());
                     }
@@ -141,5 +144,46 @@ fn apply_worker_event(app: &mut App, message: WorkerEvent) {
         WorkerEvent::Offer(result) => app.apply_offer(result),
         WorkerEvent::Operation(result) => app.apply_operation(result),
         WorkerEvent::HoldAcknowledged(result) => app.apply_hold_ack(result),
+    }
+}
+
+fn apply_key_event(app: &mut App, key: KeyEvent, width: u16, height: u16) -> UiAction {
+    let quit_shortcut = (key.modifiers.contains(KeyModifiers::CONTROL)
+        && key.code == KeyCode::Char('c'))
+        || key.code == KeyCode::Char('q');
+    if (width < MIN_TERMINAL_WIDTH || height < MIN_TERMINAL_HEIGHT) && !quit_shortcut {
+        UiAction::None
+    } else {
+        app.handle_key(key)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn action_keys_are_ignored_while_terminal_is_too_small() {
+        let mut app = App::new();
+        let block = KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE);
+        let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        assert!(matches!(
+            apply_key_event(&mut app, block, 59, 16),
+            UiAction::None
+        ));
+        assert!(matches!(
+            apply_key_event(&mut app, enter, 60, 15),
+            UiAction::None
+        ));
+        let quit = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE);
+        assert!(matches!(
+            apply_key_event(&mut app, quit, 59, 16),
+            UiAction::Quit
+        ));
+        let mut app = App::new();
+        assert!(matches!(
+            apply_key_event(&mut app, quit, 60, 16),
+            UiAction::Quit
+        ));
     }
 }

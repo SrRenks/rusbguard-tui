@@ -6,18 +6,18 @@ use ratatui::widgets::{Paragraph, Tabs};
 
 use crate::domain::state::ConnectionStatus;
 use crate::ui::app::{App, Tab};
-use crate::ui::privacy::masked_text;
+use crate::ui::privacy::display_text;
 use crate::ui::views;
 
-const MIN_WIDTH: u16 = 60;
-const MIN_HEIGHT: u16 = 16;
+pub const MIN_TERMINAL_WIDTH: u16 = 60;
+pub const MIN_TERMINAL_HEIGHT: u16 = 16;
 
 pub fn render(frame: &mut Frame, app: &App) {
     let area = frame.area();
-    if area.width < MIN_WIDTH || area.height < MIN_HEIGHT {
+    if area.width < MIN_TERMINAL_WIDTH || area.height < MIN_TERMINAL_HEIGHT {
         frame.render_widget(
             Paragraph::new(format!(
-                "Terminal too small. Need at least {MIN_WIDTH}x{MIN_HEIGHT}."
+                "Terminal too small. Need at least {MIN_TERMINAL_WIDTH}x{MIN_TERMINAL_HEIGHT}."
             )),
             area,
         );
@@ -59,7 +59,12 @@ fn render_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         "no data"
     };
     let hold = if app.hold().is_some() { " | HOLD" } else { "" };
-    let title = format!(" USBGuard TUI | D-Bus: {connection} | data: {freshness}{hold} ");
+    let revealed = if app.reveal_sensitive() {
+        " | REVEALED"
+    } else {
+        ""
+    };
+    let title = format!(" USBGuard TUI | D-Bus: {connection} | data: {freshness}{hold}{revealed} ");
     let tabs: Vec<Line> = Tab::ALL
         .iter()
         .map(|tab| Line::from(format!(" {} ", tab.title())))
@@ -116,7 +121,7 @@ fn status_line(app: &App) -> Line<'static> {
         ConnectionStatus::Disconnected => {
             let detail = state
                 .last_error()
-                .map(|error| masked_text(error, 100))
+                .map(|error| display_text(error, 100, app.reveal_sensitive()))
                 .unwrap_or_else(|| "no detail".to_owned());
             return Line::from(Span::styled(
                 format!("D-Bus disconnected: {detail}. Mutations unavailable."),
@@ -133,7 +138,7 @@ fn status_line(app: &App) -> Line<'static> {
     }
     if let Some(notice) = app.notice() {
         return Line::from(Span::styled(
-            masked_text(notice, 120),
+            display_text(notice, 120, app.reveal_sensitive()),
             Style::default().fg(Color::Cyan),
         ));
     }

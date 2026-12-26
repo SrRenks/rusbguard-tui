@@ -6,7 +6,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use crate::domain::state::ConnectionStatus;
 use crate::ui::app::App;
-use crate::ui::privacy::masked_text;
+use crate::ui::privacy::display_text;
 use crate::ui::text::{format_age, sanitize};
 use crate::ui::views::panel;
 
@@ -118,7 +118,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             "Last error",
             state
                 .last_error()
-                .map(|error| masked_text(error, 300))
+                .map(|error| display_text(error, 300, app.reveal_sensitive()))
                 .unwrap_or_else(|| "none".to_owned()),
         ),
         line(
