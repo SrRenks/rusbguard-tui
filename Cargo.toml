@@ -1,0 +1,27 @@
+[package]
+name = "usbguard-tui-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Read-only USBGuard D-Bus terminal UI foundation"
+license = "MIT"
+publish = false
+
+[lib]
+name = "usbguard_tui_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usbguard-tui-rs"
+path = "src/main.rs"
+
+[dependencies]
+crossterm = "0.29.0"
+futures-util = "0.3.34"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["macros", "net", "rt", "sync", "time"] }
+zbus = { version = "6.8.0", default-features = false, features = ["proxy", "tokio"] }
+
+[dev-dependencies]
+zbus = { version = "6.8.0", default-features = false, features = ["proxy", "service", "tokio"] }
