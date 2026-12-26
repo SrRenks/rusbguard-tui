@@ -474,3 +474,48 @@ async fn missing_service_is_reported_as_unavailable_or_connect_failure() {
         )),
     }
 }
+
+#[tokio::test]
+async fn stress_signal_burst_keeps_backend_queue_bounded_and_reports_drops() {
+    let bus = TestBus::start();
+    let state = sample_state();
+    let server = start_fake(&bus.address, Arc::clone(&state)).await;
+    let backend = DbusBackend::connect_address(&bus.address).await.unwrap();
+    let mut events = backend.subscribe_events().unwrap();
+    let root = server
+        .object_server()
+        .interface::<_, RootFake>("/org/usbguard1")
+        .await
+        .unwrap();
+    let total = 500_u64;
+    for index in 0..total {
+        RootFake::exception_message(
+            root.signal_emitter(),
+            "stress".to_owned(),
+            format!("event-{index}"),
+            "burst".to_owned(),
+        )
+        .await
+        .unwrap();
+    }
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let mut received = 0_u64;
+    let mut dropped = 0_u64;
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while received + dropped < total {
+        dropped += backend.take_dropped_signal_count();
+        if let Ok(Some(_)) = tokio::time::timeout(Duration::from_millis(20), events.next()).await {
+            received += 1;
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+    }
+    dropped += backend.take_dropped_signal_count();
+    assert_eq!(received + dropped, total);
+    assert!(dropped > 0, "burst did not exceed bounded queue");
+    assert!(
+        received <= 128,
+        "signal queue exceeded bounded capacity: {received}"
+    );
+}

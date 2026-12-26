@@ -91,8 +91,9 @@ cargo +1.89.0 build --release --locked
 
 Test composition in this checkout:
 
-- 129 unit tests for domain, guard, engine, worker, UI state, privacy, masking,
-  rendering and terminal guard behavior.
+- 136 library unit tests plus 1 binary input-gating test for domain, guard,
+  engine, worker, UI state, privacy, masking, rendering, terminal guard
+  behavior and audit regression cases.
 - 2 capability-boundary tests that scan UI sources and terminal command
   dispatch for forbidden backend, guard or raw mutation capability.
 - 7 private-bus integration tests. They start a private `dbus-daemon`, expose a

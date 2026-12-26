@@ -640,3 +640,32 @@ async fn confirmation_expires_when_preflight_uses_the_remaining_lifetime() {
     ));
     assert!(backend.device_mutations().is_empty());
 }
+
+#[tokio::test]
+async fn not_sent_failure_does_not_enter_hold_or_retry() {
+    let backend = FakeBackend::new();
+    backend.set_mutation_result(MutationCallResult::ConfirmedFailure(
+        MutationFailure::NotSent("connection closed before dispatch".to_owned()),
+    ));
+    let engine = ready_engine(&backend).await;
+    let offer = engine
+        .request_device_offer(&backend, DeviceId::new(1), DeviceAction::Block)
+        .await
+        .unwrap();
+    let report = engine
+        .confirm_offer(&backend, offer.offer.id())
+        .await
+        .unwrap();
+    assert_not_applied(&report);
+    assert!(matches!(report.failure, Some(MutationFailure::NotSent(_))));
+    assert!(!report.hold_active);
+    assert!(engine.hold().is_none());
+    assert_eq!(backend.device_mutations().len(), 1);
+    assert!(
+        engine
+            .request_device_offer(&backend, DeviceId::new(1), DeviceAction::Block)
+            .await
+            .is_ok()
+    );
+    assert_eq!(backend.device_mutations().len(), 1);
+}

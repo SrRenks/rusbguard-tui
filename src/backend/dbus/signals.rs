@@ -469,3 +469,42 @@ mod tests {
         ));
     }
 }
+
+#[tokio::test]
+async fn stress_signal_sender_stays_bounded_under_large_burst() {
+    let (sender, mut receiver) = mpsc::channel(128);
+    let dropped = Arc::new(AtomicU64::new(0));
+    let events = EventSender::new(sender, Arc::clone(&dropped));
+    let total = 5000_u64;
+    for index in 0..total {
+        events
+            .send(BackendEvent::ExceptionMessage {
+                context: "stress".to_owned(),
+                object: format!("event-{index}"),
+                reason: "burst".to_owned(),
+            })
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        dropped.load(Ordering::Relaxed),
+        total - 128,
+        "bounded queue must count every dropped burst event"
+    );
+    let mut received = 0_usize;
+    while receiver.try_recv().is_ok() {
+        received += 1;
+    }
+    assert_eq!(received, 128);
+    events
+        .send(BackendEvent::SubscriptionLost {
+            stream: "stress".to_owned(),
+            detail: "ended".to_owned(),
+        })
+        .await
+        .unwrap();
+    assert!(matches!(
+        receiver.recv().await,
+        Some(BackendEvent::SubscriptionLost { .. })
+    ));
+}

@@ -9,6 +9,7 @@
 pub mod backend;
 pub mod domain;
 pub mod security;
+pub mod signal_guard;
 pub mod terminal_guard;
 pub mod ui;
 pub mod worker;

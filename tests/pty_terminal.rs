@@ -244,6 +244,50 @@ fn resize_keeps_process_alive_and_terminal_restored_on_quit() {
     assert_termios_restored(pty.slave, &original);
 }
 
+fn external_signal_restores_terminal(signal: i32, expected_code: i32) {
+    let pty = open_pty(30, 100);
+    let original = save_termios(pty.slave);
+    let mut command = isolated_binary();
+    attach_pty(&mut command, &pty);
+    let mut child = command.spawn().expect("spawn binary");
+    let output = wait_for_output(&pty, Duration::from_secs(5));
+    assert!(
+        output.windows(8).any(|window| window == b"\x1b[?1049h"),
+        "alternate screen was not entered"
+    );
+    sleep(Duration::from_millis(100));
+    unsafe {
+        libc::kill(child.id() as libc::pid_t, signal);
+    }
+    let status = wait_exit(&mut child, Duration::from_secs(5));
+    assert_eq!(
+        status.code(),
+        Some(expected_code),
+        "unexpected exit status after signal {signal}: {status}"
+    );
+    let tail = read_available(pty.master);
+    assert!(
+        tail.windows(8).any(|window| window == b"\x1b[?1049l"),
+        "alternate screen was not left on signal {signal}"
+    );
+    assert_termios_restored(pty.slave, &original);
+}
+
+#[test]
+fn sigterm_restores_terminal() {
+    external_signal_restores_terminal(libc::SIGTERM, 128 + libc::SIGTERM);
+}
+
+#[test]
+fn sighup_restores_terminal() {
+    external_signal_restores_terminal(libc::SIGHUP, 128 + libc::SIGHUP);
+}
+
+#[test]
+fn external_sigint_restores_terminal() {
+    external_signal_restores_terminal(libc::SIGINT, 128 + libc::SIGINT);
+}
+
 #[test]
 #[ignore]
 fn pty_draw_error_helper() {

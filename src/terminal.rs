@@ -6,18 +6,30 @@ use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use tokio::sync::mpsc::error::TrySendError;
 
+use usbguard_tui_rs::signal_guard::{SignalWatcher, TerminationSignal};
 use usbguard_tui_rs::terminal_guard::TerminalGuard;
 use usbguard_tui_rs::ui::{App, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, UiAction, render};
 use usbguard_tui_rs::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
-pub fn run() -> Result<(), String> {
+/// Result of the terminal lifecycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunOutcome {
+    Completed,
+    Signal(TerminationSignal),
+}
+
+pub fn run() -> Result<RunOutcome, String> {
+    let watcher = SignalWatcher::install()?;
+    if let Some(signal) = watcher.requested() {
+        return Ok(RunOutcome::Signal(signal));
+    }
     let mut guard = TerminalGuard::enter()?;
     let backend = CrosstermBackend::new(std::io::stdout());
     let mut terminal = Terminal::new(backend)
         .map_err(|error| format!("could not initialize terminal screen: {error}"))?;
     let mut worker = spawn_system_worker();
     let mut app = App::new();
-    let result = run_loop(&mut terminal, &mut app, &mut worker);
+    let result = run_loop(&mut terminal, &mut app, &mut worker, &watcher);
     guard.restore();
     result
 }
@@ -26,8 +38,13 @@ fn run_loop(
     terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
     app: &mut App,
     worker: &mut WorkerHandle,
-) -> Result<(), String> {
+    watcher: &SignalWatcher,
+) -> Result<RunOutcome, String> {
     loop {
+        if let Some(signal) = watcher.requested() {
+            let _ = worker.commands.try_send(WorkerCommand::Shutdown);
+            return Ok(RunOutcome::Signal(signal));
+        }
         app.poll_timeouts(Instant::now());
         drain_worker_events(worker, app);
         app.clamp_selection();
@@ -46,7 +63,7 @@ fn run_loop(
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
                     let action = apply_key_event(app, key, size.width, size.height);
                     if dispatch_action(worker, app, action) {
-                        return Ok(());
+                        return Ok(RunOutcome::Completed);
                     }
                 }
                 Event::Resize(_, _) => {}

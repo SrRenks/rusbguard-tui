@@ -346,3 +346,34 @@ fn operation_hold_gap_blocks_quit_and_actions_until_hold_event() {
     app.apply_hold(None);
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
 }
+
+#[test]
+fn hold_survives_reconnect_and_navigation_until_acknowledged() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_operation(Ok(report(MutationOutcome::OutcomeUnknown, 12)));
+    assert_eq!(press(&mut app, KeyCode::Esc), UiAction::None);
+    app.apply_hold(Some(hold(false)));
+    for tab in [
+        KeyCode::Char('1'),
+        KeyCode::Char('2'),
+        KeyCode::Char('3'),
+        KeyCode::Char('4'),
+    ] {
+        assert_eq!(press(&mut app, tab), UiAction::None);
+    }
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('1'));
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("mutation outcome unknown"));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    app.apply_hold(Some(hold(true)));
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    app.apply_hold_ack(Ok(()));
+    app.apply_hold(None);
+    assert!(matches!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer { .. }
+    ));
+}

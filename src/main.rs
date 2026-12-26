@@ -34,7 +34,8 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
         None => match terminal::run() {
-            Ok(()) => ExitCode::SUCCESS,
+            Ok(terminal::RunOutcome::Completed) => ExitCode::SUCCESS,
+            Ok(terminal::RunOutcome::Signal(signal)) => ExitCode::from(signal.exit_code()),
             Err(error) => {
                 eprintln!("usbguard-tui-rs: {error}");
                 ExitCode::FAILURE
