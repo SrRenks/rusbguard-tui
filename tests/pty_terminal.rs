@@ -405,3 +405,47 @@ fn panic_restores_terminal_raw_mode() {
     assert!(!status.success(), "panic helper should fail");
     assert_termios_restored(pty.slave, &original);
 }
+
+#[test]
+fn tui_starts_and_quits_in_tty_like_and_graphical_like_environments() {
+    let cases: [(&str, &[(&str, &str)]); 2] = [
+        ("linux-no-color", &[("TERM", "linux"), ("NO_COLOR", "1")]),
+        (
+            "wayland-truecolor",
+            &[
+                ("TERM", "xterm-256color"),
+                ("COLORTERM", "truecolor"),
+                ("WAYLAND_DISPLAY", "wayland-1"),
+            ],
+        ),
+    ];
+    for (label, envs) in cases {
+        let pty = open_pty(30, 100);
+        let original = save_termios(pty.slave);
+        let mut command = isolated_binary();
+        for (key, value) in envs {
+            command.env(key, value);
+        }
+        for key in [
+            "DISPLAY",
+            "SSH_CONNECTION",
+            "SSH_TTY",
+            "TMUX",
+            "RUSBGUARD_TUI_COLOR",
+        ] {
+            command.env_remove(key);
+        }
+        attach_pty(&mut command, &pty);
+        let mut child = command.spawn().expect("spawn binary");
+        let output = wait_for_output(&pty, Duration::from_secs(5));
+        assert!(
+            output.windows(8).any(|window| window == b"\x1b[?1049h"),
+            "{label}: alternate screen was not entered"
+        );
+        sleep(Duration::from_millis(200));
+        write_master(pty.master, b"q");
+        let status = wait_exit(&mut child, Duration::from_secs(5));
+        assert!(status.success(), "{label}: TUI exited with {status}");
+        assert_termios_restored(pty.slave, &original);
+    }
+}

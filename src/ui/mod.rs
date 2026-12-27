@@ -5,6 +5,7 @@ pub mod app;
 pub mod modal;
 pub mod privacy;
 pub mod render;
+pub mod session;
 pub mod text;
 pub mod theme;
 pub mod views;

@@ -222,7 +222,7 @@ pub(super) fn failure_text(failure: &MutationFailure, reveal: bool) -> String {
     match failure {
         MutationFailure::PermissionDenied(detail) => {
             format!(
-                "Permission denied (explicit Polkit/D-Bus denial): {}",
+                "Permission denied (explicit Polkit/D-Bus denial or no authentication agent): {}. If no prompt appeared in a TTY/SSH session, run `pkttyagent --process <rusbguard-tui-pid>` in another terminal or use a desktop Polkit agent; USBGuard D-Bus policy may also deny this caller.",
                 display_text(detail, 200, reveal)
             )
         }
@@ -261,5 +261,22 @@ pub(super) fn ambiguity_text(ambiguity: &MutationUncertainty, reveal: bool) -> S
                 display_text(detail, 200, reveal)
             )
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permission_denied_includes_agent_guidance() {
+        let text = failure_text(
+            &MutationFailure::PermissionDenied("not authorized".to_owned()),
+            false,
+        );
+        assert!(text.contains("Permission denied"));
+        assert!(text.contains("pkttyagent --process"));
+        assert!(text.contains("desktop Polkit agent"));
+        assert!(text.contains("D-Bus policy may also deny"));
     }
 }

@@ -244,6 +244,38 @@ fn help_modal_scrolls_and_closes_without_triggering_mutations() {
 }
 
 #[test]
+fn hold_modal_arrow_keys_move_between_close_and_acknowledge() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(true)));
+    press(&mut app, KeyCode::Char('h'));
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Close
+    ));
+    press(&mut app, KeyCode::Right);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Acknowledge
+    ));
+    press(&mut app, KeyCode::Left);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Close
+    ));
+    press(&mut app, KeyCode::Down);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Acknowledge
+    ));
+    press(&mut app, KeyCode::Up);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Hold(modal)) if modal.focus == HoldFocus::Close
+    ));
+}
+
+#[test]
 fn allow_is_disabled_when_reject_impact_is_candidate_or_unknown() {
     let mut app = App::new();
     app.replace_state(candidate_state());

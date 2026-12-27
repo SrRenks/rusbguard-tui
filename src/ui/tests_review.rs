@@ -248,3 +248,17 @@ fn no_color_and_ansi_themes_use_terminal_defaults_and_never_rgb() {
         "ANSI16 theme emitted indexed/RGB colors"
     );
 }
+
+#[test]
+fn diagnostics_explains_polkit_agent_requirements_without_claiming_agent_state() {
+    let mut app = App::new();
+    app.replace_state(topology_state());
+    press(&mut app, KeyCode::Char('4'));
+    let text = render_text(&app, 120, 45);
+    assert!(text.contains("Polkit via D-Bus; external agent required"));
+    assert!(text.contains("Session display"));
+    assert!(text.contains("Session transport"));
+    assert!(text.contains("pkttyagent"));
+    assert!(text.contains("Polkit guidance"));
+    assert!(text.contains("no pkexec, sudo or auto-started pkttyagent"));
+}

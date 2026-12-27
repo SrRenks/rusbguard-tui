@@ -59,6 +59,15 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         line(theme, "Connection", connection),
         line(
             theme,
+            "Authorization",
+            "Polkit via D-Bus; external agent required (no pkexec, sudo or auto-started pkttyagent)".to_owned(),
+        ),
+        line(theme, "Session display", app.session().display_summary()),
+        line(theme, "Session transport", app.session().transport_summary()),
+        line(theme, "pkttyagent", app.session().pkttyagent_summary()),
+        line(theme, "Polkit guidance", app.session().polkit_guidance()),
+        line(
+            theme,
             "Devices fresh",
             if state.devices_are_fresh() {
                 "yes"

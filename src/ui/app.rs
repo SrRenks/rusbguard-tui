@@ -9,6 +9,7 @@ use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
 use crate::domain::topology::Topology;
 use crate::ui::modal::{HelpModal, Modal};
+use crate::ui::session::SessionEnvironment;
 use crate::ui::theme::Theme;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +89,7 @@ pub struct App {
     topology_selected: Option<String>,
     topology_collapsed: BTreeSet<String>,
     theme: Theme,
+    session: SessionEnvironment,
 }
 
 impl std::fmt::Debug for App {
@@ -134,6 +136,7 @@ impl App {
             topology_selected: None,
             topology_collapsed: BTreeSet::new(),
             theme: Theme::from_env(),
+            session: SessionEnvironment::detect(),
         }
     }
 
@@ -145,6 +148,10 @@ impl App {
 
     pub fn theme(&self) -> Theme {
         self.theme
+    }
+
+    pub fn session(&self) -> &SessionEnvironment {
+        &self.session
     }
 
     pub fn tab(&self) -> Tab {
