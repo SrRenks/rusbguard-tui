@@ -6,11 +6,13 @@ use crate::domain::identity::DeviceId;
 use crate::domain::reject::RejectImpact;
 use crate::domain::rule_syntax::PolicyTarget;
 
+pub mod device_details;
 pub mod devices;
 pub mod diagnostics;
 pub mod events;
 pub mod modal;
 pub mod rules;
+pub mod topology;
 
 pub fn panel(title: impl Into<String>) -> Block<'static> {
     Block::default().borders(Borders::ALL).title(title.into())
@@ -30,6 +32,16 @@ pub fn target_text(target: Option<AuthorizationTarget>) -> &'static str {
         Some(AuthorizationTarget::Reject) => "reject",
         None => "unknown",
     }
+}
+
+pub fn status_text(target: Option<AuthorizationTarget>) -> String {
+    let marker = match target {
+        Some(AuthorizationTarget::Allow) => "+",
+        Some(AuthorizationTarget::Block) => "-",
+        Some(AuthorizationTarget::Reject) => "x",
+        None => "?",
+    };
+    format!("{marker} {}", target_text(target))
 }
 
 pub fn policy_target_text(target: PolicyTarget) -> &'static str {

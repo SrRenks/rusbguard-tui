@@ -1,12 +1,14 @@
+use std::collections::BTreeSet;
 use std::time::Instant;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::domain::ReadOnlyState;
 use crate::domain::action_guard::{DeviceAction, MutationHold, OfferId};
+use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
-use crate::ui::modal::{HoldModal, Modal};
-use crate::ui::views::reject_detail;
+use crate::domain::topology::Topology;
+use crate::ui::modal::Modal;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -14,10 +16,17 @@ pub enum Tab {
     Events,
     Rules,
     Diagnostics,
+    Topology,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::Devices, Tab::Events, Tab::Rules, Tab::Diagnostics];
+    pub const ALL: [Tab; 5] = [
+        Tab::Devices,
+        Tab::Events,
+        Tab::Rules,
+        Tab::Diagnostics,
+        Tab::Topology,
+    ];
 
     pub const fn index(self) -> usize {
         match self {
@@ -25,6 +34,7 @@ impl Tab {
             Tab::Events => 1,
             Tab::Rules => 2,
             Tab::Diagnostics => 3,
+            Tab::Topology => 4,
         }
     }
 
@@ -34,6 +44,7 @@ impl Tab {
             Tab::Events => "Events",
             Tab::Rules => "Rules",
             Tab::Diagnostics => "Diagnostics",
+            Tab::Topology => "Topology",
         }
     }
 }
@@ -72,6 +83,9 @@ pub struct App {
     hold_pending: bool,
     awaiting_offer: bool,
     last_context: Option<String>,
+    topology: Topology,
+    topology_selected: Option<String>,
+    topology_collapsed: BTreeSet<String>,
 }
 
 impl std::fmt::Debug for App {
@@ -114,6 +128,9 @@ impl App {
             hold_pending: false,
             awaiting_offer: false,
             last_context: None,
+            topology: Topology::default(),
+            topology_selected: None,
+            topology_collapsed: BTreeSet::new(),
         }
     }
 
@@ -130,6 +147,7 @@ impl App {
     }
 
     pub fn replace_state(&mut self, state: ReadOnlyState) {
+        let topology_selected = self.topology_selected.clone();
         let device_id = self
             .state
             .devices()
@@ -141,6 +159,9 @@ impl App {
             .get(self.rule_selected)
             .map(|rule| rule.id);
         self.state = state;
+        let devices: Vec<DeviceRecord> = self.state.devices().cloned().collect();
+        self.topology = Topology::build(&devices);
+        self.reconcile_topology_selection(topology_selected);
         if let Some(id) = device_id
             && let Some(position) = self.state.devices().position(|device| device.id == id)
         {
@@ -212,6 +233,9 @@ impl App {
         self.show_inspector = false;
         self.notice = None;
         self.clamp_selection();
+        if tab == Tab::Topology {
+            self.ensure_topology_selection();
+        }
     }
 
     pub fn next_tab(&mut self) {
@@ -230,6 +254,7 @@ impl App {
             Tab::Events => self.event_selected = self.event_selected.saturating_add(1),
             Tab::Rules => self.rule_selected = self.rule_selected.saturating_add(1),
             Tab::Diagnostics => {}
+            Tab::Topology => self.topology_select_next(),
         }
         self.clamp_selection();
     }
@@ -240,6 +265,7 @@ impl App {
             Tab::Events => self.event_selected = self.event_selected.saturating_sub(1),
             Tab::Rules => self.rule_selected = self.rule_selected.saturating_sub(1),
             Tab::Diagnostics => {}
+            Tab::Topology => self.topology_select_previous(),
         }
     }
 
@@ -261,10 +287,11 @@ impl App {
                 UiAction::None
             }
             KeyCode::Char('i') => {
-                if self.tab == Tab::Devices {
-                    self.show_inspector = !self.show_inspector;
-                    self.inspector_scroll = 0;
-                }
+                self.toggle_details();
+                UiAction::None
+            }
+            KeyCode::Enter if matches!(self.tab, Tab::Devices | Tab::Topology) => {
+                self.toggle_details();
                 UiAction::None
             }
             KeyCode::Char('r') => UiAction::Refresh,
@@ -284,6 +311,10 @@ impl App {
                 self.set_tab(Tab::Diagnostics);
                 UiAction::None
             }
+            KeyCode::Char('5') => {
+                self.set_tab(Tab::Topology);
+                UiAction::None
+            }
             KeyCode::Tab => {
                 self.next_tab();
                 UiAction::None
@@ -300,6 +331,18 @@ impl App {
                 self.select_next();
                 UiAction::None
             }
+            KeyCode::Left if self.tab == Tab::Topology => {
+                self.topology_collapse_or_parent();
+                UiAction::None
+            }
+            KeyCode::Right if self.tab == Tab::Topology => {
+                self.topology_expand_or_child();
+                UiAction::None
+            }
+            KeyCode::Char(' ') if self.tab == Tab::Topology => {
+                self.topology_toggle_fold();
+                UiAction::None
+            }
             KeyCode::PageUp => {
                 self.scroll_inspector(-5);
                 UiAction::None
@@ -313,10 +356,10 @@ impl App {
                 self.inspector_scroll = 0;
                 UiAction::None
             }
-            KeyCode::Char('a') if self.tab == Tab::Devices => {
+            KeyCode::Char('a') if matches!(self.tab, Tab::Devices | Tab::Topology) => {
                 self.request_device_action(DeviceAction::Allow)
             }
-            KeyCode::Char('b') if self.tab == Tab::Devices => {
+            KeyCode::Char('b') if matches!(self.tab, Tab::Devices | Tab::Topology) => {
                 self.request_device_action(DeviceAction::Block)
             }
             KeyCode::Char('x') if self.tab == Tab::Rules => self.request_rule_removal(),
@@ -368,101 +411,16 @@ impl App {
     }
 
     fn scroll_inspector(&mut self, delta: i16) {
-        if self.tab == Tab::Devices {
+        if matches!(self.tab, Tab::Devices | Tab::Topology) {
             let value = i32::from(self.inspector_scroll) + i32::from(delta);
-            self.inspector_scroll = value.clamp(0, 64) as u16;
+            self.inspector_scroll = value.clamp(0, 256) as u16;
         }
     }
 
-    fn mutation_block_reason(&self) -> Option<String> {
-        if self.operation_pending {
-            return Some("Action disabled: a mutation is in progress.".to_owned());
-        }
-        if self.hold_pending {
-            return Some(
-                "Action disabled: mutation hold state is still being delivered.".to_owned(),
-            );
-        }
-        if let Some(hold) = &self.hold {
-            return Some(if hold.is_reconciled() {
-                "Action disabled: mutation hold active; acknowledge it with h.".to_owned()
-            } else {
-                "Action disabled: mutation outcome unknown; waiting for reconciliation.".to_owned()
-            });
-        }
-        if self.awaiting_offer {
-            return Some("Action disabled: an offer request is already in progress.".to_owned());
-        }
-        if !self.state.is_mutation_ready() {
-            return Some(
-                "Action disabled: connection or read state is not fresh and complete.".to_owned(),
-            );
-        }
-        None
-    }
-
-    fn request_device_action(&mut self, action: DeviceAction) -> UiAction {
-        if let Some(reason) = self.mutation_block_reason() {
-            self.notice = Some(reason);
-            return UiAction::None;
-        }
-        let Some(device) = self.state.devices().nth(self.device_selected) else {
-            self.notice = Some("No device selected.".to_owned());
-            return UiAction::None;
-        };
-        if action == DeviceAction::Allow && !self.allow_is_clear(device.id) {
-            self.notice = Some(format!(
-                "Allow disabled: {}.",
-                reject_detail(&self.state, device.id)
-            ));
-            return UiAction::None;
-        }
-        self.awaiting_offer = true;
-        self.notice = Some("Requesting confirmation offer...".to_owned());
-        UiAction::RequestDeviceOffer {
-            device_id: device.id,
-            action,
-        }
-    }
-
-    fn allow_is_clear(&self, device_id: DeviceId) -> bool {
-        self.state
-            .reject_analysis()
-            .is_some_and(|analysis| analysis.allows_allow_for_device(device_id))
-    }
-
-    fn request_rule_removal(&mut self) -> UiAction {
-        if let Some(reason) = self.mutation_block_reason() {
-            self.notice = Some(reason);
-            return UiAction::None;
-        }
-        let Some(rule) = self.state.rules().get(self.rule_selected) else {
-            self.notice = Some("No policy rule selected.".to_owned());
-            return UiAction::None;
-        };
-        if !rule.is_session_added() {
-            self.notice = Some(
-                "Rule removal disabled: provenance is unknown for existing daemon rules."
-                    .to_owned(),
-            );
-            return UiAction::None;
-        }
-        if rule.parse_error.is_some() || rule.selector.is_none() {
-            self.notice = Some("Rule removal disabled: the rule cannot be parsed.".to_owned());
-            return UiAction::None;
-        }
-        let rule_id = rule.id;
-        self.awaiting_offer = true;
-        self.notice = Some("Requesting rule-removal offer...".to_owned());
-        UiAction::RequestRuleRemovalOffer { rule_id }
-    }
-
-    fn open_hold_modal(&mut self) {
-        if self.hold.is_some() {
-            self.modal = Some(Modal::Hold(HoldModal::new()));
-            self.notice = None;
-        } else {
-            self.notice = Some("No mutation hold is active.".to_owned());
+    fn toggle_details(&mut self) {
+        if matches!(self.tab, Tab::Devices | Tab::Topology) {
+            self.show_inspector = !self.show_inspector;
+            self.inspector_scroll = 0;
         }
     }
 
@@ -493,7 +451,9 @@ fn clamp(index: usize, len: usize) -> usize {
     if len == 0 { 0 } else { index.min(len - 1) }
 }
 
+mod actions;
 mod events;
 mod keys;
 #[cfg(test)]
 mod tests;
+mod topology;

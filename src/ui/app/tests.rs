@@ -4,8 +4,8 @@ use crate::domain::engine::{EngineError, OfferSubject};
 use crate::domain::identity::RuleId;
 use crate::ui::modal::{HoldFocus, OfferFocus, OutcomeFocus};
 use crate::ui::test_support::{
-    candidate_state, device_offer, hold, ready_state, report, rule_offer, session_rule_state,
-    unknown_state,
+    candidate_state, device_offer, device_offer_for, hold, ready_state, report, rule_offer,
+    session_rule_state, topology_state, unknown_state,
 };
 
 fn key(code: KeyCode) -> KeyEvent {
@@ -27,6 +27,116 @@ fn tab_keys_and_navigation_are_ui_actions() {
         app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
         UiAction::Quit
     );
+    assert_eq!(press(&mut app, KeyCode::Char('5')), UiAction::None);
+    assert_eq!(app.tab(), Tab::Topology);
+}
+
+#[test]
+fn topology_actions_target_the_selected_device_and_placeholders_are_not_actionable() {
+    let state = topology_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('5'));
+    assert_eq!(
+        app.topology_selected_path(),
+        Some("usb1"),
+        "first root hub selected"
+    );
+    assert_eq!(
+        press(&mut app, KeyCode::Char('a')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(1),
+            action: DeviceAction::Allow,
+        }
+    );
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        crate::domain::identity::DeviceId::new(1),
+        DeviceAction::Allow,
+    )));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.topology_selected_path(), Some("1-2"));
+    assert_eq!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(2),
+            action: DeviceAction::Block,
+        }
+    );
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        crate::domain::identity::DeviceId::new(2),
+        DeviceAction::Block,
+    )));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1.2"));
+    assert_eq!(
+        press(&mut app, KeyCode::Char('a')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(4),
+            action: DeviceAction::Allow,
+        }
+    );
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        crate::domain::identity::DeviceId::new(4),
+        DeviceAction::Allow,
+    )));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(
+        app.topology_selected_path(),
+        Some(crate::domain::topology::UNPLACED_GROUP_PATH)
+    );
+    assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
+    assert!(app.notice().unwrap().contains("not a USBGuard device"));
+    press(&mut app, KeyCode::Down);
+    assert_eq!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(6),
+            action: DeviceAction::Block,
+        }
+    );
+}
+
+#[test]
+fn topology_navigation_folds_parents_and_preserves_removed_selection_fallback() {
+    let state = topology_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('5'));
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.topology_selected_path(), Some("1-2"));
+    press(&mut app, KeyCode::Right);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1"));
+    press(&mut app, KeyCode::Left);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1"));
+    press(&mut app, KeyCode::Left);
+    assert_eq!(app.topology_selected_path(), Some("1-2"));
+    press(&mut app, KeyCode::Char(' '));
+    assert!(
+        !app.topology_visible()
+            .iter()
+            .any(|entry| entry.node.path == "1-2.1")
+    );
+    press(&mut app, KeyCode::Right);
+    assert!(
+        app.topology_visible()
+            .iter()
+            .any(|entry| entry.node.path == "1-2.1")
+    );
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.topology_selected_path(), Some("1-2.4"));
+    app.replace_state(state);
+    assert_eq!(app.topology_selected_path(), Some("1-2.4"));
+    app.replace_state(ready_state());
+    assert_eq!(app.topology_selected_path(), Some("usb1"));
 }
 
 #[test]

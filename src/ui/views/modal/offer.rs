@@ -107,6 +107,7 @@ fn device_offer_lines(
             ),
         ),
     ];
+    lines.extend(scope_lines(app, device_id));
     if let Some(device) = app.state().device(device_id) {
         let fingerprint = &device.fingerprint;
         lines.push(field(
@@ -162,6 +163,65 @@ fn device_offer_lines(
             .unwrap_or_else(|| "unavailable".to_owned()),
     ));
     lines
+}
+
+fn scope_lines(app: &App, device_id: crate::domain::DeviceId) -> Vec<Line<'static>> {
+    let Some(node) = app.topology().node_for_device(device_id) else {
+        return vec![Line::from(
+            "Scope: this USBGuard device only; interfaces share its authorization and have no separate action.",
+        )];
+    };
+    if node.kind.is_hub() {
+        let descendants: Vec<_> = node
+            .descendants()
+            .into_iter()
+            .filter(|item| item.device_id.is_some())
+            .collect();
+        if descendants.is_empty() {
+            return vec![Line::from(format!(
+                "Scope: this {} only; no downstream devices are currently reported. Actions are not recursive.",
+                node.kind.label()
+            ))];
+        }
+        let preview = descendants
+            .iter()
+            .take(6)
+            .map(|item| {
+                format!(
+                    "#{} {}",
+                    item.device_id.expect("filtered device"),
+                    sanitize(&item.label, 60)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        let more = descendants.len().saturating_sub(6);
+        let suffix = if more > 0 {
+            format!(" (+{more} more)")
+        } else {
+            String::new()
+        };
+        return vec![
+            Line::from(format!(
+                "WARNING: this is a {}. Blocking it can disconnect {} downstream USBGuard device(s).",
+                node.kind.label(),
+                descendants.len()
+            )),
+            Line::from(
+                "Actions apply to this device only; they are not recursive and do not select descendants.",
+            ),
+            Line::from(format!("Downstream: {preview}{suffix}")),
+        ];
+    }
+    if node.kind == crate::domain::topology::TopologyNodeKind::Composite {
+        return vec![Line::from(format!(
+            "Scope: this composite device with {} interface(s); allow/block applies to the whole device. Interfaces have no separate action.",
+            node.interface_count
+        ))];
+    }
+    vec![Line::from(
+        "Scope: this USB device only; interfaces share its authorization and have no separate action.",
+    )]
 }
 
 fn rule_offer_lines(

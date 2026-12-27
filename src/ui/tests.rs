@@ -188,11 +188,11 @@ fn inspector_is_reachable_and_scrollable_at_minimum_size() {
     assert!(inspector.contains("Inspector"));
     assert!(inspector.contains("Session ID"));
     assert!(inspector.contains("Inspector: i/Esc back"));
-    for _ in 0..4 {
+    for _ in 0..8 {
         press(&mut app, KeyCode::PageDown);
     }
     let scrolled = render_text(&app, 60, 16);
-    assert!(scrolled.contains("Permanent actions") || scrolled.contains("persistent identity"));
+    assert!(scrolled.contains("persistent identity") || scrolled.contains("USBGuard evaluation"));
     assert_no_secrets(&inspector);
     assert_no_secrets(&scrolled);
 }

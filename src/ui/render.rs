@@ -88,6 +88,7 @@ fn render_body(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         Tab::Events => views::events::render(frame, app, area),
         Tab::Rules => views::rules::render(frame, app, area),
         Tab::Diagnostics => views::diagnostics::render(frame, app, area),
+        Tab::Topology => views::topology::render(frame, app, area),
     }
 }
 
@@ -95,7 +96,7 @@ fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let status = status_line(app);
     let context = context_keys(app);
     let global = Span::styled(
-        "q quit | r refresh | 1-4 tabs | Tab cycle | Up/Down select",
+        "q quit | r refresh | 1-5 tabs | Tab cycle | Up/Down select",
         Style::default().fg(Color::DarkGray),
     );
     frame.render_widget(
@@ -163,12 +164,18 @@ fn status_line(app: &App) -> Line<'static> {
 fn context_keys(app: &App) -> Line<'static> {
     let keys = match app.tab() {
         Tab::Devices if app.show_inspector() => {
-            "Inspector: i/Esc back | PgUp/PgDn scroll | v reveal | ? help"
+            "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | ? help"
         }
-        Tab::Devices => "a allow | b block | i inspector | v reveal | ? help",
+        Tab::Devices => "a allow | b block | Enter/i details | v reveal | ? help",
         Tab::Events => "PgUp/PgDn scroll | v reveal | ? help",
         Tab::Rules => "x remove | v reveal | ? help",
         Tab::Diagnostics => "v reveal | ? help",
+        Tab::Topology if app.show_inspector() => {
+            "Details: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | ? help"
+        }
+        Tab::Topology => {
+            "Up/Down move | Left/Right fold | Space fold | a/b | Enter/i details | ? help"
+        }
     };
     Line::from(Span::styled(keys, Style::default().fg(Color::DarkGray)))
 }

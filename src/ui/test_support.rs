@@ -7,6 +7,9 @@ use crate::domain::action_guard::{
 use crate::domain::backend::{RawDevice, RawRule};
 use crate::domain::engine::{CandidateDevice, OfferSubject, OfferView, OperationReport};
 use crate::domain::identity::{ConnectionGeneration, DeviceId, RuleId, SnapshotRevision};
+use crate::domain::metadata::{
+    DeviceMetadata, InterfaceMetadata, MetadataSource, RuntimePowerMetadata, class_descriptor,
+};
 use crate::domain::reject::{RejectAnalysis, RejectImpact};
 use crate::domain::rule::{RulePersistence, RuleRecord};
 use crate::domain::state::ReadOnlyState;
@@ -119,7 +122,15 @@ pub fn session_rule_state() -> ReadOnlyState {
 }
 
 pub fn device_offer(state: &ReadOnlyState, action: DeviceAction) -> OfferView {
-    let device = state.device(DeviceId::new(1)).expect("device 1");
+    device_offer_for(state, DeviceId::new(1), action)
+}
+
+pub fn device_offer_for(
+    state: &ReadOnlyState,
+    device_id: DeviceId,
+    action: DeviceAction,
+) -> OfferView {
+    let device = state.device(device_id).expect("offer device");
     let analysis = state.reject_analysis().expect("reject analysis");
     OfferView {
         offer: test_offer(
@@ -131,15 +142,12 @@ pub fn device_offer(state: &ReadOnlyState, action: DeviceAction) -> OfferView {
             Duration::from_secs(60),
         ),
         subject: OfferSubject::Device {
-            device_id: DeviceId::new(1),
+            device_id,
             display_label: device.display_label(),
             action,
             persistence: Persistence::Temporary,
             current_target: device.target.expect("device target"),
-            reject_impact: analysis
-                .impact_for(DeviceId::new(1))
-                .expect("impact")
-                .clone(),
+            reject_impact: analysis.impact_for(device_id).expect("impact").clone(),
             reject_candidates: analysis.candidates.clone(),
         },
         connection_generation: state.generation(),
@@ -186,4 +194,204 @@ pub fn report(outcome: MutationOutcome, snapshot_revision: u64) -> OperationRepo
 
 pub fn hold(reconciled: bool) -> MutationHold {
     MutationHold::for_test(OfferId::new(11), SnapshotRevision::new(10), reconciled)
+}
+
+fn sysfs_metadata(
+    manufacturer: &str,
+    product: &str,
+    class_code: &str,
+    interfaces: Vec<InterfaceMetadata>,
+) -> DeviceMetadata {
+    DeviceMetadata {
+        source: MetadataSource::Sysfs,
+        manufacturer: Some(manufacturer.to_owned()),
+        product: Some(product.to_owned()),
+        device_class: Some(class_descriptor(class_code.to_owned())),
+        interfaces,
+        runtime_power: Some(RuntimePowerMetadata {
+            control: Some("auto".to_owned()),
+            runtime_status: Some("suspended".to_owned()),
+            autosuspend_delay_ms: Some("2000".to_owned()),
+            wakeup: Some("enabled".to_owned()),
+        }),
+        kernel_authorized: Some(true),
+        ..DeviceMetadata::default()
+    }
+}
+
+fn iface(
+    class: &str,
+    subclass: &str,
+    protocol: &str,
+    number: &str,
+    driver: &str,
+) -> InterfaceMetadata {
+    InterfaceMetadata {
+        number: Some(number.to_owned()),
+        class_code: class.to_owned(),
+        subclass: subclass.to_owned(),
+        protocol: protocol.to_owned(),
+        driver: Some(driver.to_owned()),
+    }
+}
+
+fn topology_raw(id: u32, rule: &str, metadata: Option<DeviceMetadata>) -> RawDevice {
+    RawDevice {
+        id: DeviceId::new(id),
+        rule: rule.to_owned(),
+        metadata,
+    }
+}
+
+fn clear_for(ids: &[u32]) -> RejectAnalysis {
+    RejectAnalysis {
+        impacts: ids
+            .iter()
+            .map(|id| {
+                (
+                    DeviceId::new(*id),
+                    RejectImpact::Clear {
+                        checked_rule_ids: vec![],
+                    },
+                )
+            })
+            .collect(),
+        candidates: BTreeMap::new(),
+        failed_rule_ids: vec![],
+        unparseable_rule_ids: vec![],
+    }
+}
+
+fn ready_topology_state(devices: Vec<RawDevice>, ids: &[u32]) -> ReadOnlyState {
+    let mut state = ReadOnlyState::new(ConnectionGeneration::new(1));
+    state.set_connected(ConnectionGeneration::new(1));
+    state.replace_devices(devices);
+    state.replace_rules(Vec::new());
+    state.set_implicit_policy_target("block");
+    state.set_reject_analysis(clear_for(ids));
+    state
+}
+
+pub fn topology_state() -> ReadOnlyState {
+    let devices = vec![
+        topology_raw(
+            1,
+            "allow id 1d6b:0002 name \"xHCI Host Controller\" hash \"0123456789abcdef0123456789abcdef\" via-port \"usb1\"",
+            Some(sysfs_metadata(
+                "Linux",
+                "xHCI Host Controller",
+                "09",
+                vec![iface("09", "00", "00", "00", "hub")],
+            )),
+        ),
+        topology_raw(
+            2,
+            "allow id 5555:6666 name \"Synthetic USB Hub\" hash \"11111111111111111111111111111111\" parent-hash \"0123456789abcdef0123456789abcdef\" via-port \"1-2\"",
+            Some(sysfs_metadata(
+                "Synthetic Hub Vendor",
+                "Synthetic USB Hub",
+                "09",
+                vec![iface("09", "00", "02", "00", "hub")],
+            )),
+        ),
+        topology_raw(
+            3,
+            "allow id 5555:6666 name \"Nested Hub\" hash \"22222222222222222222222222222222\" parent-hash \"11111111111111111111111111111111\" via-port \"1-2.1\"",
+            Some(sysfs_metadata(
+                "Synthetic Hub Vendor",
+                "Nested Hub",
+                "09",
+                vec![iface("09", "00", "02", "00", "hub")],
+            )),
+        ),
+        topology_raw(
+            4,
+            "allow id 1111:2222 name \"Synthetic USB Keyboard\" hash \"33333333333333333333333333333333\" parent-hash \"22222222222222222222222222222222\" via-port \"1-2.1.2\"",
+            Some(sysfs_metadata(
+                "Synthetic HID Vendor",
+                "Synthetic USB Keyboard",
+                "00",
+                vec![iface("03", "01", "01", "00", "usbhid")],
+            )),
+        ),
+        topology_raw(
+            5,
+            "allow id 3333:4444 name \"Synthetic USB Receiver\" serial \"SERIAL-SECRET\" hash \"44444444444444444444444444444444\" parent-hash \"11111111111111111111111111111111\" via-port \"1-2.4\"",
+            Some(sysfs_metadata(
+                "Synthetic Receiver Vendor",
+                "Synthetic USB Receiver",
+                "00",
+                vec![
+                    iface("03", "01", "02", "00", "usbhid"),
+                    iface("03", "01", "01", "01", "usbhid"),
+                ],
+            )),
+        ),
+        topology_raw(
+            6,
+            "block id 7777:8888 name \"Unplaced Storage\"",
+            Some(DeviceMetadata::unavailable("sysfs identity mismatch")),
+        ),
+    ];
+    ready_topology_state(devices, &[1, 2, 3, 4, 5, 6])
+}
+
+pub fn deep_topology_state() -> ReadOnlyState {
+    let mut devices = vec![
+        topology_raw(
+            1,
+            "allow id 1d6b:0002 name \"Root Hub\" hash \"0123456789abcdef0123456789abcdef\" via-port \"usb1\"",
+            Some(sysfs_metadata(
+                "Linux",
+                "Root Hub",
+                "09",
+                vec![iface("09", "00", "01", "00", "hub")],
+            )),
+        ),
+        topology_raw(
+            2,
+            "allow id 5555:6666 name \"Hub 1\" hash \"11111111111111111111111111111111\" parent-hash \"0123456789abcdef0123456789abcdef\" via-port \"1-2\"",
+            Some(sysfs_metadata(
+                "Synthetic Hub Vendor",
+                "Hub 1",
+                "09",
+                vec![iface("09", "00", "02", "00", "hub")],
+            )),
+        ),
+    ];
+    for depth in 1..=5 {
+        let id = 2 + depth;
+        let port = format!("1-2{}", ".1".repeat(depth as usize));
+        let hash = format!("{:032x}", id);
+        let parent_hash = format!("{:032x}", id - 1);
+        devices.push(topology_raw(
+            id,
+            &format!(
+                "allow id 5555:6666 name \"Hub {id}\" hash \"{hash}\" parent-hash \"{parent_hash}\" via-port \"{port}\""
+            ),
+            Some(sysfs_metadata(
+                "Synthetic Hub Vendor",
+                &format!("Hub {id}"),
+                "09",
+                vec![iface("09", "00", "02", "00", "hub")],
+            )),
+        ));
+    }
+    let leaf_id = 9;
+    let leaf_path = format!("1-2{}", ".1".repeat(6));
+    devices.push(topology_raw(
+        leaf_id,
+        &format!(
+            "allow id 1111:2222 name \"Deep Keyboard\" hash \"99999999999999999999999999999999\" parent-hash \"{:032x}\" via-port \"{leaf_path}\"",
+            7
+        ),
+        Some(sysfs_metadata(
+            "Test",
+            "Deep Keyboard",
+            "00",
+            vec![iface("03", "01", "01", "00", "usbhid")],
+        )),
+    ));
+    let ids: Vec<u32> = (1..=9).collect();
+    ready_topology_state(devices, &ids)
 }

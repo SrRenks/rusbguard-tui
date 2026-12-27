@@ -3,6 +3,10 @@ const UI_SOURCES: &[(&str, &str)] = &[
     ("ui/app.rs", include_str!("../src/ui/app.rs")),
     ("ui/app/keys.rs", include_str!("../src/ui/app/keys.rs")),
     ("ui/app/events.rs", include_str!("../src/ui/app/events.rs")),
+    (
+        "ui/app/topology.rs",
+        include_str!("../src/ui/app/topology.rs"),
+    ),
     ("ui/modal.rs", include_str!("../src/ui/modal.rs")),
     ("ui/privacy.rs", include_str!("../src/ui/privacy.rs")),
     ("ui/render.rs", include_str!("../src/ui/render.rs")),
@@ -11,6 +15,14 @@ const UI_SOURCES: &[(&str, &str)] = &[
     (
         "ui/views/devices.rs",
         include_str!("../src/ui/views/devices.rs"),
+    ),
+    (
+        "ui/views/device_details.rs",
+        include_str!("../src/ui/views/device_details.rs"),
+    ),
+    (
+        "ui/views/topology.rs",
+        include_str!("../src/ui/views/topology.rs"),
     ),
     (
         "ui/views/events.rs",
@@ -55,6 +67,7 @@ const FORBIDDEN_IN_UI: &[&str] = &[
     "setParameter",
     "set_parameter",
     "WorkerHandle",
+    "SysfsMetadataReader",
 ];
 
 #[test]

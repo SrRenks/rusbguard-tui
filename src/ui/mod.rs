@@ -12,6 +12,8 @@ pub mod views;
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_review;
 
 pub use app::{App, Tab, UiAction};
 pub use render::{MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, render};
