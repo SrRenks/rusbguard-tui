@@ -17,6 +17,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Device actions, details, privacy masking and hub warnings now operate in
   both Devices views.
+- Devices tree rows use the same columns, status colors, reject notes and
+  inspector layout as the flat list, with tree connectors and fold markers in
+  the Device column.
 - Documentation restructured around getting started, architecture, security,
   validation, roadmap and decision records.
 - Root documentation now includes this changelog; superseded release notes and

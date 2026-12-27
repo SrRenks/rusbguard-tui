@@ -55,9 +55,10 @@ the implicit policy target, parsed device identities and reject-check status. It
 does not request a mutation.
 
 The TUI opens on the Devices tab in tree view. Root hubs, hubs, docks and
-downstream devices appear as a hierarchy. Select a row to inspect it in the
-details pane, press `t` for the flat device list, and press `t` again to return
-to the tree.
+downstream devices appear as a tree with connectors in the standard Devices
+table, keeping its ID, status color, VID:PID, port, reject and details fields.
+Select a row to inspect it in the details pane, press `t` for the flat device
+list, and press `t` again to return to the tree.
 
 ## Controls
 

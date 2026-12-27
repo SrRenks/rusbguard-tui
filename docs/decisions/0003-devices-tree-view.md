@@ -35,9 +35,12 @@ default:
 - Devices opens in tree view; `t` toggles between tree and flat list.
 - Both views share device selection as far as possible, details, privacy
   masking, confirmation and allow/block actions.
+- Both views keep the original Devices table columns, target status colors,
+  reject notes and inspector split; tree rows add tree connectors and fold
+  markers in the Device column.
 - Tree view keeps fold controls (`Left`, `Right`, `Space`), placeholder hubs,
-  the unplaced group, hub warnings and the compact path-table fallback for deep
-  or narrow terminals.
+  the unplaced group, hub warnings and a compact path label in the Device
+  column for deep or narrow terminals.
 - Remove the separate Topology tab and the `5` shortcut.
 - Initial selection falls back to the first actionable tree node when the first
   visible node is a placeholder.

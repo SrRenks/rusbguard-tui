@@ -71,10 +71,13 @@ Hub and root hub actions warn about downstream USBGuard devices and are never
 recursive. Interface nodes do not exist because interfaces share their device
 authorization.
 
-Deep or narrow terminals switch from the tree to a compact path table. Details
-use the same renderer in both views. Sysfs metadata is read only after port path
-and VID:PID validation; missing or mismatched sysfs never hides a USBGuard
-device or grants authorization.
+Tree rows use the same Devices columns, target status colors, reject notes,
+port values and inspector split as the flat list; hierarchy uses tree
+connectors and fold markers in the Device column. Deep or narrow terminals
+replace the indentation with a compact path label in the Device column. Details
+use the same renderer in both views. Sysfs metadata is read only after port
+path and VID:PID validation; missing or mismatched sysfs never hides a
+USBGuard device or grants authorization.
 
 ## Guarded mutations
 

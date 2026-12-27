@@ -60,8 +60,15 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     let mut app = topology_app_with_selection(4);
     assert_eq!(app.topology_selected_path(), Some("1-2.4"));
     let text = render_text(&app, 160, 45);
-    assert!(text.contains("Devices (7 nodes)"));
-    assert!(text.contains("root hub"));
+    assert!(text.contains("Devices (6) | tree"));
+    assert!(text.contains("ID"));
+    assert!(text.contains("Status"));
+    assert!(text.contains("VID:PID"));
+    assert!(text.contains("Reject"));
+    assert!(text.contains("├──"));
+    assert!(text.contains("└──"));
+    assert!(text.contains("│"));
+    assert!(text.contains("Synthetic USB Hub"));
     assert!(text.contains("composite device"));
     assert!(text.contains("Synthetic Receiver Vendor"));
     assert!(text.contains("Synthetic USB Receiver"));
@@ -91,7 +98,7 @@ fn deep_topology_uses_compact_paths_and_small_terminal_details_work() {
     let mut app = App::new();
     app.replace_state(deep_topology_state());
     let wide = render_text(&app, 80, 24);
-    assert!(wide.contains("Devices (8 nodes)"));
+    assert!(wide.contains("Devices (8) | path"), "{wide}");
     assert!(wide.contains("path"));
     assert!(wide.contains("Deep Keyboard"));
     let small = render_text(&app, 60, 16);
@@ -144,20 +151,24 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     app.replace_state(topology_state());
     assert_eq!(app.device_view(), DeviceView::Tree);
     let tree = render_text(&app, 120, 30);
-    assert!(tree.contains("Devices (7 nodes) | tree"));
-    assert!(tree.contains("root hub"));
-    assert!(tree.contains("Synthetic Hub Vendor"));
+    assert!(tree.contains("Devices (6) | tree"));
+    assert!(tree.contains("├──"));
+    assert!(tree.contains("└──"));
+    assert!(tree.contains("ID"));
+    assert!(tree.contains("Reject"));
+    assert!(tree.contains("Synthetic Hub"), "{tree}");
     press(&mut app, KeyCode::Char('t'));
     assert_eq!(app.device_view(), DeviceView::List);
     let list = render_text(&app, 120, 30);
     assert!(list.contains("Devices (6) | list"));
     assert!(list.contains("ID"));
     assert!(list.contains("Reject"));
-    assert!(!list.contains("Devices (7 nodes)"));
+    assert!(!list.contains("Devices (6) | tree"));
+    assert!(!list.contains("├──"));
     press(&mut app, KeyCode::Char('t'));
     assert_eq!(app.device_view(), DeviceView::Tree);
     let back = render_text(&app, 120, 30);
-    assert!(back.contains("Devices (7 nodes) | tree"));
+    assert!(back.contains("Devices (6) | tree"));
 }
 
 #[test]

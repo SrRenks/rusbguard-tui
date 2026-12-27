@@ -30,11 +30,11 @@ $ cargo build --release --locked --target x86_64-unknown-linux-musl
 $ cargo metadata --locked --offline
 ```
 
-Current suite: 218 executing tests plus 2 ignored PTY helper entry points.
+Current suite: 219 executing tests plus 2 ignored PTY helper entry points.
 
 | Area | Count | Coverage |
 | --- | --- | --- |
-| Library unit tests | 184 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics |
+| Library unit tests | 185 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics |
 | Binary unit tests | 3 | CLI and terminal behavior |
 | Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
 | Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |
