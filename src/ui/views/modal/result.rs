@@ -25,7 +25,9 @@ pub(super) fn outcome_buttons(modal: &OutcomeModal, app: &App) -> Vec<Line<'stat
     spans.push(button(modal.focus == OutcomeFocus::Acknowledge, ack_label));
     vec![
         Line::from(spans),
-        Line::from("Tab focus | Enter | Esc close | v reveal | PgUp/PgDn"),
+        Line::from(
+            "Left/Right or Tab focus | Shift+Tab reverse | Enter | Esc close | v reveal | PgUp/PgDn",
+        ),
     ]
 }
 
@@ -43,7 +45,9 @@ pub(super) fn hold_buttons(modal: &HoldModal, app: &App) -> Vec<Line<'static>> {
     spans.push(button(modal.focus == HoldFocus::Acknowledge, ack_label));
     vec![
         Line::from(spans),
-        Line::from("Tab focus | Enter | Esc close | v reveal | PgUp/PgDn"),
+        Line::from(
+            "Left/Right or Tab focus | Shift+Tab reverse | Enter | Esc close | v reveal | PgUp/PgDn",
+        ),
     ]
 }
 

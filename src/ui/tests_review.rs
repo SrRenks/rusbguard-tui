@@ -155,3 +155,42 @@ fn missing_empty_and_unavailable_metadata_are_distinguished_in_details() {
     assert!(missing_text.contains("Manufacturer: unavailable"));
     assert!(missing_text.contains("Metadata source: not available"));
 }
+
+#[test]
+fn modal_focus_marker_is_visible_without_color_and_arrows_update_it() {
+    let state = topology_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        DeviceId::new(2),
+        DeviceAction::Block,
+    )));
+    let before = render_text(&app, 100, 40);
+    assert!(before.contains("▶ [ Cancel ]"));
+    assert!(before.contains("Confirm"));
+    press(&mut app, KeyCode::Right);
+    let after = render_text(&app, 100, 40);
+    assert!(after.contains("▶ [ Confirm ]"));
+    assert!(after.contains("Left/Right or Tab focus"));
+    press(&mut app, KeyCode::Left);
+    let again = render_text(&app, 100, 40);
+    assert!(again.contains("▶ [ Cancel ]"));
+}
+
+#[test]
+fn help_is_scrollable_at_minimum_terminal_size() {
+    let mut app = App::new();
+    app.replace_state(topology_state());
+    press(&mut app, KeyCode::Char('?'));
+    let top = render_text(&app, 60, 16);
+    assert!(top.contains("Keyboard help"));
+    for _ in 0..4 {
+        press(&mut app, KeyCode::PageDown);
+    }
+    let bottom = render_text(&app, 60, 16);
+    assert!(bottom.contains("Permanent device actions are disabled"));
+    assert!(bottom.contains("PgUp/PgDn or Up/Down scroll"));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.modal().is_none());
+}

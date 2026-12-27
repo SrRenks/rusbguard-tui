@@ -343,7 +343,9 @@ pub(super) fn offer_buttons(modal: &OfferModal) -> Vec<Line<'static>> {
     spans.push(button(modal.focus == OfferFocus::Confirm, confirm_label));
     vec![
         Line::from(spans),
-        Line::from("Tab focus | Enter | Esc cancel | v reveal | PgUp/PgDn"),
+        Line::from(
+            "Left/Right or Tab focus | Shift+Tab reverse | Enter | Esc cancel | v reveal | PgUp/PgDn",
+        ),
     ]
 }
 

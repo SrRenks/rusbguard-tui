@@ -187,6 +187,63 @@ fn device_offer_requires_modal_confirmation_and_defaults_to_cancel() {
 }
 
 #[test]
+fn modal_arrow_keys_and_shift_tab_move_focus_without_activating() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Cancel
+    ));
+    press(&mut app, KeyCode::Right);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Confirm
+    ));
+    press(&mut app, KeyCode::Down);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Cancel
+    ));
+    press(&mut app, KeyCode::Left);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Confirm
+    ));
+    press(&mut app, KeyCode::Up);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Offer(modal)) if modal.focus == OfferFocus::Cancel
+    ));
+    press(&mut app, KeyCode::Right);
+    assert_eq!(press(&mut app, KeyCode::Esc), UiAction::None);
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("Cancelled"));
+}
+
+#[test]
+fn help_modal_scrolls_and_closes_without_triggering_mutations() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('?'));
+    assert!(matches!(app.modal(), Some(Modal::Help(_))));
+    press(&mut app, KeyCode::PageDown);
+    press(&mut app, KeyCode::Down);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::Help(modal)) if modal.scroll > 0
+    ));
+    press(&mut app, KeyCode::PageUp);
+    press(&mut app, KeyCode::Esc);
+    assert!(app.modal().is_none());
+    assert_eq!(
+        app.state().status(),
+        crate::domain::ConnectionStatus::Connected
+    );
+}
+
+#[test]
 fn allow_is_disabled_when_reject_impact_is_candidate_or_unknown() {
     let mut app = App::new();
     app.replace_state(candidate_state());
@@ -421,7 +478,7 @@ fn modal_exposes_privacy_reveal_and_help_closes() {
     assert!(matches!(app.modal(), Some(Modal::Offer(_))));
     press(&mut app, KeyCode::Esc);
     press(&mut app, KeyCode::Char('?'));
-    assert!(matches!(app.modal(), Some(Modal::Help)));
+    assert!(matches!(app.modal(), Some(Modal::Help(_))));
     press(&mut app, KeyCode::Esc);
     assert!(app.modal().is_none());
 }

@@ -8,7 +8,7 @@ use crate::domain::action_guard::{DeviceAction, MutationHold, OfferId};
 use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
 use crate::domain::topology::Topology;
-use crate::ui::modal::Modal;
+use crate::ui::modal::{HelpModal, Modal};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -279,7 +279,7 @@ impl App {
         match key.code {
             KeyCode::Char('q') => self.try_quit(),
             KeyCode::Char('?') => {
-                self.modal = Some(Modal::Help);
+                self.modal = Some(Modal::Help(HelpModal::new()));
                 UiAction::None
             }
             KeyCode::Char('v') => {

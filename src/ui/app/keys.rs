@@ -21,10 +21,20 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::Offer(modal) => handle_offer_modal(app, modal, key),
         Modal::Outcome(modal) => handle_outcome_modal(app, modal, key),
         Modal::Hold(modal) => handle_hold_modal(app, modal, key),
-        Modal::Help => match key.code {
+        Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
+            KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
+                modal.scroll_by(-5);
+                app.modal = Some(Modal::Help(modal));
+                UiAction::None
+            }
+            KeyCode::PageDown | KeyCode::Down | KeyCode::Char('j') => {
+                modal.scroll_by(5);
+                app.modal = Some(Modal::Help(modal));
+                UiAction::None
+            }
             _ => {
-                app.modal = Some(Modal::Help);
+                app.modal = Some(Modal::Help(modal));
                 UiAction::None
             }
         },
@@ -49,6 +59,16 @@ fn handle_offer_modal(app: &mut App, mut modal: OfferModal, key: KeyEvent) -> Ui
         }
         KeyCode::BackTab => {
             modal.cycle_focus(true);
+            app.modal = Some(Modal::Offer(modal));
+            UiAction::None
+        }
+        KeyCode::Left | KeyCode::Up => {
+            modal.cycle_focus(true);
+            app.modal = Some(Modal::Offer(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Down => {
+            modal.cycle_focus(false);
             app.modal = Some(Modal::Offer(modal));
             UiAction::None
         }
@@ -128,6 +148,16 @@ fn handle_outcome_modal(app: &mut App, mut modal: OutcomeModal, key: KeyEvent) -
             app.modal = Some(Modal::Outcome(modal));
             UiAction::None
         }
+        KeyCode::Left | KeyCode::Up => {
+            modal.cycle_focus(app.hold.as_ref(), true);
+            app.modal = Some(Modal::Outcome(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Down => {
+            modal.cycle_focus(app.hold.as_ref(), false);
+            app.modal = Some(Modal::Outcome(modal));
+            UiAction::None
+        }
         KeyCode::PageUp => {
             modal.scroll_by(-5);
             app.modal = Some(Modal::Outcome(modal));
@@ -178,6 +208,16 @@ fn handle_hold_modal(app: &mut App, mut modal: HoldModal, key: KeyEvent) -> UiAc
         }
         KeyCode::BackTab => {
             modal.cycle_focus(reconciled, true);
+            app.modal = Some(Modal::Hold(modal));
+            UiAction::None
+        }
+        KeyCode::Left | KeyCode::Up => {
+            modal.cycle_focus(reconciled, true);
+            app.modal = Some(Modal::Hold(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Down => {
+            modal.cycle_focus(reconciled, false);
             app.modal = Some(Modal::Hold(modal));
             UiAction::None
         }

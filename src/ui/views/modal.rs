@@ -18,7 +18,7 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::Offer(offer) => render_offer(frame, app, offer, area),
         Modal::Outcome(outcome) => render_outcome(frame, app, outcome, area),
         Modal::Hold(hold) => render_hold(frame, app, hold, area),
-        Modal::Help => render_help(frame, area),
+        Modal::Help(help) => render_help(frame, area, help.scroll),
     }
 }
 
@@ -52,13 +52,13 @@ fn render_hold(frame: &mut Frame, app: &App, modal: &HoldModal, area: Rect) {
     render_panel(frame, area, " Mutation hold ", lines, buttons, modal.scroll);
 }
 
-fn render_help(frame: &mut Frame, area: Rect) {
+fn render_help(frame: &mut Frame, area: Rect, scroll: u16) {
     let lines = help_lines();
     let footer = vec![
-        Line::from("Esc or ? closes help."),
+        Line::from("Esc/Enter/? close | PgUp/PgDn or Up/Down scroll."),
         Line::from("All mutations require an explicit offer and confirmation."),
     ];
-    render_panel(frame, area, " Help ", lines, footer, 0);
+    render_panel(frame, area, " Help ", lines, footer, scroll);
 }
 
 fn render_panel(
@@ -90,14 +90,32 @@ fn help_lines() -> Vec<Line<'static>> {
     vec![
         heading("Keyboard help".to_owned()),
         Line::from("q / Ctrl+C: quit when no mutation or hold is active."),
-        Line::from("r: request refresh. 1-4 or Tab/Shift+Tab: switch tabs."),
-        Line::from("Up/Down or k/j: move selection."),
-        Line::from("Devices: a temporary allow, b temporary block, i inspector, PgUp/PgDn scroll."),
+        Line::from("r: request refresh. 1-5 or Tab/Shift+Tab: switch tabs."),
+        Line::from("Up/Down or k/j: move selection. PgUp/PgDn: scroll details or help."),
+        Line::from("Devices: a temporary allow, b temporary block, Enter/i details."),
+        Line::from(
+            "Topology: Left/Right collapse/expand or parent/child, Space fold, a/b device actions, Enter/i details.",
+        ),
         Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
         Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
         Line::from("h: review mutation hold. ?: help."),
         Line::from(
-            "Confirmation modal: Cancel is focused first; Tab moves focus; Enter activates.",
+            "Confirmation: Cancel/Close is focused first; arrows or Tab/Shift+Tab move focus; Enter activates; Esc cancels.",
+        ),
+        Line::from(
+            "Blocking a hub can disconnect downstream devices; actions apply to the selected USB device only and are not recursive.",
+        ),
+        Line::from(
+            "Interfaces are part of their USB device and have no independent USBGuard action.",
+        ),
+        Line::from(
+            "Device metadata is read-only (USBGuard D-Bus plus verified sysfs); serials, hashes and raw rules are masked until v.",
+        ),
+        Line::from(
+            "Colors follow terminal defaults and honor NO_COLOR; no key action depends on color.",
+        ),
+        Line::from(
+            "Authorization uses external Polkit agents; on TTY/SSH without an agent, run pkttyagent for this process.",
         ),
         Line::from("Rule removal also requires typing the exact rule ID before Confirm."),
         Line::from("Permanent device actions are disabled because persistence cannot be verified."),
@@ -122,7 +140,7 @@ pub(super) fn field<'a>(label: &'a str, value: impl Into<String>) -> Line<'a> {
 pub(super) fn button(focused: bool, label: &str) -> Span<'static> {
     if focused {
         Span::styled(
-            format!("[ {label} ]"),
+            format!("▶ [ {label} ]"),
             Style::default()
                 .fg(Color::Black)
                 .bg(Color::Cyan)
@@ -135,6 +153,7 @@ pub(super) fn button(focused: bool, label: &str) -> Span<'static> {
 
 pub(super) fn secret_text(value: Option<&str>, reveal: bool) -> String {
     match value {
+        Some("") => "empty".to_owned(),
         Some(secret) if reveal => sanitize(secret, 120),
         Some(_) => MASK.to_owned(),
         None => "not provided".to_owned(),

@@ -225,7 +225,22 @@ pub enum Modal {
     Offer(OfferModal),
     Outcome(OutcomeModal),
     Hold(HoldModal),
-    Help,
+    Help(HelpModal),
+}
+
+#[derive(Debug, Default)]
+pub struct HelpModal {
+    pub scroll: u16,
+}
+
+impl HelpModal {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn scroll_by(&mut self, delta: i16) {
+        self.scroll = adjust_scroll(self.scroll, delta);
+    }
 }
 
 impl Modal {
@@ -234,7 +249,7 @@ impl Modal {
             Modal::Offer(_) => "offer",
             Modal::Outcome(_) => "outcome",
             Modal::Hold(_) => "hold",
-            Modal::Help => "help",
+            Modal::Help(_) => "help",
         }
     }
 
@@ -243,7 +258,7 @@ impl Modal {
             Modal::Offer(modal) => modal.scroll_by(delta),
             Modal::Outcome(modal) => modal.scroll_by(delta),
             Modal::Hold(modal) => modal.scroll_by(delta),
-            Modal::Help => {}
+            Modal::Help(modal) => modal.scroll_by(delta),
         }
     }
 }
