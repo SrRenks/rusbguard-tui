@@ -1,0 +1,47 @@
+date: 2026-12-27T19:37:29-03:00
+tree: rusbguard-tui 0.3.0 working tree
+rustc: rustc 1.89.0 (29483883e 2025-08-04)
+cargo: cargo 1.89.0 (c24e10642 2025-06-23)
+=== cargo fmt --check ===
+rc=0
+=== cargo clippy --all-targets --locked --offline -- -D warnings ===
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.75s
+rc=0
+=== cargo test --locked --offline --all-targets ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.30s
+running 184 tests
+test domain::device::tests::parse_errors_do_not_embed_offending_tokens ... ok
+test domain::state::tests::every_signal_and_parameter_error_invalidates_dependent_state ... ok
+test ui::app::tests::offer_errors_and_command_failures_are_surfaced ... ok
+test ui::app::tests::worker_stop_preserves_specific_worker_error ... ok
+test ui::session::tests::reports_display_transport_and_term_without_claiming_an_agent_is_running ... ok
+test backend::dbus::mutation_tests::explicit_errors_and_access_denial_are_confirmed_failures ... ok
+test ui::tests::outcome_modal_masks_failure_and_error_details_and_shows_hold_state ... ok
+test result: ok. 184 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+running 11 tests
+test pty_draw_error_helper ... ignored
+test draw_error_after_start_restores_terminal ... ok
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.54s
+rc=0
+=== cargo test --locked --offline --doc ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+running 12 tests
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+rc=0
+=== cargo build --release --locked --offline ===
+    Finished `release` profile [optimized] target(s) in 8.96s
+rc=0
+=== cargo build --release --locked --offline --target x86_64-unknown-linux-musl ===
+    Finished `release` profile [optimized] target(s) in 9.31s
+rc=0
+=== cargo metadata --locked --offline ===
+cargo metadata --locked --offline: ok
+rc=0
+=== git diff --check ===
+rc=0

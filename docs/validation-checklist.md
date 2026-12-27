@@ -1,0 +1,63 @@
+---
+title: "Validation checklist"
+description: "Checks required before declaring a change complete"
+status: "Published"
+owner: "SrRenks"
+last_updated: "2026-12-27"
+review_cycle: "quarterly"
+audience: "contributors"
+tags: ["validation", "checklist"]
+---
+<!-- type: reference -->
+
+# Validation checklist
+
+Run this checklist before declaring any code, documentation or packaging change
+complete.
+
+## Required commands
+
+```sh
+$ cargo fmt --check
+$ cargo clippy --all-targets --locked --offline -- -D warnings
+$ cargo test --locked --offline --all-targets
+$ cargo test --locked --offline --doc
+$ cargo build --release --locked --offline
+$ cargo build --release --locked --offline --target x86_64-unknown-linux-musl
+$ git diff --check
+```
+
+PTY tests need access to `/dev/ptmx`. Package changes also require
+`makepkg --verifysource` and a clean `makepkg --cleanbuild`.
+
+## Change checks
+
+- [ ] Tests cover new behavior and all existing tests pass.
+- [ ] Formatting and Clippy report no warnings.
+- [ ] Complexity budgets met: cyclomatic <= 10, cognitive <= 15, parameters <= 4,
+  nesting <= 3, function <= 60 lines, file <= 500 lines.
+- [ ] UI modules and terminal dispatch have no new backend or raw mutation
+  capability.
+- [ ] D-Bus and domain boundaries remain independent from UI code.
+- [ ] Mutations still require offer, confirmation, preflight, reconciliation and
+  hold handling; permanent actions remain disabled.
+- [ ] Privacy masking covers new views, errors and modal text.
+- [ ] Relative documentation links, frontmatter and Diátaxis type tags are
+  valid; prose follows the project writing standard.
+- [ ] Archive checksum, PKGBUILD and release references match when packaging or
+  release files change.
+- [ ] No generated artifacts, secrets or local agent state are tracked.
+- [ ] Diff contains only the requested scope; files are staged explicitly.
+- [ ] Commit or publication happens only after human approval.
+
+---
+
+## See also
+
+- [Validation](validation.md)
+- [Packaging and release](packaging.md)
+- [Repository map](repository-map.md)
+
+---
+
+[← Back to docs index](index.md)

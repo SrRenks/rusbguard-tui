@@ -1,101 +1,104 @@
+---
+title: "Security model"
+description: "Security invariants, authorization, privacy and terminal safety"
+status: "Published"
+owner: "SrRenks"
+last_updated: "2026-12-27"
+review_cycle: "quarterly"
+audience: "operators, reviewers"
+tags: ["security", "authorization", "privacy"]
+---
+<!-- type: explanation -->
+
 # Security model
 
-`rusbguard-tui` is a non-root terminal client for USBGuard over D-Bus. It is
-designed to make device authorization changes explicit, bounded, observable
-and reversible for temporary runtime targets, while refusing operations that
-cannot meet those guarantees.
+`rusbguard-tui` is a non-root D-Bus client for USBGuard. It is designed to make
+temporary device authorization changes explicit and observable, while refusing
+operations that cannot meet its provenance and reconciliation guarantees.
 
-## Security invariants
+## Invariants
 
-- D-Bus is the only backend transport. There is no CLI, shell, native IPC,
-  socket or systemd fallback.
-- The binary refuses effective UID 0 before terminal or D-Bus use. It never
-  invokes `sudo` or `pkexec`, and it never edits USBGuard, Polkit, D-Bus, udev,
-  systemd or ACL configuration.
-- Reads are read-only and use normal D-Bus activation semantics. Mutations set
-  `ALLOW_INTERACTIVE_AUTH` and `NO_AUTO_START`; the authentication agent is
-  external to the application.
-- No mutation bypasses the engine offer, fresh preflight, single-use target,
-  explicit default-Cancel confirmation and post-operation reconciliation.
-- Permanent device allow and block are disabled in the domain, backend, UI and
-  help. Existing daemon rules have unknown provenance and cannot be removed.
-- Reject analysis is fail-closed. A failed selector probe or unparseable reject
-  rule marks devices unknown, and only a clear impact allows an allow action.
-  Conditions and policy order are never evaluated locally.
-- Ambiguous mutation outcomes enter a hold. No automatic retry occurs, and new
-  mutations stay blocked until a fresh higher-revision snapshot reconciles the
-  hold and the user acknowledges it.
-- Metadata and topology are informational. Sysfs enrichment is read-only,
-  validated against the USBGuard port path and VID:PID, and never changes
-  authorization or hides a USBGuard device when missing or mismatched.
+- D-Bus is the only backend transport. The application does not invoke the
+  `usbguard` CLI, `sudo`, `pkexec`, a native IPC socket or systemd.
+- The binary refuses effective UID 0 before terminal or D-Bus use.
+- The application does not edit USBGuard, Polkit, D-Bus, udev, systemd or ACL
+  configuration, and it does not manage authentication agents.
+- Every mutation passes through a fresh read, single-use offer, explicit
+  default-Cancel confirmation, fresh preflight, one backend call and
+  reconciliation. There is no automatic retry.
+- Ambiguous mutation outcomes enter a hold that blocks further mutations until
+  a fresh higher-revision snapshot reconciles it and the user acknowledges it.
+- Reject analysis fails closed. Selector probe failures and unparseable reject
+  rules block allow actions; rule conditions are not evaluated locally.
+- Sysfs metadata and topology are read-only and informational. Port paths and
+  VID:PID are validated before use; missing or mismatched metadata never grants
+  authorization or hides a USBGuard device.
 
-## Authorization and Polkit
+## Authorization
 
-USBGuard D-Bus policy and Polkit decide whether a caller may read or mutate.
-`applyDevicePolicy` and `removeRule` use the `org.usbguard.Devices1` and
-`org.usbguard.Policy1` actions. The same device-policy action covers temporary
-and permanent calls upstream; the application restricts itself to
-`permanent=false` and session-rule removal.
+Reads use the default USBGuard policy for an active local session. Mutation
+methods use `NO_AUTO_START` and `ALLOW_INTERACTIVE_AUTH`, so Polkit can prompt
+through an external agent. Permission failures distinguish authorization or
+missing-agent failure from backend or device failure. If no agent is available
+in a TTY or SSH session, the operator can run `pkttyagent --process $(pgrep -x
+rusbguard-tui)` in another terminal.
 
-Authentication agents are not managed by the application. Graphical sessions
-normally provide a desktop agent. In a TTY/SSH session without one, the user
-can run `pkttyagent --process <rusbguard-tui-pid>` in another terminal; using
-`--fallback` avoids replacing an existing agent. Diagnostics reports
-environment facts and guidance without starting an agent. Permission denial
-guidance distinguishes authorization or agent failure from a device failure and
-notes that USBGuard D-Bus policy may deny a caller independently.
-
-## Permanent actions remain disabled
-
-The [permanent device policy audit](permanent-policy-audit.md) reproduces the
-USBGuard 1.1.4 `applyDevicePolicy(permanent=true)` behavior in a disposable
-Arch VM. The operation is an upsert that can replace existing rules, can leave
-partial in-memory policy mutation after a save error, depends on
-configuration not observable through D-Bus, and can commit after a client
-timeout or delayed authorization. The API exposes no durable rule identity,
-provenance or removal path. Enabling permanent action would weaken the guard
-and rule-provenance guarantees, so the operation is refused before dispatch.
+Permanent device allow and block are disabled in the domain, backend, UI and
+help. USBGuard 1.1.4 permanent calls upsert existing rules, can leave in-memory
+policy mutations after save failures, depend on daemon configuration not visible
+over D-Bus and can complete after a client timeout. Existing daemon rules have
+unknown provenance and cannot be removed. See
+[permanent actions decision](decisions/0002-permanent-device-actions-disabled.md).
 
 ## Privacy
 
-- Serial numbers, device hashes, parent hashes and raw policy text are masked
-  by default across views, events, diagnostics, errors and modals.
-- `v` reveals values for the current view only and resets on tab change. The UI
-  marks reveal in the header and footer.
-- Domain debug output redacts sensitive values. Metadata and topology records
-  do not store serials or hashes.
-- Hashes and descriptors are identifying values, not secrets or trust proofs.
-  Masking reduces accidental disclosure through screens, logs or modal text; it
-  is not a defense against a local observer with access to the process or the
-  USBGuard daemon.
-- Event history is in memory only, bounded to 512 entries and cleared on exit.
-  The application writes no logs or configuration files.
+Serials, device hashes, parent hashes and raw policy text are masked across
+views, events, diagnostics, errors and modals. Press `v` to reveal values for
+the active tab; the setting resets on tab change. Domain debug implementations
+redact sensitive values, and metadata and topology records do not store serials
+or hashes. Event history is in memory, bounded to 512 entries and cleared on
+exit; the application writes no log or configuration files.
+
+Hashes and descriptors are identifying values, not secrets or trust proofs.
+Masking reduces accidental screen disclosure; it does not protect against a local
+observer with access to the process or the USBGuard daemon.
 
 ## Terminal and input safety
 
-Variable text is sanitized before rendering to remove control and bidirectional
-format characters where possible. The terminal guard captures exact termios
-state and restores raw mode, alternate screen, cursor visibility and the
-previous screen on normal exit, errors, resize, panic and external SIGTERM,
-SIGHUP or SIGINT. SIGKILL, SIGSTOP, SIGQUIT and fatal fault signals cannot be
-handled; blocked terminal output can prevent cleanup.
+Variable text is sanitized before rendering. The terminal guard restores raw
+mode, alternate screen, cursor visibility and termios after normal exit, errors,
+resize, panic and external SIGTERM, SIGHUP or SIGINT. SIGKILL, SIGSTOP,
+SIGQUIT and fatal faults cannot be caught, and blocked output can prevent final
+cleanup.
 
-Modal focus defaults to the safe action (Cancel or Close). Confirm and
-Acknowledge require explicit activation. Rule removal requires typing the
-exact rule ID before Confirm is enabled. Quit is blocked while a mutation is in
-flight or a hold is active.
+Modal focus starts on Cancel or Close. Rule removal requires typing the exact
+rule ID before Confirm is enabled. Quit is blocked while a mutation is in flight
+or a hold is active.
 
-## Validation limits and reporting
+## Reporting
 
-This document describes the intended boundary and the tested behaviors. It
-does not claim production readiness or full hardware validation. Known
-unverified scenarios are listed in [validation](validation.md), including
-physical TTY sessions, actual SSH PTYs, host default-policy Polkit mutation
-prompts, real hardware topology, graphical Polkit agents, aarch64 and
-future USBGuard versions.
+Report suspected vulnerabilities privately to `ricardocastro.developer@gmail.com`
+with the version, environment, reproduction steps and any relevant USBGuard,
+Polkit or D-Bus configuration. Do not include real serials, hashes,
+authentication material or host secrets in public reports.
 
-Security issues can be reported privately to the maintainer at
-`ricardocastro.developer@gmail.com`. Include the version, environment,
-reproduction steps and whether any host USBGuard, Polkit or D-Bus configuration
-was involved. Do not include real device serials, hashes or authentication
-material in public issue reports.
+## Validation limits
+
+The model is covered by unit, private-bus, PTY and compile-fail tests, with
+disposable VM validation from the 0.2.0 release retained under
+[evidence](../evidence/README.md). Physical TTY prompts, host SSH PTY sessions,
+host default-policy mutation prompts, real hardware docks, graphical Polkit
+agents, aarch64 and future USBGuard versions remain unverified. See
+[validation](validation.md).
+
+---
+
+## See also
+
+- [Permanent actions decision](decisions/0002-permanent-device-actions-disabled.md)
+- [Architecture](architecture.md)
+- [Validation](validation.md)
+
+---
+
+[← Back to docs index](index.md)

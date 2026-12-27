@@ -1,128 +1,138 @@
+---
+title: "Architecture"
+description: "Layers, backend, guarded mutation flow and Devices tree/list views"
+status: "Published"
+owner: "SrRenks"
+last_updated: "2026-12-27"
+review_cycle: "quarterly"
+audience: "contributors, reviewers"
+tags: ["architecture", "design"]
+---
+<!-- type: explanation -->
+
 # Architecture
 
-`rusbguard-tui` is a Rust 2024 library plus binary with four layers: a D-Bus
-backend, a pure domain, a terminal UI and a worker/composition boundary. The
-library forbids unsafe application code. USBGuard remains the authority for
-rule parsing, matching, policy evaluation and device authorization.
+`rusbguard-tui` is a Rust library and binary that reads USBGuard state over the
+system D-Bus bus and exposes a terminal interface with guarded temporary device
+actions. USBGuard remains the authority for rules, matching, policy evaluation
+and device authorization. The application has no CLI fallback, native IPC
+client or systemd mutation path.
 
-## Layers
+## Components
 
-- `src/backend/`: zbus client for `org.usbguard1` and the optional read-only
-  sysfs metadata reader.
-- `src/domain/`: device and rule parsing, identity and fingerprints, action
-  guard, engine, reject analysis, state, metadata and USB topology.
-- `src/ui/`: application state, keyboard handling, privacy masking, theme,
-  session diagnostics and ratatui views.
-- `src/worker.rs`, `src/worker/`: one OS thread and Tokio runtime that owns the
-  backend and engine, refreshes the read-only view and processes commands.
-- `src/main.rs`, `src/runtime.rs`, `src/terminal.rs`: binary entry point,
-  headless probe, terminal loop, signal watcher and terminal guard.
+| Component | Responsibility | Main files |
+| --- | --- | --- |
+| D-Bus backend | USBGuard proxies, signal stream, owner watch, mutation calls | `src/backend/dbus.rs`, `src/backend/sysfs.rs` |
+| Domain | Device and rule parsing, metadata, topology model, reject analysis, action guard, engine, state | `src/domain/` |
+| Worker | Owns backend and engine on a dedicated runtime; serializes reads and mutation commands | `src/worker.rs`, `src/worker/` |
+| UI | App state, key handling, theme, privacy masking, session diagnostics, views | `src/ui/` |
+| Runtime | Entry point, headless probe, terminal loop, signal watcher and termios guard | `src/main.rs`, `src/runtime.rs`, `src/terminal.rs` |
 
-## D-Bus backend
+## Data flow
 
-The client talks only to the system D-Bus name `org.usbguard1`:
+```mermaid
+flowchart LR
+    USB[USBGuard D-Bus service] --> BE[D-Bus backend]
+    SYS[Read-only sysfs] --> META[Validated metadata]
+    BE --> WORKER[Worker and engine]
+    META --> WORKER
+    WORKER --> STATE[Read-only state]
+    STATE --> APP[App and domain topology]
+    APP --> UI[ratatui views]
+    APP --> CMD[Guarded mutation commands]
+    CMD --> WORKER
+    WORKER --> BE
+```
 
-- `/org/usbguard1` (`org.usbguard1`) for `getParameter` and root signals.
-- `/org/usbguard1/Policy` (`org.usbguard.Policy1`) for `listRules` and
-  session-rule `removeRule`.
-- `/org/usbguard1/Devices` (`org.usbguard.Devices1`) for `listDevices`,
-  `applyDevicePolicy` and device signals.
+Reads use normal D-Bus activation flags. Mutations set `NO_AUTO_START` and
+`ALLOW_INTERACTIVE_AUTH`; the backend subscribes to device and rule signals plus
+`NameOwnerChanged`, and reports dropped signals as history gaps. A service owner
+loss marks reads unavailable, and a mutation in flight enters the
+outcome-unknown hold path.
 
-Reads use normal D-Bus activation flags and stay read-only. Mutation proxy
-methods set `no_autostart` and `allow_interactive_auth`. The backend subscribes
-to the five USBGuard signals and an owner watcher for `NameOwnerChanged`. A
-bounded signal channel reports drops as a history gap so stale state is
-visible. Service-owner loss marks reads unavailable and triggers the existing
-outcome-unknown hold when a mutation is affected.
+## Devices tree and list views
 
-There is no CLI fallback, native IPC client, libqb transport, direct socket or
-systemd command in the product. `src/backend/sysfs.rs` reads
-`/sys/bus/usb/devices` only after validating the USBGuard `via-port` path and
-matching sysfs `idVendor`/`idProduct` against the USBGuard record. Sysfs data is
-informational and never authorizes a device.
+The Devices tab is the primary device surface. It has two views:
 
-## Domain and action guard
+- Tree, the default, renders the USB topology built by `Topology::build`.
+- List renders the flat table with ID, status, VID:PID, name, port and reject
+  note.
 
-`DeviceRecord` and `RuleRecord` parse USBGuard D-Bus text into typed fields.
-Device hashes are format-validated only; they are not treated as trust proofs.
-Reject analysis is conservative: the daemon is asked for matching selectors and
-only a `Clear` result for every reject rule permits an allow action. Rule
-conditions are never evaluated locally.
+Press `t` to toggle the views. Selection follows the selected USBGuard device
+when possible; placeholder hubs and unplaced groups exist only in the tree.
+Device details, reveal state, confirmation and allow/block actions use the
+selected node in tree view and the selected row in list view.
 
-Every mutation passes through:
+Tree rows come from USBGuard device records and their `via-port` paths. Missing
+ancestors become placeholder hubs; devices without a valid unique path appear
+under the unplaced group. Root hubs, hubs, composite devices and devices are
+classified from metadata, hub interface codes and downstream relationships.
+Hub and root hub actions warn about downstream USBGuard devices and are never
+recursive. Interface nodes do not exist because interfaces share their device
+authorization.
 
-1. A fresh engine refresh before an offer is created.
-2. An opaque offer with a single-use ID, target fingerprint, action basis,
+Deep or narrow terminals switch from the tree to a compact path table. Details
+use the same renderer in both views. Sysfs metadata is read only after port path
+and VID:PID validation; missing or mismatched sysfs never hides a USBGuard
+device or grants authorization.
+
+## Guarded mutations
+
+Every temporary allow or block follows the same path:
+
+1. A fresh engine refresh precedes offer creation.
+2. The engine creates an opaque single-use offer with target fingerprint, basis,
    reject impact and expiry.
-3. Explicit default-Cancel confirmation in the UI.
-4. A fresh preflight in the engine before the backend call.
-5. Backend dispatch with no automatic retry.
-6. Reconciliation against a higher-revision fresh snapshot.
-7. An outcome-unknown hold when the reply is ambiguous, connection loss or
-   timeout after dispatch leaves the result uncertain.
+3. The UI requires explicit confirmation with Cancel focused first.
+4. The engine runs a fresh preflight before dispatch.
+5. The backend sends one call with `permanent=false`; there is no automatic
+   retry.
+6. Reconciliation compares a higher-revision snapshot.
+7. Ambiguous replies, timeouts or connection loss enter an outcome-unknown hold
+   until a fresh snapshot reconciles and the user acknowledges it.
 
-The hold blocks further mutations until a fresh reconciled state is observed
-and the user explicitly acknowledges it. Permanent actions are refused in the
-domain, backend, UI and help; see
-[permanent device policy audit](permanent-policy-audit.md).
+Reject analysis is fail-closed. A failed selector probe or unparseable reject
+rule blocks allow actions. Rule conditions are never evaluated locally. Rule
+removal is limited to rules added in the current session; permanent device
+actions are refused in the domain, backend, UI and help. See
+[permanent actions decision](decisions/0002-permanent-device-actions-disabled.md).
 
 ## Worker and terminal loop
 
-The worker owns the engine and canonical `ReadOnlyState`, sends read-only view
-and engine events to the TUI, and receives bounded commands. It publishes a
-connected view only after an initial read succeeds, reconnects with bounded
-backoff on connection/service loss and stops publishing state on shutdown.
+The worker owns the backend and engine, publishes connected snapshots only after
+an initial read succeeds, reconnects with bounded backoff and stops publishing
+on shutdown. The UI redraws on input, resize, worker events or timeout expiry;
+clock-bearing views refresh at one-second intervals. The terminal guard saves
+and restores raw mode, alternate screen and termios on normal exit, errors,
+resize, panic and external SIGTERM, SIGHUP or SIGINT.
 
-The terminal loop draws when input, resize, worker events or timeout expiry mark
-the view dirty. Views with clock-relative text (Offer, Hold, Outcome with an
-active hold, and Diagnostics) refresh at a one-second cadence; other views do
-not redraw while idle. The event poll remains 100 ms. The terminal guard saves
-and restores raw mode, alternate screen and termios on quit, errors, resize,
-panic and external SIGTERM, SIGHUP or SIGINT.
+## Privacy, theme and session facts
 
-## TUI views and behavior
-
-- Devices: compact table with ID, status, VID:PID, display name, port and
-  reject note; optional details pane at wide widths or a full details view via
-  `Enter`/`i`.
-- Events: bounded in-memory signal history with gap/drop markers.
-- Rules: policy rules with provenance and masked raw text; only session-added
-  rules can request removal.
-- Diagnostics: connection, freshness, reject analysis, hold, privacy and
-  Polkit/session environment facts.
-- Topology: root hubs, hubs, downstream ports, ordinary and composite devices,
-  non-actionable placeholders and an actionable unplaced group. Shallow trees
-  use indentation; deep or narrow layouts use a compact path table.
-
-Device details share the same renderer between Devices and Topology. Interface
-descriptors attach to their device rather than becoming separate USB nodes.
-Actions target the selected USB device only. Blocking a hub or root hub warns
-about downstream USBGuard devices that may disconnect and never acts
-recursively. Interface actions and non-USB dock functions are not modeled.
-
-## Privacy, theme and session diagnostics
-
-Serial numbers, device hashes, parent hashes and raw policy text are masked by
-default. `v` toggles a temporary reveal that resets on tab change. Debug
-implementations for sensitive domain types redact values. Metadata and topology
-structures do not store serials or hashes.
-
-The theme uses terminal default foreground/background, ANSI semantic colors for
-success, warning, danger and accent, and reverse/bold for selection and focus.
-It detects `NO_COLOR`, non-TTY output, `TERM=dumb`/empty, `COLORTERM`
-truecolor and `*256color`; `--color` and `RUSBGUARD_TUI_COLOR` provide explicit
-overrides. No key action depends on color.
-
-Session diagnostics report display-variable presence, SSH/tmux/TERM facts,
-`pkttyagent` availability in `PATH` and guidance. Presence of
-`DISPLAY`/`WAYLAND_DISPLAY` is not proof that an agent is running, and the
-application never starts or manages agents.
+Serials, device hashes, parent hashes and raw rules are masked by default in
+views, events, diagnostics, errors and modals. Reveal is temporary and resets on
+tab change. Domain debug output redacts sensitive fields. Theme selection uses
+terminal defaults and ANSI semantic colors with `NO_COLOR`, `--color` and
+`RUSBGUARD_TUI_COLOR` overrides; focus and status use non-color markers.
+Session diagnostics report display variables, SSH, tmux, TERM and `pkttyagent`
+availability without starting an agent.
 
 ## Boundaries and tests
 
-Capability-boundary tests scan UI modules and terminal dispatch for forbidden
-backend, guard and mutation capabilities. Private-bus D-Bus contract tests
-start a private `dbus-daemon` with fake `org.usbguard1` services. PTY tests
-spawn the binary or helpers on real PTYs and check termios restoration after
-quit, init failures, draw failures, resize, panic and external signals.
-Compile-fail doctests enforce token privacy and non-cloneable guard types.
+Capability tests prevent UI modules and terminal dispatch from using backend,
+guard or raw mutation symbols. Private-bus contract tests start a private
+`dbus-daemon` with fake USBGuard services. PTY tests exercise terminal
+restoration for quit, errors, resize, panic and signals. Compile-fail doctests
+enforce privacy and non-cloneable guard types.
+
+---
+
+## See also
+
+- [Security model](security.md)
+- [Validation](validation.md)
+- [Decisions](decisions/index.md)
+- [Repository map](repository-map.md)
+
+---
+
+[← Back to docs index](index.md)
