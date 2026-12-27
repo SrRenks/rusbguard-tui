@@ -8,7 +8,9 @@ use tokio::sync::mpsc::error::TrySendError;
 
 use rusbguard_tui::signal_guard::{SignalWatcher, TerminationSignal};
 use rusbguard_tui::terminal_guard::TerminalGuard;
-use rusbguard_tui::ui::{App, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, UiAction, render};
+use rusbguard_tui::ui::{
+    App, ColorPolicy, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, Theme, UiAction, render,
+};
 use rusbguard_tui::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
 /// Result of the terminal lifecycle.
@@ -18,7 +20,7 @@ pub enum RunOutcome {
     Signal(TerminationSignal),
 }
 
-pub fn run() -> Result<RunOutcome, String> {
+pub fn run(color_policy: ColorPolicy) -> Result<RunOutcome, String> {
     let watcher = SignalWatcher::install()?;
     if let Some(signal) = watcher.requested() {
         return Ok(RunOutcome::Signal(signal));
@@ -28,7 +30,7 @@ pub fn run() -> Result<RunOutcome, String> {
     let mut terminal = Terminal::new(backend)
         .map_err(|error| format!("could not initialize terminal screen: {error}"))?;
     let mut worker = spawn_system_worker();
-    let mut app = App::new();
+    let mut app = App::with_theme(Theme::from_mode(color_policy.resolve()));
     let result = run_loop(&mut terminal, &mut app, &mut worker, &watcher);
     guard.restore();
     result

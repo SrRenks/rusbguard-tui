@@ -1,6 +1,6 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
@@ -64,7 +64,7 @@ fn device_lines(
     if app.reveal_sensitive() {
         lines.push(Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view (v to hide).",
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            app.theme().danger(),
         )));
     }
     lines.extend([
@@ -87,7 +87,7 @@ fn device_lines(
     if let Some(error) = &device.parse_error {
         lines.push(Line::from(Span::styled(
             format!("Parse issue: {}", masked_text(error, 120)),
-            Style::default().fg(Color::Yellow),
+            app.theme().warning(),
         )));
     }
     lines.push(Line::from(
@@ -289,7 +289,7 @@ fn node_lines(app: &App, node: &TopologyNode) -> Vec<Line<'static>> {
     if app.reveal_sensitive() {
         lines.push(Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view (v to hide).",
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            app.theme().danger(),
         )));
     }
     lines.extend([
@@ -338,13 +338,16 @@ fn node_lines(app: &App, node: &TopologyNode) -> Vec<Line<'static>> {
 fn heading(text: String) -> Line<'static> {
     Line::from(Span::styled(
         text,
-        Style::default().add_modifier(Modifier::BOLD),
+        Style::new().add_modifier(Modifier::BOLD),
     ))
 }
 
 fn field<'a>(label: &'a str, value: String) -> Line<'a> {
     Line::from(vec![
-        Span::styled(format!("{label}: "), Style::default().fg(Color::DarkGray)),
+        Span::styled(
+            format!("{label}: "),
+            Style::new().add_modifier(Modifier::DIM),
+        ),
         Span::raw(value),
     ])
 }

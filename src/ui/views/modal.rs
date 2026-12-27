@@ -1,6 +1,6 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
@@ -8,6 +8,7 @@ use crate::ui::app::App;
 use crate::ui::modal::{HoldModal, Modal, OfferModal, OutcomeModal};
 use crate::ui::privacy::MASK;
 use crate::ui::text::sanitize;
+use crate::ui::theme::Theme;
 use crate::ui::views::panel;
 
 mod offer;
@@ -29,7 +30,7 @@ fn render_offer(frame: &mut Frame, app: &App, modal: &OfferModal, area: Rect) {
         " Confirm temporary action "
     };
     let lines = offer::offer_lines(app, modal);
-    let buttons = offer::offer_buttons(modal);
+    let buttons = offer::offer_buttons(modal, app.theme());
     render_panel(frame, area, title, lines, buttons, modal.scroll);
 }
 
@@ -126,26 +127,23 @@ fn help_lines() -> Vec<Line<'static>> {
 pub(super) fn heading(text: String) -> Line<'static> {
     Line::from(Span::styled(
         text,
-        Style::default().add_modifier(Modifier::BOLD),
+        Style::new().add_modifier(Modifier::BOLD),
     ))
 }
 
 pub(super) fn field<'a>(label: &'a str, value: impl Into<String>) -> Line<'a> {
     Line::from(vec![
-        Span::styled(format!("{label}: "), Style::default().fg(Color::DarkGray)),
+        Span::styled(
+            format!("{label}: "),
+            Style::new().add_modifier(Modifier::DIM),
+        ),
         Span::raw(value.into()),
     ])
 }
 
-pub(super) fn button(focused: bool, label: &str) -> Span<'static> {
+pub(super) fn button(focused: bool, label: &str, theme: Theme) -> Span<'static> {
     if focused {
-        Span::styled(
-            format!("▶ [ {label} ]"),
-            Style::default()
-                .fg(Color::Black)
-                .bg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        )
+        Span::styled(format!("▶ [ {label} ]"), theme.focus())
     } else {
         Span::raw(format!("  {label}  "))
     }

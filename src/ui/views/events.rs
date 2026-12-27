@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Line;
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
@@ -33,7 +32,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             state.events_dropped()
         );
         frame.render_widget(
-            Paragraph::new(Line::from(warning)).style(Style::default().fg(Color::Yellow)),
+            Paragraph::new(Line::from(warning)).style(app.theme().warning()),
             chunks[0],
         );
         chunks[1]
@@ -70,7 +69,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         ])
     });
     let header = Row::new(vec!["#", "Kind", "Device", "Target", "Rule", "Detail"])
-        .style(Style::default().add_modifier(Modifier::BOLD));
+        .style(app.theme().heading());
     let table = Table::new(
         rows,
         [
@@ -86,7 +85,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .block(panel(title))
     .column_spacing(1)
     .highlight_symbol("▶ ")
-    .row_highlight_style(Style::default().fg(Color::Black).bg(Color::Cyan));
+    .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(Some(app.selected_event()));
     frame.render_stateful_widget(table, table_area, &mut state);
 }

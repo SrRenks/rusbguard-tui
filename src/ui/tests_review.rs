@@ -1,6 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::style::Color;
 
 use crate::domain::action_guard::DeviceAction;
 use crate::domain::backend::{RawDevice, RawRule};
@@ -10,6 +11,7 @@ use crate::domain::state::ReadOnlyState;
 use crate::ui::app::App;
 use crate::ui::render;
 use crate::ui::test_support::{deep_topology_state, device_offer_for, topology_state};
+use crate::ui::theme::{ColorMode, Theme};
 
 fn press(app: &mut App, code: KeyCode) {
     app.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
@@ -27,6 +29,21 @@ fn render_text(app: &App, width: u16, height: u16) -> String {
         output.push('\n');
     }
     output
+}
+
+fn cell_colors(app: &App, width: u16, height: u16) -> Vec<(Color, Color)> {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| render(frame, app)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let mut colors = Vec::new();
+    for y in 0..buffer.area.height {
+        for x in 0..buffer.area.width {
+            if let Some(cell) = buffer.cell((x, y)) {
+                colors.push((cell.fg, cell.bg));
+            }
+        }
+    }
+    colors
 }
 
 fn topology_app_with_selection(downs: usize) -> App {
@@ -193,4 +210,41 @@ fn help_is_scrollable_at_minimum_terminal_size() {
     assert!(bottom.contains("PgUp/PgDn or Up/Down scroll"));
     press(&mut app, KeyCode::Esc);
     assert!(app.modal().is_none());
+}
+
+#[test]
+fn no_color_and_ansi_themes_use_terminal_defaults_and_never_rgb() {
+    let state = topology_state();
+    let mut no_color = App::with_theme(Theme::from_mode(ColorMode::None));
+    no_color.replace_state(state.clone());
+    no_color.apply_offer(Ok(device_offer_for(
+        &state,
+        DeviceId::new(2),
+        DeviceAction::Block,
+    )));
+    let text = render_text(&no_color, 100, 40);
+    assert!(text.contains("▶ [ Cancel ]"));
+    assert!(text.contains("WARNING: this is a hub"));
+    let no_color_styles = cell_colors(&no_color, 100, 40);
+    assert!(
+        no_color_styles
+            .iter()
+            .all(|(fg, bg)| *fg == Color::Reset && *bg == Color::Reset),
+        "NO_COLOR theme leaked a foreground/background color"
+    );
+    let mut ansi = App::with_theme(Theme::from_mode(ColorMode::Ansi16));
+    ansi.replace_state(state.clone());
+    ansi.apply_offer(Ok(device_offer_for(
+        &state,
+        DeviceId::new(2),
+        DeviceAction::Block,
+    )));
+    let styles = cell_colors(&ansi, 100, 40);
+    assert!(
+        styles.iter().all(
+            |(fg, bg)| !matches!(fg, Color::Rgb(_, _, _) | Color::Indexed(_))
+                && !matches!(bg, Color::Rgb(_, _, _) | Color::Indexed(_))
+        ),
+        "ANSI16 theme emitted indexed/RGB colors"
+    );
 }

@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::DeviceRecord;
@@ -55,7 +54,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             .unwrap_or_else(|| "?".to_owned());
         Row::new(vec![
             Cell::from(device.id.to_string()),
-            Cell::from(status_text(device.target)),
+            Cell::from(status_text(device.target)).style(app.theme().target(device.target)),
             Cell::from(vid_pid),
             Cell::from(name),
             Cell::from(port),
@@ -63,7 +62,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         ])
     });
     let header = Row::new(vec!["ID", "Status", "VID:PID", "Device", "Port", "Reject"])
-        .style(Style::default().add_modifier(Modifier::BOLD));
+        .style(app.theme().heading());
     let table = Table::new(
         rows,
         [
@@ -79,7 +78,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     .block(panel(title))
     .column_spacing(1)
     .highlight_symbol("▶ ")
-    .row_highlight_style(Style::default().fg(Color::Black).bg(Color::Cyan));
+    .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(Some(app.selected_device()));
     frame.render_stateful_widget(table, area, &mut state);
 }

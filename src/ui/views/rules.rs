@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Rect};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::RuleRecord;
@@ -45,7 +44,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         ])
     });
     let header = Row::new(vec!["ID", "Target", "Persistence", "Provenance", "Rule"])
-        .style(Style::default().add_modifier(Modifier::BOLD));
+        .style(app.theme().heading());
     let table = Table::new(
         rows,
         [
@@ -60,7 +59,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .block(panel(title))
     .column_spacing(1)
     .highlight_symbol("▶ ")
-    .row_highlight_style(Style::default().fg(Color::Black).bg(Color::Cyan));
+    .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(Some(app.selected_rule()));
     frame.render_stateful_widget(table, area, &mut state);
 }

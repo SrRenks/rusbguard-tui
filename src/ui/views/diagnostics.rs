@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
@@ -49,14 +48,17 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         "idle"
     };
+    let theme = app.theme();
     let lines = vec![
         line(
+            theme,
             "Mode",
             "Guarded temporary mutations enabled; permanent device actions and rule creation disabled",
         ),
-        line("Backend", "D-Bus org.usbguard1 via zbus"),
-        line("Connection", connection),
+        line(theme, "Backend", "D-Bus org.usbguard1 via zbus"),
+        line(theme, "Connection", connection),
         line(
+            theme,
             "Devices fresh",
             if state.devices_are_fresh() {
                 "yes"
@@ -65,10 +67,12 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             },
         ),
         line(
+            theme,
             "Rules fresh",
             if state.rules_are_fresh() { "yes" } else { "no" },
         ),
         line(
+            theme,
             "Parameter fresh",
             if state.parameter_is_fresh() {
                 "yes"
@@ -77,6 +81,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             },
         ),
         line(
+            theme,
             "Reject settled",
             if state.reject_analysis_is_settled() {
                 "yes"
@@ -84,9 +89,14 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 "no"
             },
         ),
-        line("Last device sync", format_age(state.last_device_sync())),
-        line("Last rule sync", format_age(state.last_rule_sync())),
         line(
+            theme,
+            "Last device sync",
+            format_age(state.last_device_sync()),
+        ),
+        line(theme, "Last rule sync", format_age(state.last_rule_sync())),
+        line(
+            theme,
             "Counts",
             format!(
                 "{} devices, {} rules, {} in-memory events, {} omitted",
@@ -96,10 +106,11 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 state.events_dropped()
             ),
         ),
-        line("Reject analysis", reject_summary),
-        line("Operation state", operation),
-        line("Mutation hold", hold),
+        line(theme, "Reject analysis", reject_summary),
+        line(theme, "Operation state", operation),
+        line(theme, "Mutation hold", hold),
         line(
+            theme,
             "Sensitive data",
             if app.reveal_sensitive() {
                 "REVEALED for this view (press v to hide)"
@@ -108,6 +119,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             },
         ),
         line(
+            theme,
             "ImplicitPolicyTarget",
             state
                 .implicit_policy_target()
@@ -115,6 +127,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 .unwrap_or_else(|| "unavailable".to_owned()),
         ),
         line(
+            theme,
             "Last error",
             state
                 .last_error()
@@ -122,10 +135,12 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 .unwrap_or_else(|| "none".to_owned()),
         ),
         line(
+            theme,
             "Policy persistence",
             "existing rules and rule removal are Unknown; no persistence is inferred",
         ),
         line(
+            theme,
             "Phase 2 scope",
             "temporary allow/block only; existing daemon rules are not removable",
         ),
@@ -138,9 +153,9 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     );
 }
 
-fn line<'a>(label: &'a str, value: impl Into<String>) -> Line<'a> {
+fn line<'a>(theme: crate::ui::theme::Theme, label: &'a str, value: impl Into<String>) -> Line<'a> {
     Line::from(vec![
-        Span::styled(format!("{label}: "), Style::default().fg(Color::DarkGray)),
+        Span::styled(format!("{label}: "), theme.field_label()),
         Span::raw(value.into()),
     ])
 }

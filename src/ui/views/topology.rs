@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::topology::{TopologyNode, VisibleNode};
@@ -72,11 +71,11 @@ fn render_list(frame: &mut Frame, app: &App, area: Rect) {
         .collect::<Vec<_>>();
     let (header, constraints) = columns(layout, area.width);
     let table = Table::new(rows, constraints)
-        .header(header.style(Style::default().add_modifier(Modifier::BOLD)))
+        .header(header.style(app.theme().heading()))
         .block(panel(title))
         .column_spacing(1)
         .highlight_symbol("▶ ")
-        .row_highlight_style(Style::default().fg(Color::Black).bg(Color::Cyan));
+        .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(app.topology_selected_index());
     frame.render_stateful_widget(table, area, &mut state);
 }

@@ -1,4 +1,3 @@
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::domain::action_guard::MutationOutcome;
@@ -14,7 +13,7 @@ use super::{button, field, heading};
 pub(super) fn outcome_buttons(modal: &OutcomeModal, app: &App) -> Vec<Line<'static>> {
     let can_ack = modal.can_acknowledge(app.hold());
     let mut spans = vec![
-        button(modal.focus == OutcomeFocus::Close, "Close"),
+        button(modal.focus == OutcomeFocus::Close, "Close", app.theme()),
         Span::raw("  "),
     ];
     let ack_label = if can_ack {
@@ -22,7 +21,11 @@ pub(super) fn outcome_buttons(modal: &OutcomeModal, app: &App) -> Vec<Line<'stat
     } else {
         "Acknowledge (wait)"
     };
-    spans.push(button(modal.focus == OutcomeFocus::Acknowledge, ack_label));
+    spans.push(button(
+        modal.focus == OutcomeFocus::Acknowledge,
+        ack_label,
+        app.theme(),
+    ));
     vec![
         Line::from(spans),
         Line::from(
@@ -34,7 +37,7 @@ pub(super) fn outcome_buttons(modal: &OutcomeModal, app: &App) -> Vec<Line<'stat
 pub(super) fn hold_buttons(modal: &HoldModal, app: &App) -> Vec<Line<'static>> {
     let reconciled = app.hold().is_some_and(|hold| hold.is_reconciled());
     let mut spans = vec![
-        button(modal.focus == HoldFocus::Close, "Close"),
+        button(modal.focus == HoldFocus::Close, "Close", app.theme()),
         Span::raw("  "),
     ];
     let ack_label = if reconciled {
@@ -42,7 +45,11 @@ pub(super) fn hold_buttons(modal: &HoldModal, app: &App) -> Vec<Line<'static>> {
     } else {
         "Acknowledge (wait)"
     };
-    spans.push(button(modal.focus == HoldFocus::Acknowledge, ack_label));
+    spans.push(button(
+        modal.focus == HoldFocus::Acknowledge,
+        ack_label,
+        app.theme(),
+    ));
     vec![
         Line::from(spans),
         Line::from(
@@ -59,7 +66,7 @@ pub(super) fn outcome_lines(app: &App, modal: &OutcomeModal) -> Vec<Line<'static
     if app.reveal_sensitive() {
         lines.push(Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view only (v to hide).",
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            app.theme().danger(),
         )));
     }
     match &modal.result {

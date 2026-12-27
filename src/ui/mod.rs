@@ -6,6 +6,7 @@ pub mod modal;
 pub mod privacy;
 pub mod render;
 pub mod text;
+pub mod theme;
 pub mod views;
 
 #[cfg(test)]
@@ -17,3 +18,4 @@ mod tests_review;
 
 pub use app::{App, Tab, UiAction};
 pub use render::{MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, render};
+pub use theme::{ColorMode, ColorPolicy, Theme};

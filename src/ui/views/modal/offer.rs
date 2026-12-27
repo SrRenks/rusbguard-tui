@@ -1,6 +1,5 @@
 use std::time::Instant;
 
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::domain::action_guard::DeviceAction;
@@ -9,6 +8,7 @@ use crate::ui::app::App;
 use crate::ui::modal::{OfferFocus, OfferModal};
 use crate::ui::privacy::masked_text;
 use crate::ui::text::sanitize;
+use crate::ui::theme::Theme;
 use crate::ui::views::{join_ids, reject_detail, target_text};
 
 use super::{button, field, heading, secret_text};
@@ -21,12 +21,12 @@ pub(super) fn offer_lines(app: &App, modal: &OfferModal) -> Vec<Line<'static>> {
             modal.view.offer.id().get(),
             modal.remaining_seconds(now)
         ),
-        Style::default().fg(Color::Yellow),
+        app.theme().warning(),
     ))];
     if app.reveal_sensitive() {
         lines.push(Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view only (v to hide).",
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            app.theme().danger(),
         )));
     }
     match &modal.view.subject {
@@ -316,20 +316,14 @@ fn other_reject_lines(
     lines
 }
 
-pub(super) fn offer_buttons(modal: &OfferModal) -> Vec<Line<'static>> {
+pub(super) fn offer_buttons(modal: &OfferModal, theme: Theme) -> Vec<Line<'static>> {
     let mut spans = Vec::new();
-    spans.push(button(modal.focus == OfferFocus::Cancel, "Cancel"));
+    spans.push(button(modal.focus == OfferFocus::Cancel, "Cancel", theme));
     spans.push(Span::raw("  "));
     if let Some(rule_id) = modal.rule_id() {
         let input = format!("Rule ID: {}_ (need {})", modal.rule_input, rule_id);
         spans.push(if modal.focus == OfferFocus::RuleId {
-            Span::styled(
-                format!("[ {input} ]"),
-                Style::default()
-                    .fg(Color::Black)
-                    .bg(Color::Cyan)
-                    .add_modifier(Modifier::BOLD),
-            )
+            Span::styled(format!("▶ [ {input} ]"), theme.focus())
         } else {
             Span::raw(format!("  {input}  "))
         });
@@ -340,7 +334,11 @@ pub(super) fn offer_buttons(modal: &OfferModal) -> Vec<Line<'static>> {
     } else {
         "Confirm (need ID)"
     };
-    spans.push(button(modal.focus == OfferFocus::Confirm, confirm_label));
+    spans.push(button(
+        modal.focus == OfferFocus::Confirm,
+        confirm_label,
+        theme,
+    ));
     vec![
         Line::from(spans),
         Line::from(

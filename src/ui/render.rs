@@ -1,6 +1,5 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout};
-use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Tabs};
 
@@ -73,12 +72,7 @@ fn render_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         .select(app.tab().index())
         .block(views::panel(title))
         .divider(" ")
-        .highlight_style(
-            Style::default()
-                .fg(Color::Black)
-                .bg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        );
+        .highlight_style(app.theme().selection());
     frame.render_widget(tabs, area);
 }
 
@@ -97,7 +91,7 @@ fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let context = context_keys(app);
     let global = Span::styled(
         "q quit | r refresh | 1-5 tabs | Tab cycle | Up/Down select",
-        Style::default().fg(Color::DarkGray),
+        app.theme().muted(),
     );
     frame.render_widget(
         Paragraph::new(vec![status, context, Line::from(global)]),
@@ -112,10 +106,7 @@ fn status_line(app: &App) -> Line<'static> {
         } else {
             "MUTATION HOLD ACTIVE: waiting for fresh reconciliation; mutations blocked."
         };
-        return Line::from(Span::styled(
-            text,
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
-        ));
+        return Line::from(Span::styled(text, app.theme().danger()));
     }
     let state = app.state();
     match state.status() {
@@ -126,13 +117,13 @@ fn status_line(app: &App) -> Line<'static> {
                 .unwrap_or_else(|| "no detail".to_owned());
             return Line::from(Span::styled(
                 format!("D-Bus disconnected: {detail}. Mutations unavailable."),
-                Style::default().fg(Color::Yellow),
+                app.theme().warning(),
             ));
         }
         ConnectionStatus::Connecting => {
             return Line::from(Span::styled(
                 "Connecting to the USBGuard D-Bus service...",
-                Style::default().fg(Color::Yellow),
+                app.theme().warning(),
             ));
         }
         ConnectionStatus::Connected => {}
@@ -140,24 +131,24 @@ fn status_line(app: &App) -> Line<'static> {
     if let Some(notice) = app.notice() {
         return Line::from(Span::styled(
             display_text(notice, 120, app.reveal_sensitive()),
-            Style::default().fg(Color::Cyan),
+            app.theme().accent(),
         ));
     }
     if state.status() == ConnectionStatus::Connected && !state.is_mutation_ready() {
         return Line::from(Span::styled(
             "Cached data is STALE or incomplete; mutations disabled until fresh.",
-            Style::default().fg(Color::Yellow),
+            app.theme().warning(),
         ));
     }
     if app.reveal_sensitive() {
         return Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view; press v to hide.",
-            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            app.theme().danger(),
         ));
     }
     Line::from(Span::styled(
         "Ready. Temporary mutations require explicit confirmation; permanent actions disabled.",
-        Style::default().fg(Color::DarkGray),
+        app.theme().muted(),
     ))
 }
 
@@ -177,5 +168,5 @@ fn context_keys(app: &App) -> Line<'static> {
             "Up/Down move | Left/Right fold | Space fold | a/b | Enter/i details | ? help"
         }
     };
-    Line::from(Span::styled(keys, Style::default().fg(Color::DarkGray)))
+    Line::from(Span::styled(keys, app.theme().muted()))
 }
