@@ -203,6 +203,7 @@ mod tests {
             responses: Mutex::new(VecDeque::from([Ok(vec![RawDevice {
                 id: DeviceId::new(4),
                 rule: String::new(),
+                metadata: None,
             }])])),
             queries: Mutex::new(Vec::new()),
         };

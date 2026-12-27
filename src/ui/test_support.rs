@@ -21,12 +21,14 @@ pub fn ready_state() -> ReadOnlyState {
                    hash \"0123456789abcdef0123456789abcdef\" parent-hash \"PARENT-SECRET\" \
                    via-port \"usb1\""
                 .to_owned(),
+            metadata: None,
         },
         RawDevice {
             id: DeviceId::new(2),
             rule: "allow id 7777:8888 serial \"OTHER-SERIAL-SECRET\" name \"Storage\" \
                    hash \"11111111111111111111111111111111\""
                 .to_owned(),
+            metadata: None,
         },
     ]);
     state.replace_rules(vec![RawRule {

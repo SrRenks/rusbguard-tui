@@ -22,6 +22,7 @@ fn raw_device() -> RawDevice {
     RawDevice {
         id: DeviceId::new(1),
         rule: "allow id 1:2 serial \"SERIAL-TEST\" name \"Keyboard\"".to_owned(),
+        metadata: None,
     }
 }
 

@@ -43,6 +43,7 @@ impl Shared {
         *shared.devices.lock().unwrap() = vec![RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1:2 serial \"SERIAL-TEST\" name \"Keyboard\"".to_owned(),
+            metadata: None,
         }];
         *shared.parameter.lock().unwrap() = "block".to_owned();
         shared

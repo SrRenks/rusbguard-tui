@@ -11,6 +11,7 @@ use tokio::task::JoinHandle;
 use zbus::Connection;
 use zbus::proxy;
 
+use crate::backend::sysfs::SysfsMetadataReader;
 use crate::domain::backend::{
     BackendEvent, BackendEventStream, DeviceQuery, RawDevice, RawRule, UsbGuardBackend,
 };
@@ -124,12 +125,18 @@ pub struct DbusBackend {
     mutation_timeout: Duration,
     mutation_slot: AsyncMutex<()>,
     dropped_signals: Arc<AtomicU64>,
+    sysfs_metadata: Option<SysfsMetadataReader>,
 }
 
 impl DbusBackend {
     pub async fn connect_system() -> Result<Self, BackendError> {
         let connection = Connection::system().await.map_err(map_zbus_error)?;
-        Self::from_connection_with_mutation_timeout(connection, MUTATION_TIMEOUT).await
+        Self::from_connection_with_mutation_timeout(
+            connection,
+            MUTATION_TIMEOUT,
+            Some(SysfsMetadataReader::system()),
+        )
+        .await
     }
 
     pub async fn connect_address(address: &str) -> Result<Self, BackendError> {
@@ -137,7 +144,7 @@ impl DbusBackend {
             .build()
             .await
             .map_err(map_zbus_error)?;
-        Self::from_connection_with_mutation_timeout(connection, MUTATION_TIMEOUT).await
+        Self::from_connection_with_mutation_timeout(connection, MUTATION_TIMEOUT, None).await
     }
 
     #[cfg(test)]
@@ -149,12 +156,13 @@ impl DbusBackend {
             .build()
             .await
             .map_err(map_zbus_error)?;
-        Self::from_connection_with_mutation_timeout(connection, mutation_timeout).await
+        Self::from_connection_with_mutation_timeout(connection, mutation_timeout, None).await
     }
 
     async fn from_connection_with_mutation_timeout(
         connection: Connection,
         mutation_timeout: Duration,
+        sysfs_metadata: Option<SysfsMetadataReader>,
     ) -> Result<Self, BackendError> {
         let (sender, receiver) = mpsc::channel(SIGNAL_CHANNEL_CAPACITY);
         let dropped_signals = Arc::new(AtomicU64::new(0));
@@ -212,6 +220,7 @@ impl DbusBackend {
                 mutation_timeout: mutation_timeout.min(MUTATION_TIMEOUT),
                 mutation_slot: AsyncMutex::new(()),
                 dropped_signals,
+                sysfs_metadata,
             }),
             Err(error) => {
                 for handle in handles {
@@ -260,6 +269,7 @@ async fn wait_for_subscriptions(
 impl UsbGuardBackend for DbusBackend {
     async fn list_devices(&self, query: &DeviceQuery) -> Result<Vec<RawDevice>, BackendError> {
         let proxy = zbus_timeout(UsbGuardDevicesProxy::new(&self.connection)).await?;
+        let enrich = matches!(query, DeviceQuery::All);
         let query = match query {
             DeviceQuery::All => "match".to_owned(),
             DeviceQuery::MatchSelector(selector) => {
@@ -273,9 +283,19 @@ impl UsbGuardBackend for DbusBackend {
         let devices = zbus_timeout(proxy.list_devices(&query)).await?;
         Ok(devices
             .into_iter()
-            .map(|(id, rule)| RawDevice {
-                id: DeviceId::new(id),
-                rule,
+            .map(|(id, rule)| {
+                let mut device = RawDevice {
+                    id: DeviceId::new(id),
+                    rule,
+                    metadata: None,
+                };
+                if enrich {
+                    device.metadata = self
+                        .sysfs_metadata
+                        .as_ref()
+                        .map(|reader| reader.read(&device));
+                }
+                device
             })
             .collect())
     }

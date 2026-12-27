@@ -2,6 +2,7 @@ use std::fmt;
 
 use crate::domain::error::RuleSyntaxError;
 use crate::domain::identity::{DeviceFingerprint, DeviceId, is_valid_device_hash};
+use crate::domain::metadata::DeviceMetadata;
 use crate::domain::rule_syntax::{Token, tokenize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +54,8 @@ pub struct DeviceRecord {
     pub raw_rule: String,
     pub target: Option<AuthorizationTarget>,
     pub fingerprint: DeviceFingerprint,
+    /// Display-only metadata; never used for authorization or identity checks.
+    pub metadata: Option<DeviceMetadata>,
     pub parse_error: Option<String>,
 }
 
@@ -63,6 +66,7 @@ impl fmt::Debug for DeviceRecord {
             .field("id", &self.id)
             .field("target", &self.target)
             .field("fingerprint", &self.fingerprint)
+            .field("metadata", &self.metadata)
             .field("parse_error", &self.parse_error)
             .field("raw_rule", &"<redacted>")
             .finish()
@@ -77,6 +81,7 @@ impl DeviceRecord {
                 raw_rule: raw_rule.to_owned(),
                 target: Some(target),
                 fingerprint,
+                metadata: None,
                 parse_error: None,
             },
             Err(error) => Self {
@@ -84,6 +89,7 @@ impl DeviceRecord {
                 raw_rule: raw_rule.to_owned(),
                 target: None,
                 fingerprint: DeviceFingerprint::default(),
+                metadata: None,
                 parse_error: Some(error.to_string()),
             },
         }
@@ -93,16 +99,50 @@ impl DeviceRecord {
         self.parse_error.is_none() && self.target.is_some() && self.fingerprint.vid_pid.is_some()
     }
 
-    pub fn display_label(&self) -> String {
+    pub fn with_metadata(mut self, metadata: Option<DeviceMetadata>) -> Self {
+        self.metadata = metadata;
+        self
+    }
+
+    /// Product-oriented display name, with the sysfs manufacturer prefix when
+    /// it adds information and the USBGuard name is present.
+    pub fn display_name(&self) -> String {
         let name = self
             .fingerprint
             .name
             .as_deref()
             .filter(|value| !value.is_empty())
+            .or_else(|| {
+                self.metadata
+                    .as_ref()
+                    .and_then(|metadata| metadata.product.as_deref())
+                    .filter(|value| !value.is_empty())
+            })
             .unwrap_or("Unknown device");
+        let manufacturer = self
+            .metadata
+            .as_ref()
+            .and_then(|metadata| metadata.manufacturer.as_deref())
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let Some(manufacturer) = manufacturer else {
+            return name.to_owned();
+        };
+        if name
+            .to_ascii_lowercase()
+            .starts_with(&manufacturer.to_ascii_lowercase())
+        {
+            name.to_owned()
+        } else {
+            format!("{manufacturer} {name}")
+        }
+    }
+
+    pub fn display_label(&self) -> String {
+        let name = self.display_name();
         match self.fingerprint.vid_pid.as_deref() {
             Some(vid_pid) => format!("{name} ({vid_pid})"),
-            None => name.to_owned(),
+            None => name,
         }
     }
 

@@ -70,6 +70,7 @@ struct VerifiedOperation {
 /// state.replace_devices(vec![RawDevice {
 ///     id: DeviceId::new(1),
 ///     rule: "block id 1:2 name \"Keyboard\"".to_owned(),
+///     metadata: None,
 /// }]);
 /// state.replace_rules(Vec::new());
 /// state.set_implicit_policy_target("block");

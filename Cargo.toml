@@ -5,6 +5,9 @@ edition = "2024"
 rust-version = "1.89"
 description = "Rust terminal interface for USBGuard over D-Bus"
 license = "MIT"
+authors = ["SrRenks <ricardocastro.developer@gmail.com>"]
+repository = "https://github.com/SrRenks/rusbguard-tui"
+homepage = "https://github.com/SrRenks/rusbguard-tui#readme"
 publish = false
 
 [lib]

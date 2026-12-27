@@ -9,11 +9,14 @@ use crate::domain::action_guard::{MutationOutcome, VerifiedDeviceTarget, Verifie
 use crate::domain::device::AuthorizationTarget;
 use crate::domain::error::BackendError;
 use crate::domain::identity::{DeviceId, RuleId};
+use crate::domain::metadata::DeviceMetadata;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct RawDevice {
     pub id: DeviceId,
     pub rule: String,
+    /// Optional display-only metadata from a read-only enrichment source.
+    pub metadata: Option<DeviceMetadata>,
 }
 
 impl fmt::Debug for RawDevice {
@@ -22,6 +25,7 @@ impl fmt::Debug for RawDevice {
             .debug_struct("RawDevice")
             .field("id", &self.id)
             .field("rule", &"<redacted>")
+            .field("metadata", &self.metadata)
             .finish()
     }
 }

@@ -15,6 +15,7 @@ pub(super) fn raw_device(id: u32) -> RawDevice {
     RawDevice {
         id: DeviceId::new(id),
         rule: format!("allow id 1:2 serial \"SECRET-{id}\" name \"Keyboard\""),
+        metadata: None,
     }
 }
 

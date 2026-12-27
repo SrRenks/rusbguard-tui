@@ -285,7 +285,7 @@ impl ReadOnlyState {
         self.devices = raw_devices
             .into_iter()
             .map(|raw| {
-                let record = DeviceRecord::parse(raw.id, &raw.rule);
+                let record = DeviceRecord::parse(raw.id, &raw.rule).with_metadata(raw.metadata);
                 (record.id, record)
             })
             .collect();
@@ -584,6 +584,7 @@ mod tests {
         RawDevice {
             id: DeviceId::new(id),
             rule: "allow id 1:2 serial \"SECRET\" name \"Keyboard\"".to_owned(),
+            metadata: None,
         }
     }
 

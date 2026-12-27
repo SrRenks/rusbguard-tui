@@ -12,6 +12,7 @@ async fn offer_refreshes_state_and_allow_is_gated_by_fresh_reject_analysis() {
         vec![RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1:2 name \"Keyboard\"".to_owned(),
+            metadata: None,
         }],
     );
     let engine = ready_engine(&backend).await;
@@ -114,6 +115,7 @@ async fn device_preflight_change_aborts_without_a_backend_call() {
         vec![RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1:2 name \"Keyboard\"".to_owned(),
+            metadata: None,
         }],
     );
     let report = engine
@@ -309,6 +311,7 @@ async fn session_rule_removal_previews_candidates_and_reconciles_removal() {
         vec![RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1:2 name \"Session\"".to_owned(),
+            metadata: None,
         }],
     );
     backend.set_remove_rule_on_call(true);
@@ -387,6 +390,7 @@ async fn rule_preview_failure_and_candidate_change_abort_before_mutation() {
         vec![RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1:2 name \"Session\"".to_owned(),
+            metadata: None,
         }],
     );
     let report = engine

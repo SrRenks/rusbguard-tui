@@ -398,14 +398,17 @@ fn selection_is_preserved_when_earlier_devices_are_inserted() {
         crate::domain::backend::RawDevice {
             id: DeviceId::new(0),
             rule: "allow id 0000:0001 name \"Root\"".to_owned(),
+            metadata: None,
         },
         crate::domain::backend::RawDevice {
             id: DeviceId::new(1),
             rule: "allow id 1d6b:0002 name \"Keyboard\"".to_owned(),
+            metadata: None,
         },
         crate::domain::backend::RawDevice {
             id: DeviceId::new(2),
             rule: "allow id 7777:8888 name \"Storage\"".to_owned(),
+            metadata: None,
         },
     ]);
     app.replace_state(expanded);
