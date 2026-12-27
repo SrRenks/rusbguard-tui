@@ -49,12 +49,15 @@ fn render_list(frame: &mut Frame, app: &App, area: Rect) {
     let total = app.topology().all_nodes().len();
     if nodes.is_empty() {
         let message = if app.state().devices_are_fresh() {
-            "No USB topology data. Press r to refresh; ? for help."
+            "No USB devices reported by USBGuard. Press r to refresh; ? for help."
         } else {
-            "No fresh USB topology data: waiting for D-Bus or permission. Press r to retry."
+            "No fresh device data: waiting for D-Bus or permission. Press r to retry."
         };
         frame.render_widget(
-            Paragraph::new(message).block(panel(format!(" Topology ({total}) "))),
+            Paragraph::new(message).block(panel(format!(
+                " Devices ({total}) | {} ",
+                app.device_view().label()
+            ))),
             area,
         );
         return;
@@ -64,7 +67,7 @@ fn render_list(frame: &mut Frame, app: &App, area: Rect) {
         TopologyLayout::Tree => "tree",
         TopologyLayout::PathTable => "path",
     };
-    let title = format!(" Topology ({total} nodes) | {layout_label} | Enter/i details ");
+    let title = format!(" Devices ({total} nodes) | {layout_label} | Enter/i details ");
     let rows = nodes
         .iter()
         .map(|entry| row_for(app, entry, layout, area.width))

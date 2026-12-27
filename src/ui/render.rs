@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Tabs};
 
 use crate::domain::state::ConnectionStatus;
-use crate::ui::app::{App, Tab};
+use crate::ui::app::{App, DeviceView, Tab};
 use crate::ui::privacy::display_text;
 use crate::ui::views;
 
@@ -82,7 +82,6 @@ fn render_body(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         Tab::Events => views::events::render(frame, app, area),
         Tab::Rules => views::rules::render(frame, app, area),
         Tab::Diagnostics => views::diagnostics::render(frame, app, area),
-        Tab::Topology => views::topology::render(frame, app, area),
     }
 }
 
@@ -90,7 +89,7 @@ fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let status = status_line(app);
     let context = context_keys(app);
     let global = Span::styled(
-        "q quit | r refresh | 1-5 tabs | Tab cycle | Up/Down select",
+        "q quit | r refresh | 1-4 tabs | Tab cycle | Up/Down select",
         app.theme().muted(),
     );
     frame.render_widget(
@@ -157,16 +156,13 @@ fn context_keys(app: &App) -> Line<'static> {
         Tab::Devices if app.show_inspector() => {
             "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | ? help"
         }
-        Tab::Devices => "a allow | b block | Enter/i details | v reveal | ? help",
+        Tab::Devices if app.device_view() == DeviceView::Tree => {
+            "a/b allow/block | Enter/i details | t list | Left/Right/Space fold | ? help"
+        }
+        Tab::Devices => "a allow | b block | Enter/i details | t tree | v reveal | ? help",
         Tab::Events => "PgUp/PgDn scroll | v reveal | ? help",
         Tab::Rules => "x remove | v reveal | ? help",
         Tab::Diagnostics => "v reveal | ? help",
-        Tab::Topology if app.show_inspector() => {
-            "Details: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | ? help"
-        }
-        Tab::Topology => {
-            "Up/Down move | Left/Right fold | Space fold | a/b | Enter/i details | ? help"
-        }
     };
     Line::from(Span::styled(keys, app.theme().muted()))
 }

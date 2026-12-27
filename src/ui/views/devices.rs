@@ -3,11 +3,15 @@ use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::DeviceRecord;
-use crate::ui::app::App;
+use crate::ui::app::{App, DeviceView};
 use crate::ui::text::sanitize;
 use crate::ui::views::{device_details, panel, reject_note, status_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
+    if app.device_view() == DeviceView::Tree {
+        crate::ui::views::topology::render(frame, app, area);
+        return;
+    }
     if app.show_inspector() {
         render_inspector(frame, app, area);
         return;
@@ -27,7 +31,11 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
 fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     let state = app.state();
     let devices: Vec<&DeviceRecord> = state.devices().collect();
-    let title = format!(" Devices ({}) | Enter/i details ", devices.len());
+    let title = format!(
+        " Devices ({}) | {} | Enter/i details ",
+        devices.len(),
+        app.device_view().label()
+    );
     if devices.is_empty() {
         let message = if state.devices_are_fresh() {
             "No USB devices reported by USBGuard. Press r to refresh; ? for help."

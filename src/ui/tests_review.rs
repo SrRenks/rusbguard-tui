@@ -8,7 +8,7 @@ use crate::domain::backend::{RawDevice, RawRule};
 use crate::domain::identity::{ConnectionGeneration, DeviceId};
 use crate::domain::metadata::{DeviceMetadata, MetadataSource};
 use crate::domain::state::ReadOnlyState;
-use crate::ui::app::App;
+use crate::ui::app::{App, DeviceView};
 use crate::ui::render;
 use crate::ui::test_support::{deep_topology_state, device_offer_for, topology_state};
 use crate::ui::theme::{ColorMode, Theme};
@@ -49,7 +49,6 @@ fn cell_colors(app: &App, width: u16, height: u16) -> Vec<(Color, Color)> {
 fn topology_app_with_selection(downs: usize) -> App {
     let mut app = App::new();
     app.replace_state(topology_state());
-    press(&mut app, KeyCode::Char('5'));
     for _ in 0..downs {
         press(&mut app, KeyCode::Down);
     }
@@ -61,7 +60,7 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     let mut app = topology_app_with_selection(4);
     assert_eq!(app.topology_selected_path(), Some("1-2.4"));
     let text = render_text(&app, 160, 45);
-    assert!(text.contains("Topology (7 nodes)"));
+    assert!(text.contains("Devices (7 nodes)"));
     assert!(text.contains("root hub"));
     assert!(text.contains("composite device"));
     assert!(text.contains("Synthetic Receiver Vendor"));
@@ -91,13 +90,12 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
 fn deep_topology_uses_compact_paths_and_small_terminal_details_work() {
     let mut app = App::new();
     app.replace_state(deep_topology_state());
-    press(&mut app, KeyCode::Char('5'));
     let wide = render_text(&app, 80, 24);
-    assert!(wide.contains("Topology (8 nodes)"));
+    assert!(wide.contains("Devices (8 nodes)"));
     assert!(wide.contains("path"));
     assert!(wide.contains("Deep Keyboard"));
     let small = render_text(&app, 60, 16);
-    assert!(small.contains("Topology"));
+    assert!(small.contains("Devices"));
     assert!(small.contains("path"));
     press(&mut app, KeyCode::Enter);
     let details = render_text(&app, 60, 16);
@@ -110,7 +108,6 @@ fn hub_block_confirmation_warns_about_downstream_devices_and_is_not_recursive() 
     let state = topology_state();
     let mut app = App::new();
     app.replace_state(state.clone());
-    press(&mut app, KeyCode::Char('5'));
     press(&mut app, KeyCode::Down);
     app.apply_offer(Ok(device_offer_for(
         &state,
@@ -139,6 +136,28 @@ fn placeholder_details_explain_no_action_and_keep_downstream_selectable() {
     assert!(text.contains("not a USBGuard device"));
     assert!(text.contains("no allow/block action"));
     assert!(text.contains("Downstream devices remain individually selectable"));
+}
+
+#[test]
+fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
+    let mut app = App::new();
+    app.replace_state(topology_state());
+    assert_eq!(app.device_view(), DeviceView::Tree);
+    let tree = render_text(&app, 120, 30);
+    assert!(tree.contains("Devices (7 nodes) | tree"));
+    assert!(tree.contains("root hub"));
+    assert!(tree.contains("Synthetic Hub Vendor"));
+    press(&mut app, KeyCode::Char('t'));
+    assert_eq!(app.device_view(), DeviceView::List);
+    let list = render_text(&app, 120, 30);
+    assert!(list.contains("Devices (6) | list"));
+    assert!(list.contains("ID"));
+    assert!(list.contains("Reject"));
+    assert!(!list.contains("Devices (7 nodes)"));
+    press(&mut app, KeyCode::Char('t'));
+    assert_eq!(app.device_view(), DeviceView::Tree);
+    let back = render_text(&app, 120, 30);
+    assert!(back.contains("Devices (7 nodes) | tree"));
 }
 
 #[test]

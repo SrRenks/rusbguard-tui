@@ -52,7 +52,7 @@ fn devices_view_masks_sensitive_fields_and_shows_disabled_permanent_actions() {
     app.replace_state(ready_state());
     let text = render_text(&app, 120, 30);
     assert!(!text.contains("READ ONLY"));
-    assert!(text.contains("Devices (2)"));
+    assert!(text.contains("Devices (3 nodes)"));
     assert!(text.contains("Keyboard"));
     assert!(text.contains("Inspector"));
     assert!(text.contains("Permanent actions"));
@@ -182,7 +182,7 @@ fn inspector_is_reachable_and_scrollable_at_minimum_size() {
     let mut app = App::new();
     app.replace_state(ready_state());
     let table = render_text(&app, 60, 16);
-    assert!(table.contains("Devices (2)"));
+    assert!(table.contains("Devices (3 nodes)"));
     press(&mut app, KeyCode::Char('i'));
     let inspector = render_text(&app, 60, 16);
     assert!(inspector.contains("Inspector"));
@@ -391,6 +391,7 @@ fn app_debug_output_does_not_contain_secrets_even_with_modal_and_reveal() {
 fn selection_is_preserved_when_earlier_devices_are_inserted() {
     let mut app = App::new();
     app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('t'));
     press(&mut app, KeyCode::Down);
     assert_eq!(app.selected_device(), 1);
     let mut expanded = ready_state();

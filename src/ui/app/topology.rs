@@ -107,11 +107,7 @@ impl App {
             .filter(|path| self.topology.find_node(path).is_some())
             .map(str::to_owned)
             .or_else(|| self.previous_ancestor(previous.as_deref()))
-            .or_else(|| {
-                self.topology_visible()
-                    .first()
-                    .map(|entry| entry.node.path.clone())
-            });
+            .or_else(|| self.first_visible_selection());
         self.topology_selected = selected;
         self.ensure_topology_selection();
     }
@@ -123,8 +119,58 @@ impl App {
             .as_deref()
             .is_some_and(|path| visible.iter().any(|candidate| candidate == path));
         if !still_visible {
-            self.topology_selected = visible.first().cloned();
+            self.topology_selected = self.first_visible_selection();
         }
+    }
+
+    fn first_visible_selection(&self) -> Option<String> {
+        let visible = self.topology_visible();
+        visible
+            .iter()
+            .find(|entry| entry.node.is_actionable())
+            .or_else(|| visible.first())
+            .map(|entry| entry.node.path.clone())
+    }
+
+    pub(super) fn sync_tree_selection_to_list_selected(&mut self) {
+        let Some(device_id) = self
+            .state
+            .devices()
+            .nth(self.device_selected)
+            .map(|device| device.id)
+        else {
+            self.ensure_topology_selection();
+            return;
+        };
+        let Some(path) = self
+            .topology
+            .node_for_device(device_id)
+            .map(|node| node.path.clone())
+        else {
+            self.ensure_topology_selection();
+            return;
+        };
+        let mut current = path.clone();
+        while let Some(parent) = parent_port(&current) {
+            self.topology_collapsed.remove(&parent);
+            current = parent;
+        }
+        self.topology_selected = Some(path);
+        self.ensure_topology_selection();
+    }
+
+    pub(super) fn sync_list_selection_to_tree_selected(&mut self) {
+        if let Some(device_id) = self
+            .topology_selected_node()
+            .and_then(|node| node.device_id)
+            && let Some(position) = self
+                .state
+                .devices()
+                .position(|device| device.id == device_id)
+        {
+            self.device_selected = position;
+        }
+        self.clamp_selection();
     }
 
     fn previous_ancestor(&self, previous: Option<&str>) -> Option<String> {

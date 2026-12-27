@@ -18,17 +18,10 @@ pub enum Tab {
     Events,
     Rules,
     Diagnostics,
-    Topology,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 5] = [
-        Tab::Devices,
-        Tab::Events,
-        Tab::Rules,
-        Tab::Diagnostics,
-        Tab::Topology,
-    ];
+    pub const ALL: [Tab; 4] = [Tab::Devices, Tab::Events, Tab::Rules, Tab::Diagnostics];
 
     pub const fn index(self) -> usize {
         match self {
@@ -36,7 +29,6 @@ impl Tab {
             Tab::Events => 1,
             Tab::Rules => 2,
             Tab::Diagnostics => 3,
-            Tab::Topology => 4,
         }
     }
 
@@ -46,7 +38,28 @@ impl Tab {
             Tab::Events => "Events",
             Tab::Rules => "Rules",
             Tab::Diagnostics => "Diagnostics",
-            Tab::Topology => "Topology",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceView {
+    List,
+    Tree,
+}
+
+impl DeviceView {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Tree => "tree",
+        }
+    }
+
+    const fn toggled(self) -> Self {
+        match self {
+            Self::List => Self::Tree,
+            Self::Tree => Self::List,
         }
     }
 }
@@ -72,6 +85,7 @@ pub enum UiAction {
 pub struct App {
     state: ReadOnlyState,
     tab: Tab,
+    device_view: DeviceView,
     device_selected: usize,
     event_selected: usize,
     rule_selected: usize,
@@ -119,6 +133,7 @@ impl App {
         Self {
             state: ReadOnlyState::default(),
             tab: Tab::Devices,
+            device_view: DeviceView::Tree,
             device_selected: 0,
             event_selected: 0,
             rule_selected: 0,
@@ -156,6 +171,20 @@ impl App {
 
     pub fn tab(&self) -> Tab {
         self.tab
+    }
+
+    pub fn device_view(&self) -> DeviceView {
+        self.device_view
+    }
+
+    pub fn toggle_device_view(&mut self) {
+        self.device_view = self.device_view.toggled();
+        self.show_inspector = false;
+        self.inspector_scroll = 0;
+        match self.device_view {
+            DeviceView::Tree => self.sync_tree_selection_to_list_selected(),
+            DeviceView::List => self.sync_list_selection_to_tree_selected(),
+        }
     }
 
     pub fn state(&self) -> &ReadOnlyState {
@@ -253,7 +282,7 @@ impl App {
         self.show_inspector = false;
         self.notice = None;
         self.clamp_selection();
-        if tab == Tab::Topology {
+        if tab == Tab::Devices && self.device_view == DeviceView::Tree {
             self.ensure_topology_selection();
         }
     }
@@ -270,22 +299,22 @@ impl App {
 
     pub fn select_next(&mut self) {
         match self.tab {
+            Tab::Devices if self.device_view == DeviceView::Tree => self.topology_select_next(),
             Tab::Devices => self.device_selected = self.device_selected.saturating_add(1),
             Tab::Events => self.event_selected = self.event_selected.saturating_add(1),
             Tab::Rules => self.rule_selected = self.rule_selected.saturating_add(1),
             Tab::Diagnostics => {}
-            Tab::Topology => self.topology_select_next(),
         }
         self.clamp_selection();
     }
 
     pub fn select_previous(&mut self) {
         match self.tab {
+            Tab::Devices if self.device_view == DeviceView::Tree => self.topology_select_previous(),
             Tab::Devices => self.device_selected = self.device_selected.saturating_sub(1),
             Tab::Events => self.event_selected = self.event_selected.saturating_sub(1),
             Tab::Rules => self.rule_selected = self.rule_selected.saturating_sub(1),
             Tab::Diagnostics => {}
-            Tab::Topology => self.topology_select_previous(),
         }
     }
 
@@ -310,11 +339,15 @@ impl App {
                 self.toggle_details();
                 UiAction::None
             }
-            KeyCode::Enter if matches!(self.tab, Tab::Devices | Tab::Topology) => {
+            KeyCode::Enter if self.tab == Tab::Devices => {
                 self.toggle_details();
                 UiAction::None
             }
             KeyCode::Char('r') => UiAction::Refresh,
+            KeyCode::Char('t') if self.tab == Tab::Devices => {
+                self.toggle_device_view();
+                UiAction::None
+            }
             KeyCode::Char('1') => {
                 self.set_tab(Tab::Devices);
                 UiAction::None
@@ -329,10 +362,6 @@ impl App {
             }
             KeyCode::Char('4') => {
                 self.set_tab(Tab::Diagnostics);
-                UiAction::None
-            }
-            KeyCode::Char('5') => {
-                self.set_tab(Tab::Topology);
                 UiAction::None
             }
             KeyCode::Tab => {
@@ -351,15 +380,17 @@ impl App {
                 self.select_next();
                 UiAction::None
             }
-            KeyCode::Left if self.tab == Tab::Topology => {
+            KeyCode::Left if self.tab == Tab::Devices && self.device_view == DeviceView::Tree => {
                 self.topology_collapse_or_parent();
                 UiAction::None
             }
-            KeyCode::Right if self.tab == Tab::Topology => {
+            KeyCode::Right if self.tab == Tab::Devices && self.device_view == DeviceView::Tree => {
                 self.topology_expand_or_child();
                 UiAction::None
             }
-            KeyCode::Char(' ') if self.tab == Tab::Topology => {
+            KeyCode::Char(' ')
+                if self.tab == Tab::Devices && self.device_view == DeviceView::Tree =>
+            {
                 self.topology_toggle_fold();
                 UiAction::None
             }
@@ -376,10 +407,10 @@ impl App {
                 self.inspector_scroll = 0;
                 UiAction::None
             }
-            KeyCode::Char('a') if matches!(self.tab, Tab::Devices | Tab::Topology) => {
+            KeyCode::Char('a') if self.tab == Tab::Devices => {
                 self.request_device_action(DeviceAction::Allow)
             }
-            KeyCode::Char('b') if matches!(self.tab, Tab::Devices | Tab::Topology) => {
+            KeyCode::Char('b') if self.tab == Tab::Devices => {
                 self.request_device_action(DeviceAction::Block)
             }
             KeyCode::Char('x') if self.tab == Tab::Rules => self.request_rule_removal(),
@@ -443,14 +474,14 @@ impl App {
     }
 
     fn scroll_inspector(&mut self, delta: i16) {
-        if matches!(self.tab, Tab::Devices | Tab::Topology) {
+        if self.tab == Tab::Devices {
             let value = i32::from(self.inspector_scroll) + i32::from(delta);
             self.inspector_scroll = value.clamp(0, 256) as u16;
         }
     }
 
     fn toggle_details(&mut self) {
-        if matches!(self.tab, Tab::Devices | Tab::Topology) {
+        if self.tab == Tab::Devices {
             self.show_inspector = !self.show_inspector;
             self.inspector_scroll = 0;
         }

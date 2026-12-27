@@ -91,11 +91,13 @@ fn help_lines() -> Vec<Line<'static>> {
     vec![
         heading("Keyboard help".to_owned()),
         Line::from("q / Ctrl+C: quit when no mutation or hold is active."),
-        Line::from("r: request refresh. 1-5 or Tab/Shift+Tab: switch tabs."),
+        Line::from("r: request refresh. 1-4 or Tab/Shift+Tab: switch tabs."),
         Line::from("Up/Down or k/j: move selection. PgUp/PgDn: scroll details or help."),
-        Line::from("Devices: a temporary allow, b temporary block, Enter/i details."),
         Line::from(
-            "Topology: Left/Right collapse/expand or parent/child, Space fold, a/b device actions, Enter/i details.",
+            "Devices: t toggles the tree and list views; a temporary allow, b temporary block, Enter/i details.",
+        ),
+        Line::from(
+            "Devices tree: Left/Right collapse/expand or parent/child, Space fold, a/b device actions, Enter/i details.",
         ),
         Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
         Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
