@@ -376,7 +376,8 @@ fn offer_expiry_and_state_changes_invalidate_modal() {
     let mut app = App::new();
     app.replace_state(state.clone());
     app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
-    app.poll_timeouts(Instant::now() + std::time::Duration::from_secs(61));
+    assert!(!app.poll_timeouts(Instant::now()));
+    assert!(app.poll_timeouts(Instant::now() + std::time::Duration::from_secs(61)));
     assert!(app.modal().is_none());
     assert!(app.notice().unwrap().contains("expired"));
 
@@ -392,6 +393,35 @@ fn offer_expiry_and_state_changes_invalidate_modal() {
     app.replace_state(changed);
     assert!(app.modal().is_none());
     assert!(app.notice().unwrap().contains("invalidated"));
+}
+
+#[test]
+fn periodic_redraw_is_only_requested_for_clock_bearing_views() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    assert!(!app.needs_periodic_redraw());
+    app.set_tab(Tab::Diagnostics);
+    assert!(app.needs_periodic_redraw());
+    app.set_tab(Tab::Devices);
+    assert!(!app.needs_periodic_redraw());
+
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Block)));
+    assert!(app.needs_periodic_redraw());
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.needs_periodic_redraw());
+
+    app.apply_hold(Some(hold(true)));
+    app.apply_operation(Ok(report(MutationOutcome::ObservedApplied, 12)));
+    assert!(app.needs_periodic_redraw());
+    app.apply_hold(None);
+    assert!(!app.needs_periodic_redraw());
+
+    app.apply_hold(Some(hold(true)));
+    press(&mut app, KeyCode::Char('h'));
+    assert!(app.needs_periodic_redraw());
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.needs_periodic_redraw());
 }
 
 #[test]

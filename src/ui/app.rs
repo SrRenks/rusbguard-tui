@@ -391,7 +391,7 @@ impl App {
         }
     }
 
-    pub fn poll_timeouts(&mut self, now: Instant) {
+    pub fn poll_timeouts(&mut self, now: Instant) -> bool {
         let expired = match &self.modal {
             Some(Modal::Offer(modal)) => modal.is_expired(now),
             _ => false,
@@ -400,6 +400,18 @@ impl App {
             self.modal = None;
             self.awaiting_offer = false;
             self.notice = Some("Confirmation expired; nothing was sent.".to_owned());
+        }
+        expired
+    }
+
+    /// True when the visible screen contains time-relative text that should
+    /// refresh periodically even without input or worker events.
+    pub fn needs_periodic_redraw(&self) -> bool {
+        match &self.modal {
+            Some(Modal::Offer(_) | Modal::Hold(_)) => true,
+            Some(Modal::Outcome(_)) => self.hold.is_some(),
+            Some(Modal::Help(_)) => false,
+            None => self.tab == Tab::Diagnostics,
         }
     }
 

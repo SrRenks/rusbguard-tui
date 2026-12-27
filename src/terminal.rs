@@ -20,6 +20,9 @@ pub enum RunOutcome {
     Signal(TerminationSignal),
 }
 
+const IDLE_POLL: Duration = Duration::from_millis(100);
+const PERIODIC_REDRAW: Duration = Duration::from_secs(1);
+
 pub fn run(color_policy: ColorPolicy) -> Result<RunOutcome, String> {
     let watcher = SignalWatcher::install()?;
     if let Some(signal) = watcher.requested() {
@@ -42,37 +45,53 @@ fn run_loop(
     worker: &mut WorkerHandle,
     watcher: &SignalWatcher,
 ) -> Result<RunOutcome, String> {
+    let mut dirty = true;
+    let mut last_draw = Instant::now();
+    let mut worker_stopped = false;
     loop {
         if let Some(signal) = watcher.requested() {
             let _ = worker.commands.try_send(WorkerCommand::Shutdown);
             return Ok(RunOutcome::Signal(signal));
         }
-        app.poll_timeouts(Instant::now());
-        drain_worker_events(worker, app);
+        let expired = app.poll_timeouts(Instant::now());
+        let events_changed = drain_worker_events(worker, app, &mut worker_stopped);
         app.clamp_selection();
-        terminal
-            .draw(|frame| render(frame, app))
-            .map_err(|error| format!("terminal draw failed: {error}"))?;
+        dirty |= expired || events_changed;
+        let now = Instant::now();
+        if should_redraw(
+            dirty,
+            app.needs_periodic_redraw(),
+            now.duration_since(last_draw),
+        ) {
+            terminal
+                .draw(|frame| render(frame, app))
+                .map_err(|error| format!("terminal draw failed: {error}"))?;
+            dirty = false;
+            last_draw = Instant::now();
+        }
         let size = terminal
             .size()
             .map_err(|error| format!("terminal size failed: {error}"))?;
 
-        if event::poll(Duration::from_millis(100))
-            .map_err(|error| format!("terminal poll failed: {error}"))?
-        {
+        if event::poll(IDLE_POLL).map_err(|error| format!("terminal poll failed: {error}"))? {
             let event = event::read().map_err(|error| format!("terminal read failed: {error}"))?;
             match event {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    dirty = true;
                     let action = apply_key_event(app, key, size.width, size.height);
                     if dispatch_action(worker, app, action) {
                         return Ok(RunOutcome::Completed);
                     }
                 }
-                Event::Resize(_, _) => {}
+                Event::Resize(_, _) => dirty = true,
                 _ => {}
             }
         }
     }
+}
+
+fn should_redraw(dirty: bool, periodic: bool, since_last_draw: Duration) -> bool {
+    dirty || (periodic && since_last_draw >= PERIODIC_REDRAW)
 }
 
 fn dispatch_action(worker: &mut WorkerHandle, app: &mut App, action: UiAction) -> bool {
@@ -143,14 +162,22 @@ fn send_command(worker: &WorkerHandle, app: &mut App, command: WorkerCommand, la
     }
 }
 
-fn drain_worker_events(worker: &WorkerHandle, app: &mut App) {
+fn drain_worker_events(worker: &WorkerHandle, app: &mut App, worker_stopped: &mut bool) -> bool {
+    let mut changed = false;
     loop {
         match worker.events.try_recv() {
-            Ok(message) => apply_worker_event(app, message),
-            Err(TryRecvError::Empty) => return,
+            Ok(message) => {
+                apply_worker_event(app, message);
+                changed = true;
+            }
+            Err(TryRecvError::Empty) => return changed,
             Err(TryRecvError::Disconnected) => {
-                app.worker_stopped();
-                return;
+                if !*worker_stopped {
+                    *worker_stopped = true;
+                    app.worker_stopped();
+                    changed = true;
+                }
+                return changed;
             }
         }
     }
@@ -204,5 +231,15 @@ mod tests {
             apply_key_event(&mut app, quit, 60, 16),
             UiAction::Quit
         ));
+    }
+
+    #[test]
+    fn redraw_schedule_skips_idle_frames_but_honors_changes_and_clock_ui() {
+        assert!(should_redraw(true, false, Duration::ZERO));
+        assert!(!should_redraw(false, false, Duration::from_secs(10)));
+        assert!(!should_redraw(false, true, Duration::from_millis(999)));
+        assert!(should_redraw(false, true, PERIODIC_REDRAW));
+        assert!(should_redraw(false, true, Duration::from_secs(2)));
+        assert!(should_redraw(true, false, Duration::from_millis(1)));
     }
 }

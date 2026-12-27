@@ -1,16 +1,22 @@
 # rusbguard-tui
 
 Rust terminal interface for USBGuard over D-Bus. The TUI shows USBGuard
-devices, events, rules and diagnostics, and exposes guarded temporary allow and
-block actions plus provenance-restricted rule removal. Every mutation uses an
-opaque engine offer, an explicit default-Cancel confirmation and fresh
-preflight. Version 0.2.0 is a release candidate: real USBGuard/Polkit validation
-in a disposable VM, local Arch packaging validation and the permanent-policy API
-audit are complete. Permanent device actions remain disabled by the documented
-API guarantees. See Increment 5 verification,
+devices, events, rules, diagnostics and an interactive USB topology, and exposes
+guarded temporary allow and block actions plus provenance-restricted rule
+removal. Device details combine USBGuard D-Bus facts with validated read-only
+sysfs metadata (manufacturer, product, classes, interfaces/drivers, parent,
+port/authorization and runtime power) while masking serials, hashes and raw
+rules by default. Every mutation uses an opaque engine offer, an explicit
+default-Cancel confirmation and fresh preflight. Version 0.2.0 is a release
+candidate: real USBGuard/Polkit validation in a disposable VM, local Arch
+packaging validation and the permanent-policy API audit are complete, and the
+2026-12-27 product/UX/security/compatibility/performance review added topology,
+metadata, keyboard, color, session-diagnostics and benchmark evidence.
+Permanent device actions remain disabled by the documented API guarantees. See
+Increment 5 verification,
 final hardening verification,
-permanent policy audit and
-TODO.md.
+permanent policy audit,
+2026-12-27 review and TODO.md.
 
 - Official upstream repository: <https://github.com/SrRenks/rusbguard-tui>
 - Maintainer: `SrRenks` <ricardocastro.developer@gmail.com>
@@ -40,19 +46,36 @@ docs/name-transition.md.
   hold snapshots, verifies service readiness before a connected view, watches
   `NameOwnerChanged`, records signal-queue gaps, and keeps processing signals
   and bounded commands while a long mutation is in flight.
-- TUI: four tabs (`Devices`, `Events`, `Rules`, `Diagnostics`), temporary
-  allow/block and eligible rule-removal controls, default-Cancel confirmation
-  modals, outcome and hold review, masking by default with explicit temporary
-  reveal, inspector scrolling and a help overlay. Permanent device actions are
-  disabled and explained. External SIGTERM, SIGHUP and SIGINT requests are
-  caught by a signal watcher thread; the normal terminal loop restores the
-  terminal and exits with the conventional 128+signal status.
+- TUI: five tabs (`Devices`, `Events`, `Rules`, `Diagnostics`, `Topology`),
+  temporary allow/block and eligible rule-removal controls, default-Cancel/
+  default-Close confirmation modals with arrow, Tab and Shift+Tab focus
+  navigation, outcome and hold review, masking by default with explicit
+  temporary reveal, scrollable details and a scrollable help overlay. The
+  Topology tab adapts between an expandable tree and a compact breadcrumb/path
+  table for deep or narrow layouts; metadata is read-only and never grants
+  authorization. Terminal-native semantic colors honor `NO_COLOR`, support
+  ANSI16/256/truecolor detection, `RUSBGUARD_TUI_COLOR` and
+  `--color <auto|never|always|16|256|truecolor>`, and never rely on color alone.
+  Permanent device actions are disabled and explained. External SIGTERM, SIGHUP
+  and SIGINT requests are caught by a signal watcher thread; the normal terminal
+  loop restores the terminal and exits with the conventional 128+signal status.
 - Privacy and hardening: serials, device hashes, parent hashes and raw rule
   text are masked by default across tabs, events, diagnostics, errors and
   modals. `v` reveals values for the current view only and resets on tab
-  change. The binary refuses effective UID 0 before terminal or D-Bus use, and
-  a terminal guard restores raw mode, alternate screen, cursor and exact
-  termios on errors, resize, quit and panic.
+  change. Manufacturers, products, class/interface descriptors, port paths and
+  runtime-PM values are useful identifying metadata shown without masking;
+  hashes and descriptors are identifying values, not secrets or trust proofs.
+  The binary refuses effective UID 0 before terminal or D-Bus use, and a
+  terminal guard restores raw mode, alternate screen, cursor and exact termios
+  on errors, resize, quit and panic.
+- Topology and action scope: root hubs, hubs, downstream ports, ordinary and
+  composite devices are modeled from validated `via-port`/sysfs identity;
+  missing ancestors become non-actionable placeholders and devices without a
+  valid unique port remain actionable under an unplaced group. Interfaces belong
+  to their device (no separate interface action), non-USB dock functions are not
+  fabricated as USB devices, and actions are never recursive. Blocking a hub
+  warns about downstream devices that may disconnect while targeting only the
+  selected device.
 - Events: five USBGuard signal subscriptions plus the D-Bus owner watcher feed
   a bounded in-memory history. Signals invalidate state and trigger
   reconciliation; snapshots remain authoritative. Dropped signal batches and
@@ -81,6 +104,11 @@ remains available with the reject state shown in the confirmation modal.
 - A normal non-root D-Bus/Polkit environment. Reads use the default USBGuard
   policy for an active local session; mutations use interactive authorization
   with `NO_AUTO_START` and fail visibly when denied, cancelled or unavailable.
+- A Polkit authentication agent is external: graphical sessions use the desktop
+  agent; TTY/SSH sessions without one need `pkttyagent --process
+  <rusbguard-tui-pid>` run separately (prefer `--fallback` if an agent may
+  already exist). Diagnostics reports environment facts and `pkttyagent`
+  availability without claiming an agent is running, and never starts one.
 - Rust 1.89 or newer only if building from source. Rust/Cargo 1.89.0 is the
   verified MSRV and the version used for recorded evidence.
 
@@ -108,9 +136,10 @@ cargo +1.89.0 build --release --locked
 
 Test composition in this checkout:
 
-- 144 library unit tests plus 1 binary input-gating test for domain, guard,
-  engine, worker, UI state, privacy, masking, rendering, terminal guard
-  behavior, audit regressions, signal-flood stress and daemon-loss cases.
+- 181 library unit tests plus 2 binary tests for domain, metadata/topology,
+  guard, engine, worker, UI state/navigation, privacy, masking, rendering,
+  themes, session diagnostics, terminal guard behavior, audit regressions,
+  signal-flood stress and daemon-loss cases.
 - 2 capability-boundary tests that scan UI sources and terminal command
   dispatch for forbidden backend, guard or raw mutation capability.
 - 8 private-bus integration tests. They start a private `dbus-daemon`, expose a
@@ -118,15 +147,16 @@ Test composition in this checkout:
   contracts, and error names, and drive the production zbus client. Additional
   private-bus mutation, owner-change and signal-burst tests live with the
   backend modules.
-- 8 PTY integration tests plus 2 ignored helper entry points. They spawn the
+- 9 PTY integration tests plus 2 ignored helper entry points. They spawn the
   built binary or helper processes on real PTYs and check exact termios
   restoration after quit, initialization failure, draw failure, resize, panic
-  and external SIGTERM/SIGHUP/SIGINT signals.
+  and external SIGTERM/SIGHUP/SIGINT signals, including TTY-like
+  (`TERM=linux`, `NO_COLOR=1`) and Wayland/truecolor-like environments.
 - 12 compile-fail doctests for token privacy, non-`Clone`, private construction
   and raw-ID mutation rejection.
 
-The full suite executes 175 tests (144 library unit, 1 binary unit, 2
-capability, 8 private-bus, 8 PTY and 12 compile-fail doctests), with two
+The full suite executes 214 tests (181 library unit, 2 binary unit, 2
+capability, 8 private-bus, 9 PTY and 12 compile-fail doctests), with two
 ignored helper entry points invoked by parent PTY tests.
 
 Exit after build with `target/release/rusbguard-tui`. The binary is also
@@ -177,6 +207,7 @@ Run as the normal desktop user, not with `sudo`:
 ```sh
 rusbguard-tui
 rusbguard-tui --probe   # headless read-only smoke/diagnostic
+rusbguard-tui --color never
 ```
 
 Effective UID 0 is refused before arguments, terminal setup or D-Bus access.
@@ -189,29 +220,37 @@ edits service or Polkit configuration.
 
 | Key | Action |
 | --- | --- |
-| `1`..`4` | Devices / Events / Rules / Diagnostics |
+| `1`..`5` | Devices / Events / Rules / Diagnostics / Topology |
 | `Tab`, `Shift+Tab` | Next / previous tab |
 | `Up`, `k` / `Down`, `j` | Move selection |
-| `a` / `b` | Request temporary allow / block offer on Devices |
+| `a` / `b` | Request temporary allow / block offer for the selected device on Devices or Topology |
 | `x` | Request rule-removal offer on Rules (session provenance only) |
-| `i` | Toggle scrollable device inspector on Devices |
-| `PageUp`, `PageDown` | Scroll inspector or open modal |
+| `i`, `Enter` | Toggle scrollable device details on Devices or Topology |
+| `Left`, `Right` | On Topology: collapse/expand or move to parent/first child |
+| `Space` | On Topology: toggle fold of selected node |
+| `PageUp`, `PageDown` | Scroll details, open modal or help |
 | `v` | Toggle temporary sensitive-data reveal for the current view |
 | `h` | Review mutation hold and acknowledge only after reconciliation |
-| `?` | Show keyboard help |
+| `?` | Show scrollable keyboard help |
 | `r` | Request an immediate refresh |
 | `q`, `Ctrl+C` | Quit when no mutation or hold is active |
 
-Confirmation modals start with Cancel focused. `Tab`/`Shift+Tab` moves focus,
-`Enter` activates the focused button, and `Esc` cancels. Rule removal also
-requires typing the exact rule ID before Confirm is enabled. Quit is blocked
-while a mutation is in flight or a hold is active.
+Confirmation modals start with Cancel focused; outcome/hold modals start with
+Close focused. `Left`/`Right`, `Up`/`Down`, `Tab` and `Shift+Tab` move focus, a
+non-color `▶ [ label ]` marker shows focus, `Enter` activates the focused
+button, and `Esc` cancels/closes. Rule removal also requires typing the exact
+rule ID before Confirm is enabled. Quit is blocked while a mutation is in
+flight or a hold is active.
 
 The header states connection, freshness and hold status. The footer shows
 mutation state, context keys and the temporary reveal warning. The Events tab
 marks signal gaps and dropped history rows. `--probe` performs one complete
 read-only connection and prints counts, `ImplicitPolicyTarget`, parsed device
 identities, and reject-check status using the production D-Bus backend.
+Diagnostics reports the Polkit/D-Bus authorization model, display-variable
+presence, SSH/tmux/TERM facts, `pkttyagent` availability and guidance; it does
+not infer a running agent from `DISPLAY`/`WAYLAND_DISPLAY` and never changes
+session or Polkit configuration.
 
 ## Upstream, packaging and AUR status
 
@@ -251,6 +290,13 @@ identities, and reject-check status using the production D-Bus backend.
   package on the actual Arch Linux host. Historical details are in
   Increment 5 verification and
   `evidence/phase2/increment-5/`.
+- The 2026-12-27 review changed included source and documentation files, so
+  the deterministic source archive and the `PKGBUILD` checksum were regenerated
+  and verified against the exact archive (`makepkg --verifysource`); the full
+  package install/upgrade/remove cycle was not re-run on the host during this
+  review. The release asset must be uploaded from this regenerated archive when
+  publication is authorized; exact verification output is in
+  `evidence/review-2026-12-27/metadata-validation.log`.
 - Update workflow for a future release: bump `pkgver`, reset `pkgrel=1`,
   generate the deterministic release archive, upload it as the GitHub release
   asset, replace the source checksum with the verified value, run
@@ -281,7 +327,9 @@ no-retry or unknown-outcome hold rules when contributing.
 See TODO.md for the living roadmap, docs/phase2/index.md
 for increment verification, docs/phase2/final-hardening-rename-verification.md
 for final hardening, rename and Arch validation, docs/phase2/permanent-policy-audit.md
-for the permanent device policy API audit, and
+for the permanent device policy API audit,
+docs/review-2026-12-27.md for the 2026-12-27
+product/UX/security/compatibility/performance review, and
 docs/phase1-evidence.md for the Phase 1 baseline. In short:
 
 - Rust/Cargo 1.89.0 fmt, clippy, tests, doctests, GNU release build and static
@@ -324,13 +372,38 @@ docs/phase1-evidence.md for the Phase 1 baseline. In short:
   installation on the user's Arch Linux machine are recorded in
   `evidence/final-consolidation/`; USBGuard, Polkit, D-Bus, systemd and ACL
   configuration and service state were not changed. Historical validation did
-  not modify or use the host real system D-Bus service.
+  not modify the host real system D-Bus service. The 2026-12-27 review ran a
+  read-only live `--probe` and PTY TUI start/quit against the real host D-Bus
+  service without requesting a mutation or changing configuration; `--probe`
+  reported 16 devices, 16 rules, zero reject candidates and zero parse errors,
+  and the PTY run exited 0 with termios restored.
+- 2026-12-27 review validation (Rust/Cargo 1.89.0): `cargo fmt --check`,
+  clippy `-D warnings`, 214 executing tests (181 library, 2 binary, 2 capability,
+  8 private-bus, 9 PTY, 12 compile-fail doctests; 2 ignored PTY helper entry
+  points) and the release build **pass**. PTY tests cover `TERM=linux`+
+  `NO_COLOR=1` and Wayland/truecolor-like environments; actual private-socket
+  `tmux` and `kitty` 0.51.1 Wayland sessions rendered the TUI and exited cleanly
+  on `q`. Physical TTY/SSH prompts and live mutation/Polkit agent flows were not
+  re-run on this host; the earlier VM evidence above remains the authority for
+  those scenarios. Detailed results, limitations and the reproducible PTY
+  benchmark harness are in
+  the review and
+  `evidence/review-2026-12-27/`.
+- Rust-versus-Go read-only benchmark (same host): Rust release binary
+  5,634,096 bytes versus Go 13,518,540 bytes; warm `--version` median 1.248 ms
+  versus 3.313 ms; Rust TUI first frame median 11.914 ms, idle RSS median
+  7,144 KiB versus Go zero-device stub 42.043 ms and 22,816 KiB. The Go real
+  `usbguard` CLI path exits with `IPC connect ... No such file or directory` on
+  this host, so live device-list/authorization/mutation comparisons are not
+  equivalent and were not claimed; details are in the review and
+  `evidence/review-2026-12-27/benchmarks.json`.
 
 Raw logs are in evidence/.
 
 ## Documentation
 
 - Documentation index
+- 2026-12-27 product, UX, security, compatibility and performance review
 - Upstream, packaging and AUR publication status
 - Project TODO and roadmap tracker
 - Phase 1 quality audit and audit findings
