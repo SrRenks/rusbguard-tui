@@ -1,0 +1,170 @@
+date: 2026-12-27T04:39:19-03:00
+tree: reconstructed public 0.2.0 release tree (docs commit plus final packaging/evidence commit)
+rustc 1.89.0 (29483883e 2025-08-04)
+cargo 1.89.0 (c24e10642 2025-06-23)
+=== cargo fmt --check ===
+fmt_rc=0
+=== cargo clippy --all-targets --locked --offline -- -D warnings ===
+   Compiling tokio-macros v2.7.2
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling futures-macro v0.3.34
+    Checking tokio v1.55.0
+    Checking futures-util v0.3.34
+    Checking kasuari v0.4.14
+    Checking ratatui-core v0.1.2
+   Compiling darling_macro v0.24.1
+   Compiling darling v0.24.1
+   Compiling instability v0.3.14
+    Checking zcheapstr v1.4.0
+    Checking zbus_utils v6.2.0
+    Checking ratatui-crossterm v0.1.2
+    Checking ratatui-widgets v0.3.2
+   Compiling zbus_macros v6.8.0
+    Checking ratatui v0.30.2
+    Checking zbus v6.8.0
+    Checking rusbguard-tui v0.2.0 (/workspace/usbguard-tui-rs)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.04s
+clippy_rc=0
+=== cargo test --locked --offline --all-targets ===
+test ui::tests::selection_is_preserved_when_earlier_devices_are_inserted ... ok
+test ui::tests::outcome_modal_masks_failure_and_error_details_and_shows_hold_state ... ok
+test ui::tests::rule_removal_modal_requires_exact_id_and_shows_candidate_limitation ... ok
+test backend::dbus::owner_tests::service_owner_loss_is_delivered_and_reads_become_unavailable ... ok
+test backend::dbus::mutation_tests::unknown_provenance_rule_never_reaches_the_backend ... ok
+test ui::tests::small_terminal_notice_and_connecting_footer ... ok
+test ui::tests_review::help_is_scrollable_at_minimum_terminal_size ... ok
+test ui::tests_review::hub_block_confirmation_warns_about_downstream_devices_and_is_not_recursive ... ok
+test ui::tests::inspector_is_reachable_and_scrollable_at_minimum_size ... ok
+test ui::tests_review::diagnostics_explains_polkit_agent_requirements_without_claiming_agent_state ... ok
+test ui::text::tests::age_format_handles_missing_and_recent_values ... ok
+test ui::text::tests::strips_terminal_control_and_bidi_characters ... ok
+test ui::theme::tests::auto_detection_respects_no_color_dumb_term_and_capabilities ... ok
+test ui::theme::tests::color_policy_parses_and_rejects_unknown_values ... ok
+test ui::theme::tests::explicit_policy_overrides_no_color_and_terminal_detection ... ok
+test ui::theme::tests::no_color_theme_uses_modifiers_only_and_semantic_color_uses_ansi_names ... ok
+test ui::views::modal::result::tests::permission_denied_includes_agent_guidance ... ok
+test ui::views::topology::tests::shallow_topology_uses_tree_and_deep_topology_uses_path_table ... ok
+test ui::tests_review::placeholder_details_explain_no_action_and_keep_downstream_selectable ... ok
+test ui::tests_review::missing_empty_and_unavailable_metadata_are_distinguished_in_details ... ok
+test ui::tests::explicit_reveal_shows_sensitive_fields_and_tab_change_hides_them ... ok
+test ui::tests_review::modal_focus_marker_is_visible_without_color_and_arrows_update_it ... ok
+test ui::tests_review::no_color_and_ansi_themes_use_terminal_defaults_and_never_rgb ... ok
+test worker::tests::worker_does_not_publish_connected_view_when_initial_service_read_fails ... ok
+test ui::tests::outcome_modals_present_all_outcome_classes_without_persistence_claims ... ok
+test worker::tests::worker_engine_accepts_offer_and_confirm_commands_and_publishes_views ... ok
+test ui::tests_review::deep_topology_uses_compact_paths_and_small_terminal_details_work ... ok
+test ui::tests::reveal_indicator_survives_notices_and_applies_to_events_and_diagnostics ... ok
+test ui::tests::rules_view_masks_raw_rule_text_and_exposes_provenance ... ok
+test worker::tests::worker_records_a_gap_when_signal_queue_drops_events ... ok
+test worker::tests::worker_rejects_mutation_commands_while_disconnected ... ok
+test worker::tests::worker_reports_hold_and_acknowledgement_updates ... ok
+test ui::tests::events_and_diagnostics_mask_sensitive_details_and_show_history_gaps ... ok
+test ui::tests_review::topology_view_shows_tree_metadata_and_masks_identifiers_by_default ... ok
+test worker::tests::worker_and_app_flow_handles_offer_confirmation_and_reconciliation ... ok
+test backend::dbus::mutation_tests::connection_loss_during_mutation_is_outcome_unknown_without_retry ... ok
+test domain::engine::tests::action_tests::confirmation_expires_when_preflight_uses_the_remaining_lifetime ... ok
+test backend::dbus::mutation_tests::timeout_before_dispatch_does_not_call_the_service ... ok
+test backend::dbus::mutation_tests::timeout_after_dispatch_is_unknown_and_never_retries ... ok
+test worker::tests::worker_handles_refresh_during_inflight_mutation_once ... ok
+test worker::tests::worker_stays_responsive_and_delivers_inflight_outcome_on_shutdown ... ok
+test worker::tests::stress_signal_burst_during_finish_refresh_keeps_dirty_latest_state ... ok
+test worker::tests::stress_signal_flood_keeps_history_bounded_and_invalidates_offer ... ok
+test worker::tests::worker_keeps_dirty_state_when_signal_arrives_during_finish_refresh ... ok
+test worker::tests::worker_reconnects_when_service_owner_changes ... ok
+test worker::tests::worker_retries_when_finish_refresh_fails_without_disconnect ... ok
+test worker::tests::worker_daemon_loss_during_mutation_reconnects_and_requires_hold_ack ... ok
+test worker::tests::stress_signal_flood_then_owner_loss_reconnects_fresh ... ok
+test worker::tests::worker_skips_refresh_while_mutation_is_in_flight ... ok
+
+test result: ok. 182 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+     Running unittests src/main.rs (target/debug/deps/rusbguard_tui-3d47b3fb334eb47b)
+
+running 3 tests
+test terminal::tests::action_keys_are_ignored_while_terminal_is_too_small ... ok
+test terminal::tests::redraw_schedule_skips_idle_frames_but_honors_changes_and_clock_ui ... ok
+test tests::color_arguments_are_parsed_without_consuming_commands ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/capability_boundary.rs (target/debug/deps/capability_boundary-193a0acdf8adda79)
+
+running 2 tests
+test binary_terminal_sends_only_approved_worker_commands ... ok
+test tui_has_no_backend_handle_token_or_raw_mutation_capability ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/dbus_contract.rs (target/debug/deps/dbus_contract-353be9f56a9ffd51)
+
+running 8 tests
+test missing_service_is_reported_as_unavailable_or_connect_failure ... ok
+test remaining_signal_contracts_decode ... ok
+test device_presence_signal_is_decoded ... ok
+test access_denied_is_mapped_to_permission_denied ... ok
+test match_selector_query_is_forwarded_target_rewritten ... ok
+test signal_contract_delivers_device_policy_change ... ok
+test reads_devices_rules_and_parameter_over_private_bus ... ok
+test stress_signal_burst_keeps_backend_queue_bounded_and_reports_drops ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/pty_terminal.rs (target/debug/deps/pty_terminal-42fb7384d9991a79)
+
+running 11 tests
+test pty_draw_error_helper ... ignored
+test pty_panic_helper ... ignored
+test panic_restores_terminal_raw_mode ... ok
+test initialization_failure_restores_terminal_raw_mode ... ok
+test external_sigint_restores_terminal ... ok
+test sighup_restores_terminal ... ok
+test sigterm_restores_terminal ... ok
+test tui_quits_and_restores_terminal_on_pty ... ok
+test draw_error_after_start_restores_terminal ... ok
+test tui_starts_and_quits_in_tty_like_and_graphical_like_environments ... ok
+test resize_keeps_process_alive_and_terminal_restored_on_quit ... ok
+
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+all_targets_rc=0
+=== cargo test --locked --offline --doc ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+   Doc-tests rusbguard_tui
+
+running 12 tests
+test src/domain/action_guard/device.rs - domain::action_guard::device::ActionBasis (line 126) - compile fail ... ok
+test src/domain/action_guard/device.rs - domain::action_guard::device::VerifiedDeviceTarget (line 319) - compile fail ... ok
+test src/domain/action_guard/rule.rs - domain::action_guard::rule::VerifiedRuleTarget (line 221) - compile fail ... ok
+test src/domain/action_guard/rule.rs - domain::action_guard::rule::ConfirmedRuleRemoval (line 126) - compile fail ... ok
+test src/domain/action_guard/device.rs - domain::action_guard::device::ConfirmedIntent (line 205) - compile fail ... ok
+test src/domain/action_guard/guard.rs - domain::action_guard::guard::ActionGuard (line 60) - compile fail ... ok
+test src/domain/rule.rs - domain::rule::SessionRuleOrigin (line 32) - compile fail ... ok
+test src/domain/action_guard/rule.rs - domain::action_guard::rule::VerifiedRuleTarget (line 214) - compile fail ... ok
+test src/domain/action_guard/rule.rs - domain::action_guard::rule::ConfirmedRuleRemoval (line 119) - compile fail ... ok
+test src/domain/action_guard/device.rs - domain::action_guard::device::VerifiedDeviceTarget (line 312) - compile fail ... ok
+test src/domain/action_guard/device.rs - domain::action_guard::device::ConfirmedIntent (line 198) - compile fail ... ok
+test src/domain/backend.rs - domain::backend::UsbGuardMutationBackend (line 194) - compile fail ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+doc_rc=0
+=== cargo build --release --locked --offline (GNU) ===
+   Compiling zbus_macros v6.8.0
+   Compiling ratatui v0.30.2
+   Compiling zbus v6.8.0
+   Compiling rusbguard-tui v0.2.0 (/workspace/usbguard-tui-rs)
+    Finished `release` profile [optimized] target(s) in 17.57s
+release_gnu_rc=0
+=== cargo build --release --locked --offline --target x86_64-unknown-linux-musl ===
+   Compiling ratatui-crossterm v0.1.2
+   Compiling ratatui v0.30.2
+   Compiling zbus v6.8.0
+   Compiling rusbguard-tui v0.2.0 (/workspace/usbguard-tui-rs)
+    Finished `release` profile [optimized] target(s) in 13.94s
+release_musl_rc=0
+=== cargo metadata --locked --offline ===
+metadata_rc=0
+=== git diff --check ===
+diff_check_rc=0
+finished: 2026-12-27T04:40:20-03:00

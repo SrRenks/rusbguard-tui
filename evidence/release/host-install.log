@@ -1,0 +1,71 @@
+Host installation and verification
+
+Package: rusbguard-tui 0.2.0-1 x86_64
+Package sha256: b709709e3409b06e474aab70873bab9fda26c88ee5b91549eb556eff60817a9f
+Build source archive sha256 (pre-documentation-cleanup tree):
+3099dac0f7c9b179f1fed3cfe3dc83ebacb362d84944876d352b56f107522437
+Build: makepkg --cleanbuild --noconfirm; 216 tests passed in check().
+Install command: pkexec /usr/bin/pacman -U --noconfirm <package>
+
+Pre-install state
+- Installed package: rusbguard-tui 0.2.0-1
+- Previous binary: 4045168 bytes, 0755 root:root, sha256
+  f0d67c195b5bc770ab1d9bc2bc4fb0c618101da1ddb1bc08ec72da8530f51958
+- Previous README: 18945 bytes, 0644 root:root, sha256
+  c0846e03dc723b47b180664525fc21569ed7b91f8c32e1c30e4e5293768a15e0
+- Previous LICENSE: 1083 bytes, 0644 root:root, sha256
+  1c18253a2aed693b74d5e3db12aaf9e145deda0773f3379371f9ab2c73cf0660
+- All three files were owned by rusbguard-tui 0.2.0-1.
+- Old installed files were backed up in a temporary workspace before
+  replacement; the old package stayed installed until the new package was
+  built and checked.
+
+Package metadata and content checks
+- Name: rusbguard-tui; Version: 0.2.0-1; Architecture: x86_64; License: MIT
+- Depends: glibc gcc-libs usbguard dbus (same as installed package)
+- Package files: only /usr/bin/rusbguard-tui (0755 root:root, 4432952 bytes),
+  /usr/share/doc/rusbguard-tui/README.md (0644 root:root, 26429 bytes) and
+  /usr/share/licenses/rusbguard-tui/LICENSE (0644 root:root, 1083 bytes), plus
+  directories. File-list diff against the installed package: empty
+  (no unrelated files overwritten).
+
+Pacman result
+- Warning: rusbguard-tui-0.2.0-1 is up to date -- reinstalling
+- Package integrity and file-conflict checks passed; reinstalled
+  rusbguard-tui; standard Snapper pre/post transaction hooks ran; no install
+  script; exit code 0.
+
+Post-install verification
+- pacman -Q: rusbguard-tui 0.2.0-1
+- pacman -Qkk: 10 total files, 0 altered files
+- Ownership/modes (host view): binary 0755 root:root; README 0644 root:root;
+  LICENSE 0644 root:root
+  (the default DSH sandbox maps host root files to nobody; unsandboxed
+  read-only verification showed root:root and clean pacman -Qkk)
+- Installed file hashes match package contents:
+  binary 35ac1fbbd67b490365e6e167c2ad3fe71088bfa1f362147ce0314a7d12bb82ef
+  README 6ea003f38a60223ee2c7df07f5c577ad4754982317586eac13d53a84b243d473
+  LICENSE 1c18253a2aed693b74d5e3db12aaf9e145deda0773f3379371f9ab2c73cf0660
+- Non-root runtime: invoked as uid=1000 non-root user.
+- --version: rusbguard-tui 0.2.0
+- --help: exited 0; printed usage, color options (--color/NO_COLOR/
+  RUSBGUARD_TUI_COLOR), non-root/Polkit requirements, explicit confirmation and
+  permanent-action/removal-disabled statements.
+- --probe: exited 0; status=connected; devices=16 rules=16;
+  implicit_policy_target=block; reject_candidates=0 reject_probe_failed=0
+  unparseable_rules=0. Full probe output before and after installation was
+  byte-identical (sha256
+  70c027cd16596ecc0d84e08db4cb1deaefe2808d476e518f8098696d1dd2e694;
+  diff exit 0; host device names and identifiers are omitted from evidence).
+- PTY read-only smoke of installed binary: alternate screen entered and left,
+  exit code 0, termios restored.
+
+Unchanged host state
+- usbguard.service: active before and after; usbguard-dbus.service: active
+  before and after.
+- /etc/usbguard/rules.conf and /etc/usbguard/usbguard-daemon.conf remained
+  unreadable to the non-root user before and after (not read or written).
+- No USBGuard rule, Polkit, D-Bus, udev, systemd, TLP or firewall configuration
+  was changed and no USB authorization mutation was requested. The only host
+  write was the authorized pacman reinstall of the three package files and
+  standard pacman/Snapper transaction hooks.

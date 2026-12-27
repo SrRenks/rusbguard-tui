@@ -1,0 +1,52 @@
+Package build and verification
+
+Date: 2026-12-27
+Package: rusbguard-tui 0.2.0-1 x86_64
+Source archive: generated from the final main tree with the deterministic
+git archive command in docs/packaging.md.
+Build command: makepkg --cleanbuild --noconfirm
+Build tools: Arch packaging tools with Rust/Cargo 1.89.0
+
+Package metadata
+- Name: rusbguard-tui
+- Version: 0.2.0-1
+- Description: Rust terminal interface for USBGuard over D-Bus
+- Architecture: x86_64
+- URL: https://github.com/SrRenks/rusbguard-tui
+- License: MIT
+- Depends on: glibc gcc-libs usbguard dbus
+- No install script
+- Files: /usr/bin/rusbguard-tui (0755 root:root),
+  /usr/share/doc/rusbguard-tui/README.md (0644 root:root),
+  /usr/share/licenses/rusbguard-tui/LICENSE (0644 root:root), plus their
+  directories. No unrelated files.
+
+Package check
+- cargo test suite in check(): 216 tests passed
+  - 182 library unit tests
+  - 3 binary unit tests
+  - 2 capability-boundary tests
+  - 8 private-bus D-Bus contract tests
+  - 9 PTY tests (2 ignored helper entry points)
+  - 12 compile-fail doctests
+
+Installed file hashes (from final source and README)
+- binary 70a8e5111ccb88ef7266f1a0c8653c3d864ed3585e9d94b829b9f2960a9e0bc8
+- README 67e627a482b1a1d8aa5f089f2f38d54c95494d48fac1a44cc4f0088b925cbcdd
+- LICENSE 1c18253a2aed693b74d5e3db12aaf9e145deda0773f3379371f9ab2c73cf0660
+
+Isolated package verification
+- unshare -r pacman root (empty hook dir, host runtime dependencies assumed):
+  install 0.2.0-1 succeeded, files and modes matched package, hashes matched
+  package contents, non-root extracted binary reported rusbguard-tui 0.2.0,
+  removal succeeded, filesystem was clean and package query returned not found.
+- makepkg --verifysource passed against packaging/PKGBUILD.
+
+Host package status
+- The host retains the previously installed rusbguard-tui 0.2.0-1 package
+  (binary sha256 35ac1fbbd67b490365e6e167c2ad3fe71088bfa1f362147ce0314a7d12bb82ef),
+  verified functional after reconstruction: --version 0.2.0, --help exit 0,
+  read-only --probe exit 0 with 16 devices/16 rules and zero reject candidates
+  or parse errors, pacman -Qkk 0 altered files. It was not replaced during this
+  repository-history task to avoid an unnecessary host package change.
+- No USBGuard policy or device authorization was changed.

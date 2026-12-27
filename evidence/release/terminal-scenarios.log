@@ -1,0 +1,36 @@
+date: 2026-12-27T02:52:13-03:00
+binary: target/release/rusbguard-tui
+=== actual tmux session (private socket, 100x30, invalid D-Bus to isolate UI) ===
+┌ USBGuard TUI | D-Bus: disconnected | data: no data ──────────────────────────────────────────────┐
+│  Devices     Events     Rules     Diagnostics     Topology                                       │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Devices (0) | Enter/i details ─────────────────────────────┐┌ Inspector (i toggle, PgUp/PgDn scro┐
+│No fresh device data: waiting for D-Bus or permission. Press││Select a device to inspect it.      │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+│                                                            ││                                    │
+session_alive_after_q=no
+=== actual kitty 0.51.1 under Wayland (temporary config/cache/socket) ===
+kitty 0.51.1 created by Kovid Goyal
+socket_found=1
+--- kitty remote get-text excerpt ---
+┌ USBGuard TUI | D-Bus: disconnected | data: no data ────────────────┐
+│  Devices     Events     Rules     Diagnostics     Topology         │
+└────────────────────────────────────────────────────────────────────┘
+┌ Devices (0) | Enter/i details ─────────────────────────────────────┐
+│No fresh device data: waiting for D-Bus or permission. Press r to re│
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+kitty_alive_after_q=no
+kitty_wait_rc=0
+--- kitty log ---
+[0.171] Could not move child process into a systemd scope: [Errno 22] Failed to call StartTransientUnit: org.freedesktop.DBus.Error.InvalidArgs: Process 71 is a kernel thread, refusing.

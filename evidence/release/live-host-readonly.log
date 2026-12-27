@@ -1,0 +1,60 @@
+date: 2026-12-27T02:45:13-03:00
+=== host services (read-only) ===
+active
+active
+=== --version/--help ===
+rusbguard-tui 0.2.0
+rusbguard-tui 0.2.0
+
+USBGuard D-Bus terminal interface with guarded temporary mutations.
+
+Usage:
+rusbguard-tui           run the TUI
+rusbguard-tui --probe   run one headless read-only D-Bus probe
+rusbguard-tui --version
+rusbguard-tui --help
+
+Color:
+--color <auto|never|always|16|256|truecolor>
+Also honors NO_COLOR and RUSBGUARD_TUI_COLOR.
+
+Run as a non-root user. Refuses effective UID 0. Requires the
+org.usbguard1 D-Bus service and Polkit authorization for mutations.
+Temporary allow/block requires explicit confirmation. Permanent
+device actions and existing-rule removal are disabled.
+=== --probe against real system D-Bus (read-only) ===
+backend=dbus service=org.usbguard1 status=connected
+devices=16 rules=16 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=17 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=18 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=19 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=20 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=21 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=22 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=23 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=24 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=25 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=26 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=27 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=28 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=29 target=allow vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=30 target=block vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=31 target=block vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+device id=32 target=block vid_pid=<host-vid-pid-redacted> name=<host-device-name-redacted> parse=ok reject=clear
+probe_exit=0
+=== live TUI in PTY against real system D-Bus (read-only, q quit) ===
+exit_code= 0
+termios_restored= True
+captured_bytes= 6970
+contains['USBGuard TUI']= False
+contains['Devices']= True
+contains['Topology']= True
+contains['D-Bus: connected']= False
+contains['D-Bus: disconnected']= False
+contains['permission']= True
+contains['STALE']= False
+contains['Mutations unavailable']= True
+--- sanitized visible excerpt ---
+[host device names, identifiers and rendered device rows redacted; read-only TUI exited 0, termios restored, 16 devices/16 rules, zero reject candidates and zero parse errors]
+finished: 2026-12-27T02:45:17-03:00

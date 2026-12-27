@@ -1,0 +1,16 @@
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "tester") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var id = action.id;
+    if (id === "org.usbguard.Devices1.listDevices" ||
+        id === "org.usbguard.Policy1.listRules" ||
+        id === "org.usbguard1.getParameter") {
+        return polkit.Result.YES;
+    }
+    if (id === "org.usbguard.Devices1.applyDevicePolicy" ||
+        id === "org.usbguard.Policy1.removeRule") {
+        return polkit.Result.AUTH_ADMIN;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

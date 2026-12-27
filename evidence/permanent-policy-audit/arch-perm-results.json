@@ -1,0 +1,1123 @@
+{
+  "snapshots": {
+    "initial": {
+      "label": "initial",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t1_empty_before": {
+      "label": "t1_empty_before",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t1_after_temporary_allow": {
+      "label": "t1_after_temporary_allow",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t1_after_permanent_allow": {
+      "label": "t1_after_permanent_allow",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t1_after_daemon_restart": {
+      "label": "t1_after_daemon_restart",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t2_before_permanent_block": {
+      "label": "t2_before_permanent_block",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t2_after_permanent_block": {
+      "label": "t2_after_permanent_block",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t2_after_block_daemon_restart": {
+      "label": "t2_after_block_daemon_restart",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t3_before_denied": {
+      "label": "t3_before_denied",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t3_after_cancel": {
+      "label": "t3_after_cancel",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t3_after_missing_agent": {
+      "label": "t3_after_missing_agent",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t4_broad_rule_before": {
+      "label": "t4_broad_rule_before",
+      "rules_conf": "allow id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t4_after_upsert_replace": {
+      "label": "t4_after_upsert_replace",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t4_after_replace_daemon_restart": {
+      "label": "t4_after_replace_daemon_restart",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t5_multiple_before": {
+      "label": "t5_multiple_before",
+      "rules_conf": "allow id SYNTHETIC:0001\nblock id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n2: block id SYNTHETIC:0001\n",
+      "list_devices": "3: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n6: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 6,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t5_after_multiple": {
+      "label": "t5_after_multiple",
+      "rules_conf": "allow id SYNTHETIC:0001\nblock id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n2: block id SYNTHETIC:0001\n",
+      "list_devices": "3: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n6: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 6,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t6_before_save_failure": {
+      "label": "t6_before_save_failure",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t6_after_save_failure": {
+      "label": "t6_after_save_failure",
+      "rules_conf": "",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t6_after_save_failure_daemon_restart": {
+      "label": "t6_after_save_failure_daemon_restart",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t7_before_timeout": {
+      "label": "t7_before_timeout",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t7_after_timeout_delayed_auth": {
+      "label": "t7_after_timeout_delayed_auth",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t8_before_bridge_loss": {
+      "label": "t8_before_bridge_loss",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t8_after_bridge_loss_restart": {
+      "label": "t8_after_bridge_loss_restart",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t9_before_reboot": {
+      "label": "t9_before_reboot",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t9_before_reboot_applied": {
+      "label": "t9_before_reboot_applied",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "t9_after_full_vm_reboot": {
+      "label": "t9_after_full_vm_reboot",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t1_temporary_vs_permanent": {
+    "temporary_probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "OK 4294967295"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 3 0 0 40"
+    },
+    "permanent_probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "OK 5"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 3 0 1 40"
+    },
+    "before": {
+      "label": "t1_empty_before",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_temporary": {
+      "label": "t1_after_temporary_allow",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_permanent": {
+      "label": "t1_after_permanent_allow",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_daemon_restart": {
+      "label": "t1_after_daemon_restart",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t2_permanent_block": {
+    "probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "OK 5"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 3 1 1 40"
+    },
+    "before": {
+      "label": "t2_before_permanent_block",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t2_after_permanent_block",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_daemon_restart": {
+      "label": "t2_after_block_daemon_restart",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t3_denied_cancel_missing": {
+    "before": {
+      "label": "t3_before_denied",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "cancel_probe": {
+      "ok": true,
+      "cancel": true,
+      "lines": [
+        "ERR FDO(AccessDenied(\"Not authorized.\"))"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py cancel 3 0 1 40"
+    },
+    "after_cancel": {
+      "label": "t3_after_cancel",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "missing_probe": {
+      "ok": true,
+      "lines": [
+        "ERR FDO(AccessDenied(\"Not authorized.\"))"
+      ],
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py missing 3 0 1 40"
+    },
+    "after_missing": {
+      "label": "t3_after_missing_agent",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t4_existing_rule_replacement": {
+    "probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "OK 1"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 4 1 1 40"
+    },
+    "before": {
+      "label": "t4_broad_rule_before",
+      "rules_conf": "allow id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t4_after_upsert_replace",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_daemon_restart": {
+      "label": "t4_after_replace_daemon_restart",
+      "rules_conf": "block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t5_multiple_matching_rules": {
+    "probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "ERR FDO(Failed(\"Rule set upsert: rule: Cannot upsert; multiple matching rules\"))"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 5 0 1 40"
+    },
+    "before": {
+      "label": "t5_multiple_before",
+      "rules_conf": "allow id SYNTHETIC:0001\nblock id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n2: block id SYNTHETIC:0001\n",
+      "list_devices": "3: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n6: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 6,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t5_after_multiple",
+      "rules_conf": "allow id SYNTHETIC:0001\nblock id SYNTHETIC:0001\n",
+      "list_rules": "1: allow id SYNTHETIC:0001\n2: block id SYNTHETIC:0001\n",
+      "list_devices": "3: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n6: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 5,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 6,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t6_save_failure_partial_mutation": {
+    "chattr_output": "CHATTR_RC=0\n----i---------e------- /etc/usbguard/rules.conf\n",
+    "probe": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "ERR FDO(Failed(\"FileRuleSet saving: /etc/usbguard/rules.conf: Operation not permitted\"))"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 3 0 1 40"
+    },
+    "before": {
+      "label": "t6_before_save_failure",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t6_after_save_failure",
+      "rules_conf": "",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_daemon_restart": {
+      "label": "t6_after_save_failure_daemon_restart",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t7_timeout_delayed_persistence": {
+    "probe": {
+      "ok": true,
+      "lines": [
+        "TIMEOUT",
+        "LINGER_DONE"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py timeout_linger 3 12 3 0 1"
+    },
+    "before": {
+      "label": "t7_before_timeout",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t7_after_timeout_delayed_auth",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t8_connection_loss_pending_auth": {
+    "command_output": "{\"ok\": true, \"lines\": [\"ERR FDO(NoReply(\\\"Remote peer disconnected\\\"))\"], \"agent\": \"\\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\\r\\n\\u001b[0mThis USBGuard action needs authorization\\r\\nAuthenticating as: tester\\r\\nPassword: \"}\n",
+    "rules_conf_while_down": "",
+    "before": {
+      "label": "t8_before_bridge_loss",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after": {
+      "label": "t8_after_bridge_loss_restart",
+      "rules_conf": "",
+      "list_rules": "",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  },
+  "t9_full_vm_reboot": {
+    "probe_before_reboot": {
+      "ok": true,
+      "cancel": false,
+      "lines": [
+        "OK 5"
+      ],
+      "agent": "\u001b[1;31m==== AUTHENTICATING FOR org.usbguard.Devices1.applyDevicePolicy ====\r\n\u001b[0mThis USBGuard action needs authorization\r\nAuthenticating as: tester\r\nPassword: ",
+      "rc": 0,
+      "command": "python3 /tmp/probe_driver.py interactive 3 0 1 40"
+    },
+    "before_reboot": {
+      "label": "t9_before_reboot_applied",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "5: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "1: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n2: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n4: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 3,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 4,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    },
+    "after_full_vm_reboot": {
+      "label": "t9_after_full_vm_reboot",
+      "rules_conf": "allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_rules": "1: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" with-interface 03:01:01 with-connect-type \"unknown\"\n",
+      "list_devices": "2: allow id 1d6b:0002 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI2\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb1\" with-interface 09:00:00 with-connect-type \"\"\n3: allow id 1d6b:0003 serial \"SYNTHETIC-QEMU-HOST-SERIAL\" name \"xHCI Host Controller\" hash \"SYNTHETIC-QEMU-HASH-XHCI3-ALT\" parent-hash \"SYNTHETIC-QEMU-PARENT-HASH-ROOT\" via-port \"usb2\" with-interface 09:00:00 with-connect-type \"\"\n4: allow id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-KEYBOARD-SERIAL-1\" name \"QEMU USB Keyboard\" hash \"SYNTHETIC-QEMU-HASH-KEYBOARD-1\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-1\" with-interface 03:01:01 with-connect-type \"unknown\"\n5: block id SYNTHETIC:0001 serial \"SYNTHETIC-QEMU-MOUSE-SERIAL-2\" name \"QEMU USB Mouse\" hash \"SYNTHETIC-QEMU-HASH-MOUSE-2\" parent-hash \"SYNTHETIC-QEMU-HASH-XHCI2\" via-port \"1-2\" with-interface 03:01:02 with-connect-type \"unknown\"\n",
+      "keyboard": {
+        "id": 4,
+        "target": "allow",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "mouse": {
+        "id": 5,
+        "target": "block",
+        "vid_pid": "SYNTHETIC:0001"
+      },
+      "services": [
+        "active",
+        "active"
+      ]
+    }
+  }
+}

@@ -1,0 +1,696 @@
+=== src/DBus/DBusInterface.xml:140-164 ===
+   140
+   141	    <!--
+   142	      applyDevicePolicy:
+   143	       @id: Device id of the device to authorize.
+   144	       @target: Device authorization target in numerical form.
+   145	                0 = Allow. 1 = Block. 2 = Reject.
+   146	       @permanent: A boolean flag specifying whether an allow rule should be appended to the policy.
+   147	       @rule_id: If permanent was set to true, the method will return an ID of the rule that was
+   148	                 modified or created because of this request.
+   149
+   150	      Apply an authorization target to a device.
+   151
+   152	      If the permanent flag is set to True, a rule will be appended to the policy or an exiting device
+   153	      rule will be modified in order to permanently store the authorization decision.
+   154
+   155	      Successful execution of this method will cause the DevicePolicyChanged signal to be broadcasted if
+   156	      the device authorization target was different from the applied target.
+   157	      -->
+   158	    <method name="applyDevicePolicy">
+   159	      <arg name="id" direction="in" type="u"/>
+   160	      <arg name="target" direction="in" type="u"/>
+   161	      <arg name="permanent" direction="in" type="b"/>
+   162	      <arg name="rule_id" direction="out" type="u"/>
+   163	    </method>
+   164
+=== src/DBus/DBusBridge.cpp:248-270 ===
+   248	    }
+   249
+   250	    if (method_name == "applyDevicePolicy") {
+   251	      GDBusError authErrorCode = G_DBUS_ERROR_FAILED;
+   252	      const gchar* authErrorMessage = NULL;
+   253
+   254	      if (! isAuthorizedByPolkit(invocation, &authErrorCode, &authErrorMessage)) {
+   255	        g_dbus_method_invocation_return_error_literal(invocation, G_DBUS_ERROR, authErrorCode, authErrorMessage);
+   256	        return;
+   257	      }
+   258
+   259	      uint32_t device_id = 0;
+   260	      uint32_t target_integer = 0;
+   261	      gboolean permanent = false;
+   262	      g_variant_get(parameters, "(uub)", &device_id, &target_integer, &permanent);
+   263	      USBGUARD_LOG(Debug) << "DBus: applyDevicePolicy: Parsed device_id: " << device_id << " target_integer: " << target_integer <<
+   264	        " and permanent: " << permanent;
+   265	      const Rule::Target target = Rule::targetFromInteger(target_integer);
+   266	      const uint32_t rule_id = applyDevicePolicy(device_id, target, permanent);
+   267	      g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", rule_id));
+   268	      return;
+   269	    }
+   270
+=== src/DBus/DBusBridge.cpp:520-560 ===
+   520	    GDBusMessage* const message = g_dbus_method_invocation_get_message (invocation);
+   521	    const PolkitCheckAuthorizationFlags flags = (g_dbus_message_get_flags (message) &
+   522	        G_DBUS_MESSAGE_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION)
+   523	      ? POLKIT_CHECK_AUTHORIZATION_FLAGS_ALLOW_USER_INTERACTION
+   524	      : POLKIT_CHECK_AUTHORIZATION_FLAGS_NONE;
+   525	    PolkitAuthorizationResult* const result = polkit_authority_check_authorization_sync
+   526	      (authority,
+   527	        subject,
+   528	        action_id.str().c_str(),
+   529	        details,
+   530	        flags,
+   531	        /*cancellable=*/ NULL,
+   532	        &error);
+   533
+   534	    if (! result) {
+   535	      USBGUARD_LOG(Trace) << "Failed to check back with Polkit for authoriation: " << formatGError(error) << ".";
+   536	      *authErrorCode = G_DBUS_ERROR_AUTH_FAILED;
+   537	      *authErrorMessage = "Failed to check back with Polkit for authoriation.";
+   538	      g_error_free(error);
+   539	      g_object_unref(details);
+   540	      g_object_unref(authority);
+   541	      g_object_unref(subject);
+   542	      return false;
+   543	    }
+   544
+   545	    gboolean isAuthorized = polkit_authorization_result_get_is_authorized(result);
+   546	    USBGUARD_LOG(Trace) << (isAuthorized ? "Authorized" : "Not authorized") << ".";
+   547
+   548	    if (! isAuthorized) {
+   549	      *authErrorCode = G_DBUS_ERROR_ACCESS_DENIED;
+   550	      *authErrorMessage = "Not authorized.";
+   551	    }
+   552
+   553	    g_object_unref(result);
+   554	    g_object_unref(details);
+   555	    g_object_unref(authority);
+   556	    g_object_unref(subject);
+   557	    return isAuthorized;
+   558	  }
+   559	} /* namespace usbguard */
+   560
+=== src/Daemon/Daemon.cpp:690-708 ===
+   690	   * Return the id of the updated or new rule.
+   691	   */
+   692	  uint32_t Daemon::upsertRule(const std::string& match_spec,
+   693	    const std::string& rule_spec,
+   694	    const bool parent_insensitive)
+   695	  {
+   696	    USBGUARD_LOG(Trace) << "entry:"
+   697	      << " match_spec=" << match_spec
+   698	      << " rule_spec=" << rule_spec
+   699	      << " parent_insensitive=" << parent_insensitive;
+   700	    const Rule match_rule = Rule::fromString(match_spec);
+   701	    const Rule new_rule = Rule::fromString(rule_spec);
+   702	    const uint32_t id = _policy.upsertRule(match_rule, new_rule, parent_insensitive);
+   703
+   704	    if (_config.hasSettingValue("RuleFile")) {
+   705	      _policy.save();
+   706	    }
+   707
+   708	    USBGUARD_LOG(Trace) << "return: id=" << id;
+=== src/Daemon/Daemon.cpp:794-813 ===
+   794	  }
+   795
+   796	  uint32_t Daemon::applyDevicePolicy(uint32_t id, Rule::Target target, bool permanent)
+   797	  {
+   798	    USBGUARD_LOG(Trace) << "entry:"
+   799	      << " id=" << id
+   800	      << " target=" << Rule::targetToString(target)
+   801	      << " permanent=" << permanent;
+   802	    std::shared_ptr<Device> device = _dm->getDevice(id);
+   803	    std::shared_ptr<Rule> rule;
+   804
+   805	    if (permanent) {
+   806	      rule = upsertDeviceRule(id, target);
+   807	    }
+   808	    else {
+   809	      rule = std::make_shared<Rule>();
+   810	      rule->setTarget(target);
+   811	    }
+   812
+   813	    dmApplyDevicePolicy(device, rule);
+=== src/Daemon/Daemon.cpp:1008-1062 ===
+  1008	  }
+  1009
+  1010	  std::shared_ptr<Rule> Daemon::upsertDeviceRule(uint32_t id, Rule::Target target)
+  1011	  {
+  1012	    USBGUARD_LOG(Trace) << "entry:"
+  1013	      << "id=" << id
+  1014	      << "target=" << Rule::targetToString(target);
+  1015	    std::shared_ptr<Device> device = _dm->getDevice(id);
+  1016	    bool with_port = true && _device_rules_with_port;
+  1017	    bool with_parent_hash = true;
+  1018
+  1019	    /*
+  1020	     * Generate a port specific or agnostic rule depending on the target
+  1021	     */
+  1022	    switch (target) {
+  1023	    case Rule::Target::Allow:
+  1024	      with_port = true && with_port;
+  1025	      with_parent_hash = true;
+  1026	      break;
+  1027
+  1028	    case Rule::Target::Block:
+  1029	      /*
+  1030	       * Block the device using a port agnostic rule, so that the same device
+  1031	       * inserted in a different port is still blocked. Note that allowDevice
+  1032	       * generates a port specific rule and the same device won't be allowed
+  1033	       * when inserted in a different port.
+  1034	       */
+  1035	      with_port = false;
+  1036	      with_parent_hash = false;
+  1037	      break;
+  1038
+  1039	    case Rule::Target::Reject:
+  1040	      /*
+  1041	       * Reject the device using a port agnostic port. When we explicitly
+  1042	       * reject a device, we don't want to reject it again when the same
+  1043	       * device is inserted in a different port.
+  1044	       */
+  1045	      with_port = false;
+  1046	      with_parent_hash = false;
+  1047	      break;
+  1048
+  1049	    case Rule::Target::Invalid:
+  1050	    case Rule::Target::Empty:
+  1051	    case Rule::Target::Unknown:
+  1052	    case Rule::Target::Match:
+  1053	    case Rule::Target::Device:
+  1054	    default:
+  1055	      throw Exception("upsertDeviceRule", "device rule", "Invalid target");
+  1056	    }
+  1057
+  1058	    /* Generate a match rule for upsert */
+  1059	    std::shared_ptr<Rule> match_rule = device->getDeviceRule(/*with-port=*/false,
+  1060	        /*with-parent-hash=*/false,
+  1061	        /*match_rule=*/true);
+  1062	    const std::string match_spec = match_rule->toString();
+=== src/Library/public/usbguard/RuleSet.cpp:128-165 ===
+   128	  uint32_t RuleSet::upsertRule(const Rule& match_rule, const Rule& new_rule, const bool parent_insensitive)
+   129	  {
+   130	    std::unique_lock<std::mutex> op_lock(_op_mutex);
+   131	    std::shared_ptr<Rule> matching_rule;
+   132
+   133	    for (auto& rule_ptr : _rules) {
+   134	      if (rule_ptr->internal()->appliesTo(match_rule, parent_insensitive)) {
+   135	        if (!matching_rule) {
+   136	          matching_rule = rule_ptr;
+   137	        }
+   138	        else {
+   139	          throw Exception("Rule set upsert", "rule", "Cannot upsert; multiple matching rules");
+   140	        }
+   141	      }
+   142	    }
+   143
+   144	    if (matching_rule) {
+   145	      const uint32_t id = matching_rule->getRuleID();
+   146	      *matching_rule = new_rule;
+   147	      matching_rule->setRuleID(id);
+   148	      return id;
+   149	    }
+   150	    else {
+   151	      return Rule::DefaultID;
+   152	    }
+   153	  }
+   154
+   155	  std::shared_ptr<Rule> RuleSet::getRule(uint32_t id)
+   156	  {
+   157	    std::unique_lock<std::mutex> op_lock(_op_mutex);
+   158
+   159	    for (auto const& rule : _rules) {
+   160	      if (rule->getRuleID() == id) {
+   161	        return rule;
+   162	      }
+   163	    }
+   164
+   165	    throw Exception("Rule set lookup", "rule id", "id doesn't exist");
+=== src/Library/public/usbguard/RuleSet.cpp:245-259 ===
+   245
+   246	  bool RuleSet::isWritable()
+   247	  {
+   248	    return _writable;
+   249	  }
+   250
+   251	  void RuleSet::serialize(std::ostream& stream) const
+   252	  {
+   253	    std::unique_lock<std::mutex> op_lock(_op_mutex);
+   254
+   255	    for (auto const& rule : _rules) {
+   256	      std::string rule_string = rule->toString();
+   257	      stream << rule_string << std::endl;
+   258	    }
+   259	  }
+=== src/Library/RulePrivate.cpp:69-97 ===
+    69	  bool RulePrivate::appliesTo(const Rule& rhs, bool parent_insensitive) const
+    70	  {
+    71	    /*
+    72	     * This method checks whether the rule referenced by rhs belongs to
+    73	     * a set defined by this rule.
+    74	     */
+    75	    USBGUARD_LOG(Trace) << "entry:"
+    76	      << " rhs=" << rhs.toString()
+    77	      << " parent_insensitive=" << parent_insensitive;
+    78	    bool applies = false;
+    79
+    80	    if (!_device_id.appliesTo(rhs.internal()->_device_id) ||
+    81	      !_serial.appliesTo(rhs.internal()->_serial) ||
+    82	      !_with_connect_type.appliesTo(rhs.internal()->_with_connect_type) ||
+    83	      !_name.appliesTo(rhs.internal()->_name) ||
+    84	      !_hash.appliesTo(rhs.internal()->_hash) ||
+    85	      !(parent_insensitive || _parent_hash.appliesTo(rhs.internal()->_parent_hash)) ||
+    86	      !(parent_insensitive || _via_port.appliesTo(rhs.internal()->_via_port)) ||
+    87	      !_with_interface.appliesTo(rhs.internal()->_with_interface)) {
+    88	      applies = false;
+    89	    }
+    90	    else {
+    91	      applies = true;
+    92	    }
+    93
+    94	    USBGUARD_LOG(Trace) << "return:"
+    95	      << " applies=" << applies;
+    96	    return applies;
+    97	  }
+=== src/Library/DevicePrivate.cpp:77-125 ===
+    77	  std::shared_ptr<Rule> DevicePrivate::getDeviceRule(const bool with_port, const bool with_parent_hash, const bool match_rule)
+    78	  {
+    79	    USBGUARD_LOG(Trace) << "entry: "
+    80	      << " with_port=" << with_port
+    81	      << " with_parent_hash=" << with_parent_hash
+    82	      << " match_rule=" << match_rule;
+    83	    std::shared_ptr<Rule> device_rule = std::make_shared<Rule>();
+    84	    std::unique_lock<std::mutex> device_lock(refDeviceMutex());
+    85	    device_rule->setRuleID(_id);
+    86
+    87	    if (match_rule) {
+    88	      device_rule->setTarget(Rule::Target::Match);
+    89	    }
+    90	    else {
+    91	      device_rule->setTarget(_target);
+    92	    }
+    93
+    94	    device_rule->setDeviceID(_device_id);
+    95	    device_rule->setSerial(_serial_number);
+    96	    device_rule->setWithConnectType(_connect_type);
+    97
+    98	    if (with_port) {
+    99	      device_rule->setViaPort(_port);
+   100	    }
+   101
+   102	    device_rule->attributeWithInterface().set(getInterfaceTypes(), Rule::SetOperator::Equals);
+   103	    device_rule->setName(_name);
+   104	    device_rule->setHash(getHash());
+   105
+   106	    if (with_parent_hash) {
+   107	      if (!_parent_hash.empty()) {
+   108	        device_rule->setParentHash(_parent_hash);
+   109	      }
+   110	      else {
+   111	        if (_parent_id != Rule::RootID) {
+   112	          auto parent_device = manager().getDevice(_parent_id);
+   113	          device_rule->setParentHash(parent_device->getHash());
+   114	        }
+   115	        else {
+   116	          throw std::runtime_error("Cannot generate device rule: parent hash value not available");
+   117	        }
+   118	      }
+   119	    }
+   120
+   121	    USBGUARD_LOG(Trace) << "return:"
+   122	      << " device_rule=" << device_rule->toString();
+   123	    return device_rule;
+   124	  }
+   125
+=== src/Library/IPCServerPrivate.cpp:417-464 ===
+   417	      }
+   418
+   419	      USBGUARD_LOG(Debug) << "Handling IPC payload of type=" << payload_type
+   420	        << " size=" << payload_size;
+   421	      auto response = server->handleIPCPayload(payload_type, payload, access_control);
+   422
+   423	      if (response) {
+   424	        USBGUARD_LOG(Debug) << "Sending response to client_pid=" << client_pid;
+   425	        qbIPCSendMessage(conn, response);
+   426	      }
+   427	    }
+   428	    catch (const IPCException& ex) {
+   429	      USBGUARD_LOG(Warning) << "IPC: client_pid=" << client_pid
+   430	        << ": IPC exception: " << ex.message();
+   431	      qbIPCSendMessage(conn, IPC::IPCExceptionToMessage(ex));
+   432	      /* FALLTHROUGH */
+   433	    }
+   434	    catch (const Exception& ex) {
+   435	      USBGUARD_LOG(Warning) << "IPC: client_pid=" << client_pid
+   436	        << ": Exception: " << ex.message();
+   437	      client_disconnect = true;
+   438	      /* FALLTHROUGH */
+   439	    }
+   440	    catch (const std::exception& ex) {
+   441	      USBGUARD_LOG(Warning) << "IPC: client_pid=" << client_pid
+   442	        << ": Exception: " << ex.what();
+   443	      client_disconnect = true;
+   444	      /* FALLTHROUGH */
+   445	    }
+   446	    catch (...) {
+   447	      USBGUARD_LOG(Warning) << "IPC: client_pid=" << client_pid
+   448	        << ": Unknown exception.";
+   449	      client_disconnect = true;
+   450	      /* FALLTHROUGH */
+   451	    }
+   452
+   453	    if (client_disconnect) {
+   454	      USBGUARD_LOG(Warning) << "IPC: client_pid=" << client_pid
+   455	        << ": Disconnecting client.";
+   456	      qb_ipcs_disconnect(conn);
+   457	      return -1;
+   458	    }
+   459	    else {
+   460	      qb_ipcs_connection_unref(conn);
+   461	    }
+   462
+   463	    return 0;
+   464	  }
+=== src/DBus/gdbus-server.cpp:66-77 ===
+    66	  try {
+    67	    dbus_bridge->handleMethodCall(interface_name, method_name, parameters, invocation);
+    68	  }
+    69	  catch (std::exception& ex) {
+    70	    g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR,
+    71	      G_DBUS_ERROR_FAILED, "Exception: %s", ex.what());
+    72	  }
+    73	  catch (...) {
+    74	    g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR,
+    75	      G_DBUS_ERROR_FAILED, "BUG: Unknown exception; method call failed for unknown reasons.");
+    76	  }
+    77	}
+=== src/Daemon/FileRuleSet.cpp:45-70 ===
+    45	  {
+    46	    *this = rhs;
+    47	  }
+    48
+    49	  const FileRuleSet& FileRuleSet::operator=(const FileRuleSet& rhs)
+    50	  {
+    51	    RuleSet::operator = (rhs);
+    52	    return *this;
+    53	  }
+    54
+    55
+    56	  void FileRuleSet::load()
+    57	  {
+    58	    if (!isWritable()) {
+    59	      USBGUARD_LOG(Info) << "RuleSet is not writable";
+    60	      return;
+    61	    }
+    62
+    63	    load(_rulesPath);
+    64	  }
+    65
+    66	  void FileRuleSet::save()
+    67	  {
+    68	    save(_rulesPath);
+    69	  }
+    70
+=== src/Library/public/usbguard/Rule.cpp:35-42 ===
+    35
+    36	  const uint32_t Rule::RootID = std::numeric_limits<uint32_t>::min();
+    37	  const uint32_t Rule::DefaultID = std::numeric_limits<uint32_t>::max();
+    38	  const uint32_t Rule::LastID = std::numeric_limits<uint32_t>::max() - 2;
+    39	  const uint32_t Rule::ImplicitID = std::numeric_limits<uint32_t>::max() - 1;
+    40
+    41	  Rule::Rule()
+    42	    : d_pointer(usbguard::make_unique<RulePrivate>())
+=== src/DBus/org.usbguard1.policy:1-80 ===
+     1	<?xml version="1.0" encoding="UTF-8"?>
+     2	<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+     3	        "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+     4
+     5	<policyconfig>
+     6	  <vendor>The USBGuard Project</vendor>
+     7	  <vendor_url>https://github.org/USBGuard/usbguard</vendor_url>
+     8
+     9	  <action id="org.usbguard.Policy1.listRules">
+    10	    <description>List the rule set (policy) used by the USBGuard daemon</description>
+    11	    <message>Prevents listing the USBGuard policy</message>
+    12	    <defaults>
+    13	      <allow_inactive>no</allow_inactive>
+    14	      <allow_active>yes</allow_active>
+    15	    </defaults>
+    16	  </action>
+    17
+    18	  <action id="org.usbguard.Policy1.appendRule">
+    19	    <description>Append a new rule to the policy</description>
+    20	    <message>Prevents appending rules to the USBGuard policy</message>
+    21	    <defaults>
+    22	      <allow_inactive>no</allow_inactive>
+    23	      <allow_active>auth_admin</allow_active>
+    24	    </defaults>
+    25	  </action>
+    26
+    27	  <action id="org.usbguard.Policy1.removeRule">
+    28	    <description>Remove a rule from the policy</description>
+    29	    <message>Prevents removing rules from the USBGuard policy</message>
+    30	    <defaults>
+    31	      <allow_inactive>no</allow_inactive>
+    32	      <allow_active>auth_admin</allow_active>
+    33	    </defaults>
+    34	  </action>
+    35
+    36	  <action id="org.usbguard.Devices1.applyDevicePolicy">
+    37	    <description>Apply a policy to a device in USBGuard</description>
+    38	    <message>Prevents applying a policy to a device in USBGuard</message>
+    39	    <defaults>
+    40	      <allow_inactive>no</allow_inactive>
+    41	      <allow_active>auth_admin</allow_active>
+    42	    </defaults>
+    43	  </action>
+    44
+    45	  <action id="org.usbguard.Devices1.listDevices">
+    46	    <description>List all USB devices recognized by the USBGuard daemon</description>
+    47	    <message>Prevents listing USB devices recognized by the USBGuard daemon</message>
+    48	    <defaults>
+    49	      <allow_inactive>no</allow_inactive>
+    50	      <allow_active>yes</allow_active>
+    51	    </defaults>
+    52	  </action>
+    53
+    54	  <action id="org.usbguard1.getParameter">
+    55	    <description>Get the value of a runtime parameter</description>
+    56	    <message>Prevents getting values of runtime USBGuard parameters</message>
+    57	    <defaults>
+    58	      <allow_inactive>no</allow_inactive>
+    59	      <allow_active>yes</allow_active>
+    60	    </defaults>
+    61	  </action>
+    62
+    63	  <action id="org.usbguard1.setParameter">
+    64	    <description>Set the value of a runtime parameter</description>
+    65	    <message>Prevents setting values of runtime USBGuard parameters</message>
+    66	    <defaults>
+    67	      <allow_inactive>no</allow_inactive>
+    68	      <allow_active>auth_admin</allow_active>
+    69	    </defaults>
+    70	  </action>
+    71	</policyconfig>
+    72
+=== src/Library/public/usbguard/Policy.cpp:100-135 ===
+   100	   * match-rule is Rule object with match target, it is also constructed from the same device as
+   101	   * the new-rule but it contains minimal subset of attributes
+   102	   * we are trying to match our match-rule against each rule in all rulesets
+   103	   * if our match-rule can be applied to some rule in a ruleset
+   104	   * we will replace the matched rule with our new-rule so we are basically
+   105	   * doing an update of existing rule in case when it differs in
+   106	   * ports, parent or perhaps some other attributes that are not specifying
+   107	   * device itself
+   108	   */
+   109	  uint32_t Policy::upsertRule(const Rule& match_rule, const Rule& new_rule, const bool parent_insensitive)
+   110	  {
+   111	    if (_rulesets_ptr.empty()) {
+   112	      throw Exception("Policy upsert", "rule", "There is no ruleset to upsert into");
+   113	    }
+   114
+   115	    for (auto ruleset : _rulesets_ptr) {
+   116	      uint32_t id = ruleset->upsertRule(match_rule, new_rule, parent_insensitive);
+   117
+   118	      if (id == Rule::DefaultID) {
+   119	        continue;
+   120	      }
+   121	      else {
+   122	        return id;
+   123	      }
+   124	    }
+   125
+   126	    return _rulesets_ptr.back()->appendRule(new_rule, Rule::LastID, /*lock*/true);
+   127	  }
+   128
+   129	  std::shared_ptr<Rule> Policy::getRule(uint32_t id)
+   130	  {
+   131	    for (auto ruleset_item : _rulesets_ptr) {
+   132	      try {
+   133	        return ruleset_item->getRule(id);
+   134	      }
+   135	      catch (const std::exception& e) {
+=== src/Library/public/usbguard/Policy.cpp:205,225 ===
+   205
+   206	    case Policy::EventType::Update:
+   207	      return "Update";
+   208
+   209	    case Policy::EventType::Remove:
+   210	      return "Remove";
+   211
+   212	    default:
+   213	      throw USBGUARD_BUG("unknown Policy::EventType value");
+   214	    }
+   215	  }
+   216
+   217	  void Policy::save(void)
+   218	  {
+   219	    for (auto ruleset : _rulesets_ptr) {
+   220	      ruleset->save();
+   221	    }
+   222	  }
+   223	} /* namespace usbguard */
+   224
+   225	/* vim: set ts=2 sw=2 et */
+=== src/Daemon/Daemon.cpp:751,778 ===
+   751	  uint32_t Daemon::appendRule(const std::string& rule_spec,
+   752	    uint32_t parent_id, bool permanent)
+   753	  {
+   754	    USBGUARD_LOG(Trace) << "entry:"
+   755	      << " rule_spec=" << rule_spec
+   756	      << " parent_id=" << parent_id;
+   757	    const Rule rule = Rule::fromString(rule_spec);
+   758	    /* TODO: reevaluate the firewall rules for all active devices */
+   759	    const uint32_t id = _policy.appendRule(rule, parent_id);
+   760
+   761	    if ((_config.hasSettingValue("RuleFile") || _config.hasSettingValue("RuleFolder")) && permanent) {
+   762	      _policy.save();
+   763	    }
+   764
+   765	    USBGUARD_LOG(Trace) << "return: id=" << id;
+   766	    return id;
+   767	  }
+   768
+   769	  void Daemon::removeRule(uint32_t id)
+   770	  {
+   771	    USBGUARD_LOG(Trace) << "id=" << id;
+   772	    _policy.removeRule(id);
+   773
+   774	    if (_config.hasSettingValue("RuleFile") || _config.hasSettingValue("RuleFolder")) {
+   775	      _policy.save();
+   776	    }
+   777	  }
+   778
+=== usbguard-daemon.conf.in:1,45 ===
+     1	#
+     2	# Rule set file path.
+     3	#
+     4	# The USBGuard daemon will use this file to load the policy
+     5	# rule set from it and to write new rules received via the
+     6	# IPC interface.
+     7	#
+     8	# RuleFile=/path/to/rules.conf
+     9	#
+    10	RuleFile=%sysconfdir%/usbguard/rules.conf
+    11
+    12	#
+    13	# Rule set folder path.
+    14	#
+    15	# The USBGuard daemon will use this folder to load the policy
+    16	# rule set from it and to write new rules received via the
+    17	# IPC interface. Usually, we set the option to
+    18	# /etc/usbguard/rules.d/. The USBGuard daemon is supposed to
+    19	# behave like any other standard Linux daemon therefore it
+    20	# loads rule files in alpha-numeric order. File names inside
+    21	# RuleFolder directory should start with a two-digit number
+    22	# prefix indicating the position, in which the rules are
+    23	# scanned by the daemon.
+    24	#
+    25	# RuleFolder=/path/to/rulesfolder/
+    26	#
+    27	RuleFolder=%sysconfdir%/usbguard/rules.d/
+    28
+    29
+    30
+    31	#
+    32	# Implicit policy target.
+    33	#
+    34	# How to treat devices that don't match any rule in the
+    35	# policy. One of:
+    36	#
+    37	# * allow  - authorize the device
+    38	# * block  - block the device
+    39	# * reject - remove the device
+    40	#
+    41	ImplicitPolicyTarget=block
+    42
+    43	#
+    44	# Present device policy.
+    45	#
+=== doc/man/usbguard-daemon.conf.5.adoc:16,42 ===
+    16
+    17	== OPTIONS
+    18	*RuleFile*='path'::
+    19	    The USBGuard daemon will use this file to load the policy rule set from it
+    20	    and to write new rules received via the IPC interface.
+    21	    Default: %sysconfdir%/usbguard/rules.conf
+    22
+    23	*RuleFolder*='path'::
+    24	    The USBGuard daemon will use this folder to load the policy rule set from
+    25	    it and to write new rules received via the IPC interface. Usually, we set
+    26	    the option to `/etc/usbguard/rules.d/`. The USBGuard daemon is supposed to
+    27	    behave like any other standard Linux daemon therefore it loads rule files in
+    28	    alpha-numeric order. File names inside `RuleFolder` directory should start
+    29	    with a two-digit number prefix indicating the position, in which the rules
+    30	    are scanned by the daemon. Using RuleFile and RuleFolder at the same time is
+    31	    permitted. However, modification of the permanent policy is not possible if
+    32	    one of the following conditions are met:
+    33	    ** Neither RuleFile nor RuleFolder are specified.
+    34	    ** RuleFile is not specified, RuleFolder is but it does not contain any files,
+    35	       where we could save permanent rules.
+    36
+    37	*ImplicitPolicyTarget*='target'::
+    38	    How to treat USB devices that don't match any rule in the policy. Target
+    39	    should be one of `allow`, `block` or `reject` (logically remove the device
+    40	    node from the system).
+    41	    Default: block
+    42
+=== src/Daemon/FileRuleSet.cpp:55,75 ===
+    55
+    56	  void FileRuleSet::load()
+    57	  {
+    58	    if (!isWritable()) {
+    59	      USBGUARD_LOG(Info) << "RuleSet is not writable";
+    60	      return;
+    61	    }
+    62
+    63	    load(_rulesPath);
+    64	  }
+    65
+    66	  void FileRuleSet::save()
+    67	  {
+    68	    save(_rulesPath);
+    69	  }
+    70
+    71	  void FileRuleSet::setRulesPath(const std::string& path)
+    72	  {
+    73	    _rulesPath = path;
+    74	  }
+    75
+
+=== src/Daemon/FileRuleSet.cpp:105-119 ===
+   105	  void FileRuleSet::save(const std::string& path) const
+   106	  {
+   107	    std::ofstream stream(path, std::fstream::trunc);
+   108
+   109	    if (!stream.is_open()) {
+   110	      throw ErrnoException("FileRuleSet saving", path, errno);
+   111	    }
+   112
+   113	    save(stream);
+   114	  }
+   115
+   116	  void FileRuleSet::save(std::ostream& stream) const
+   117	  {
+   118	    serialize(stream);
+   119	  }

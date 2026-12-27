@@ -1,0 +1,470 @@
+[04:14:11] boot Arch ISO
+HTTP_PORT=45929
+[04:15:46] SSH[root] rc=0: cat /etc/os-release | head -4; uname -r; loginctl list-sessions --no-legend
+NAME="Arch Linux"
+PRETTY_NAME="Arch Linux"
+ID=arch
+BUILD_ID=rolling
+7.3.6-arch1-2
+1 0 root seat0 668 user-early    tty1  no -
+2 0 root -     690 manager-early -     no -
+3 0 root -     669 user-early    ttyS0 no -
+5 0 root -     828 user          -     no -
+
+[04:16:25] SSH[root] rc=0: pacman-key --init && pacman-key --populate archlinux >/tmp/key.log 2>&1; pacman -Sy --noconfirm --needed usbguard curl >/tmp/pac.log 2>&1; echo PAC_RC=$?; tail -5 /tmp/pac.log
+PAC_RC=0
+:: Running post-transaction hooks...
+(1/4) Creating temporary files...
+(2/4) Reloading system manager configuration...
+(3/4) Arming ConditionNeedsUpdate...
+(4/4) Reloading system bus configuration...
+
+[04:16:25] SSH_STDERR
+gpg: checking the trustdb
+gpg: Note: third-party key signatures using the SHA1 algorithm are rejected
+gpg: (use option "--allow-weak-key-signatures" to override)
+gpg: marginals needed: 3  completes needed: 1  trust model: pgp
+gpg: depth: 0  valid:   1  signed:   0  trust: 0-, 0q, 0n, 0m, 0f, 1u
+[04:16:25] SSH[root] rc=0: python3 --version; pacman -Q usbguard dbus polkit systemd python curl | head -20
+Python 3.14.10
+usbguard 1.1.4-14
+dbus 1.16.4-1
+polkit 128-1
+systemd 262.2-1
+python 3.14.10-1
+curl 8.24.0-1
+
+[04:16:26] SSH[root] rc=0: mkdir -p /etc/usbguard; ls -l /etc/polkit-1/rules.d; echo "--- policy defaults ---"; grep -A3 "<defaults>" /usr/share/polkit-1/actions/org.usbguard1.policy | grep -E "allow_|action" | head -30; echo "--- dbus activation ---"; cat /usr/share/dbus-1/system-services/org.usbguard1.service; echo "--- rules file ---"; cat /etc/usbguard/rules.conf
+total 0
+--- policy defaults ---
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+--- dbus activation ---
+[D-BUS Service]
+Name=org.usbguard1
+Exec=/usr/bin/usbguard-dbus --system
+SystemdService=dbus-org.usbguard.service
+
+--- rules file ---
+
+[04:16:27] SSH[root] rc=0: useradd -m -s /bin/bash tester && echo 'tester:<test-password>' | chpasswd && usermod -aG wheel tester; useradd -m -s /bin/bash viewer && echo 'viewer:<test-password>' | chpasswd; for u in tester viewer; do mkdir -p /home/$u/.ssh; echo 'ssh-ed25519 <temporary-guest-key-redacted>' > /home/$u/.ssh/authorized_keys; chmod 700 /home/$u/.ssh; chmod 600 /home/$u/.ssh/authorized_keys; chown -R $u:$u /home/$u/.ssh; done; id tester; id viewer
+uid=1000(tester) gid=1000(tester) groups=1000(tester),998(wheel)
+uid=1001(viewer) gid=1001(viewer) groups=1001(viewer)
+
+[04:16:27] SSH[root] rc=0: echo IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwppbXBvcnQgb3MKaW1wb3J0IHB3ZAppbXBvcnQgc3VicHJvY2VzcwppbXBvcnQgdGltZQppbXBvcnQgdHJhY2ViYWNrCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKdXNlciA9IHB3ZC5nZXRwd3VpZChvcy5nZXRldWlkKCkpLnB3X25hbWUKYmFzZSA9IFBhdGgoZicvcnVuL3J1c2JndWFyZC97dXNlcn0nKQpiYXNlLm1rZGlyKHBhcmVudHM9VHJ1ZSwgZXhpc3Rfb2s9VHJ1ZSkKKGJhc2UgLyAncmVhZHknKS53cml0ZV90ZXh0KGYne3VzZXJ9IHtvcy5nZXRwaWQoKX1cbicpCmxvZyA9IGJhc2UgLyAnYWdlbnQubG9nJwpkZWYgbG9nX2xpbmUodGV4dCk6CiAgICB3aXRoIGxvZy5vcGVuKCdhJykgYXMgaGFuZGxlOgogICAgICAgIGhhbmRsZS53cml0ZShmJ3t0aW1lLnRpbWUoKTouM2Z9IHt0ZXh0fVxuJykKd2hpbGUgVHJ1ZToKICAgIGNtZF9maWxlID0gYmFzZSAvICdjbWQnCiAgICBpZiBjbWRfZmlsZS5leGlzdHMoKToKICAgICAgICB0cnk6CiAgICAgICAgICAgIGNvbW1hbmQgPSBjbWRfZmlsZS5yZWFkX3RleHQoKS5zdHJpcCgpCiAgICAgICAgZXhjZXB0IE9TRXJyb3I6CiAgICAgICAgICAgIHRpbWUuc2xlZXAoMC4xKQogICAgICAgICAgICBjb250aW51ZQogICAgICAgIHRyeToKICAgICAgICAgICAgY21kX2ZpbGUudW5saW5rKCkKICAgICAgICBleGNlcHQgT1NFcnJvcjoKICAgICAgICAgICAgY29udGludWUKICAgICAgICBpZiBjb21tYW5kOgogICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICBsb2dfbGluZShmJ3N0YXJ0IGxlbj17bGVuKGNvbW1hbmQpfSBmaXJzdD17Y29tbWFuZFs6ODBdIXJ9JykKICAgICAgICAgICAgICAgIHJlc3VsdCA9IHN1YnByb2Nlc3MucnVuKFsnL2Jpbi9iYXNoJywgJy1jJywgY29tbWFuZF0sIGNhcHR1cmVfb3V0cHV0PVRydWUsIHRleHQ9VHJ1ZSwgZW52PXsqKm9zLmVudmlyb24sICdSVVNCR1VBUkRfU0VTU0lPTl9BR0VOVCc6ICcxJ30pCiAgICAgICAgICAgICAgICBsb2dfbGluZShmJ2ZpbmlzaCByYz17cmVzdWx0LnJldHVybmNvZGV9IG91dD17bGVuKHJlc3VsdC5zdGRvdXQgb3IgIiIpfSBlcnI9e2xlbihyZXN1bHQuc3RkZXJyIG9yICIiKX0nKQogICAgICAgICAgICAgICAgdG1wX291dCA9IGJhc2UgLyAnb3V0LnRtcCcKICAgICAgICAgICAgICAgIHRtcF9yYyA9IGJhc2UgLyAncmMudG1wJwogICAgICAgICAgICAgICAgdG1wX291dC53cml0ZV90ZXh0KChyZXN1bHQuc3Rkb3V0IG9yICcnKSArIChyZXN1bHQuc3RkZXJyIG9yICcnKSkKICAgICAgICAgICAgICAgIHRtcF9yYy53cml0ZV90ZXh0KHN0cihyZXN1bHQucmV0dXJuY29kZSkpCiAgICAgICAgICAgICAgICB0bXBfb3V0LnJlcGxhY2UoYmFzZSAvICdvdXQnKQogICAgICAgICAgICAgICAgdG1wX3JjLnJlcGxhY2UoYmFzZSAvICdyYycpCiAgICAgICAgICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgICAgICAgICBsb2dfbGluZSgnZXhjZXB0aW9uICcgKyB0cmFjZWJhY2suZm9ybWF0X2V4YygpKQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIGxvZ19saW5lKCdlbXB0eSBjb21tYW5kJykKICAgIHRpbWUuc2xlZXAoMC4xNSkK | base64 -d > /usr/local/bin/rusbguard_session_agent.py && chmod 0755 /usr/local/bin/rusbguard_session_agent.py
+[04:16:28] SSH[root] rc=0: echo aWYgWyAteiAiJFJVU0JHVUFSRF9TRVNTSU9OX0FHRU5UIiBdICYmIHsgWyAiJCh0dHkpIiA9ICIvZGV2L3R0eTIiIF0gfHwgWyAiJCh0dHkpIiA9ICIvZGV2L3R0eTMiIF07IH07IHRoZW4KICBleGVjIGVudiBSVVNCR1VBUkRfU0VTU0lPTl9BR0VOVD0xIC91c3IvYmluL3B5dGhvbjMgL3Vzci9sb2NhbC9iaW4vcnVzYmd1YXJkX3Nlc3Npb25fYWdlbnQucHkKZmkK | base64 -d > /home/tester/.bash_profile && chmod 0644 /home/tester/.bash_profile
+[04:16:28] SSH[root] rc=0: chown tester:tester /home/tester/.bash_profile
+[04:16:28] SSH[root] rc=0: echo aWYgWyAteiAiJFJVU0JHVUFSRF9TRVNTSU9OX0FHRU5UIiBdICYmIHsgWyAiJCh0dHkpIiA9ICIvZGV2L3R0eTIiIF0gfHwgWyAiJCh0dHkpIiA9ICIvZGV2L3R0eTMiIF07IH07IHRoZW4KICBleGVjIGVudiBSVVNCR1VBUkRfU0VTU0lPTl9BR0VOVD0xIC91c3IvYmluL3B5dGhvbjMgL3Vzci9sb2NhbC9iaW4vcnVzYmd1YXJkX3Nlc3Npb25fYWdlbnQucHkKZmkK | base64 -d > /home/viewer/.bash_profile && chmod 0644 /home/viewer/.bash_profile
+[04:16:29] SSH[root] rc=0: chown viewer:viewer /home/viewer/.bash_profile
+[04:16:29] SSH[root] rc=0: mkdir -p /run/rusbguard/tester /run/rusbguard/viewer && chmod 0777 /run/rusbguard /run/rusbguard/tester /run/rusbguard/viewer
+[04:16:29] SSH[root] rc=0: mkdir -p /etc/systemd/system/getty@tty2.service.d
+[04:16:30] SSH[root] rc=0: echo W1NlcnZpY2VdCkV4ZWNTdGFydD0KRXhlY1N0YXJ0PS0vc2Jpbi9hZ2V0dHkgLS1hdXRvbG9naW4gdGVzdGVyIC0tbm9jbGVhciAlSSAkVEVSTQo= | base64 -d > /etc/systemd/system/getty@tty2.service.d/autologin.conf && chmod 0644 /etc/systemd/system/getty@tty2.service.d/autologin.conf
+[04:16:30] SSH[root] rc=0: mkdir -p /etc/systemd/system/getty@tty3.service.d
+[04:16:30] SSH[root] rc=0: echo W1NlcnZpY2VdCkV4ZWNTdGFydD0KRXhlY1N0YXJ0PS0vc2Jpbi9hZ2V0dHkgLS1hdXRvbG9naW4gdmlld2VyIC0tbm9jbGVhciAlSSAkVEVSTQo= | base64 -d > /etc/systemd/system/getty@tty3.service.d/autologin.conf && chmod 0644 /etc/systemd/system/getty@tty3.service.d/autologin.conf
+[04:16:34] SSH[root] rc=0: systemctl daemon-reload; systemctl start getty@tty2.service getty@tty3.service; sleep 2; ls -l /run/rusbguard/tester /run/rusbguard/viewer; loginctl list-sessions --no-legend
+/run/rusbguard/tester:
+total 0
+
+/run/rusbguard/viewer:
+total 0
+ 1    0 root   seat0 668  user-early    tty1  no -
+ 2    0 root   -     690  manager-early -     no -
+20    0 root   -     1394 user          -     no -
+21 1000 tester seat0 1460 user          tty2  no -
+22 1001 viewer seat0 1461 user          tty3  no -
+23 1000 tester -     1474 manager       -     no -
+24 1001 viewer -     1477 manager       -     no -
+ 3    0 root   -     669  user-early    ttyS0 no -
+
+[04:16:35] SSH[root] rc=1: test -f /run/rusbguard/tester/ready && echo READY
+[04:16:35] SSH[root] rc=1: test -f /run/rusbguard/tester/ready && echo READY
+[04:16:36] SSH[root] rc=1: test -f /run/rusbguard/tester/ready && echo READY
+[04:16:37] SSH[root] rc=1: test -f /run/rusbguard/tester/ready && echo READY
+[04:16:38] SSH[root] rc=0: test -f /run/rusbguard/tester/ready && echo READY
+READY
+
+[04:16:38] SSH[root] rc=0: test -f /run/rusbguard/viewer/ready && echo READY
+READY
+
+[04:16:39] SSH[root] rc=0: loginctl list-sessions --no-legend
+ 1    0 root   seat0 668  user-early    tty1  no -
+ 2    0 root   -     690  manager-early -     no -
+21 1000 tester seat0 1460 user          tty2  no -
+22 1001 viewer seat0 1461 user          tty3  no -
+23 1000 tester -     1474 manager       -     no -
+24 1001 viewer -     1477 manager       -     no -
+ 3    0 root   -     669  user-early    ttyS0 no -
+31    0 root   -     1563 user          -     no -
+
+[04:16:39] SESSIONS
+{"tester": "21", "viewer": "22"}
+[04:16:40] SSH[root] rc=0: loginctl activate 21; sleep 1; loginctl show-session 21 -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service
+Id=21
+User=1000
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+
+[04:16:40] SSH[root] rc=0: loginctl show-session 21 -p Active -p State
+Active=yes
+State=active
+
+[04:16:41] SSH[root] rc=0: loginctl activate 22; sleep 1; loginctl show-session 22 -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service
+Id=22
+User=1001
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+
+[04:16:42] SSH[root] rc=0: loginctl show-session 22 -p Active -p State
+Active=yes
+State=active
+
+[04:16:43] SSH[root] rc=0: loginctl activate 21; sleep 1; loginctl show-session 21 -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service
+Id=21
+User=1000
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+
+[04:16:43] SSH[root] rc=0: loginctl show-session 21 -p Active -p State
+Active=yes
+State=active
+
+[04:16:49] SSH[root] rc=0: systemctl enable --now usbguard.service usbguard-dbus.service; sleep 3; systemctl is-active usbguard usbguard-dbus; systemctl is-enabled usbguard usbguard-dbus; ls -l /etc/systemd/system/ | grep -i usbguard || true; ps -o pid,user,comm,args -C usbguard-daemon -C usbguard-dbus
+active
+active
+enabled
+enabled
+lrwxrwxrwx 1 root root  45 Dec 26 07:16 dbus-org.usbguard.service -> /usr/lib/systemd/system/usbguard-dbus.service
+    PID USER     COMMAND         COMMAND
+   1696 root     usbguard-dbus   /usr/bin/usbguard-dbus --system
+   1703 root     usbguard-daemon /usr/bin/usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf
+
+[04:16:49] SSH_STDERR
+Created symlink '/etc/systemd/system/basic.target.wants/usbguard.service' → '/usr/lib/systemd/system/usbguard.service'.
+Created symlink '/etc/systemd/system/dbus-org.usbguard.service' → '/usr/lib/systemd/system/usbguard-dbus.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/usbguard-dbus.service' → '/usr/lib/systemd/system/usbguard-dbus.service'.
+[04:16:49] SSH[root] rc=0: curl -fsSL http://10.0.2.2:45929/rusbguard-tui -o /tmp/rusbguard-tui && curl -fsSL http://10.0.2.2:45929/drive_tui.py -o /tmp/drive_tui.py && chmod 755 /tmp/rusbguard-tui /tmp/drive_tui.py && ls -l /tmp/rusbguard-tui /tmp/drive_tui.py; echo SETUP_FILES_OK
+-rwxr-xr-x 1 root root   29307 Dec 26 07:16 /tmp/drive_tui.py
+-rwxr-xr-x 1 root root 5481528 Dec 26 07:16 /tmp/rusbguard-tui
+SETUP_FILES_OK
+
+[04:16:50] SSH[root] rc=0: usbguard list-devices
+1: allow id 1d6b:0002 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI2" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb1" with-interface 09:00:00 with-connect-type ""
+2: allow id 1d6b:0003 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI3-ALT" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb2" with-interface 09:00:00 with-connect-type ""
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-1" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-1" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-1" with-interface 03:01:01 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+
+[04:16:50] SSH[root] rc=0: usbguard list-devices
+1: allow id 1d6b:0002 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI2" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb1" with-interface 09:00:00 with-connect-type ""
+2: allow id 1d6b:0003 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI3-ALT" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb2" with-interface 09:00:00 with-connect-type ""
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-1" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-1" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-1" with-interface 03:01:01 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+
+[04:16:50] parsed disposable keyboard identity
+[04:16:50] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:16:51] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:16:52] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+uid=1000(tester) gid=1000(tester) groups=1000(tester),998(wheel)
+XDG_SESSION_ID=21
+Id=21
+User=1000
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+---PROBE---
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:16:52] LOCAL[tester] rc=0: id; echo XDG_SESSION_ID=$XDG_SESSION_ID; loginctl show-session $XDG_SESSION_ID -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service; echo ---PROBE---; /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+uid=1000(tester) gid=1000(tester) groups=1000(tester),998(wheel)
+XDG_SESSION_ID=21
+Id=21
+User=1000
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+---PROBE---
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:16:52] tester local active-session read probe connected
+[04:16:52] SSH[root] rc=0: /tmp/rusbguard-tui --version; echo VERSION_RC=$?; /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+VERSION_RC=1
+PROBE_RC=1
+
+[04:16:52] SSH_STDERR
+rusbguard-tui: refusing to run as effective UID 0; run as a normal desktop user without sudo or a privileged launcher
+rusbguard-tui: refusing to run as effective UID 0; run as a normal desktop user without sudo or a privileged launcher
+[04:16:52] root refusal validated
+[04:16:52] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:16:53] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:01] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:01] LOCAL[tester] rc=0: cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='45929' UPLOAD_PREFIX='basic' python3 /tmp/drive_tui.py basic
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:01] SCENARIO basic [tester] OK
+[04:17:02] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:17:02] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:17] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+ALLOW_OUTCOME ACCEPTED, AWAITING RECONCILIATION
+BLOCK_OUTCOME OBSERVED APPLIED
+{"ok": true}
+
+[04:17:17] LOCAL[tester] rc=0: cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='45929' UPLOAD_PREFIX='interactive' python3 /tmp/drive_tui.py interactive
+ALLOW_OUTCOME ACCEPTED, AWAITING RECONCILIATION
+BLOCK_OUTCOME OBSERVED APPLIED
+{"ok": true}
+
+[04:17:17] SCENARIO interactive [tester] OK
+[04:17:17] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:17:17] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:18] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+FINISHED_interactive
+
+[04:17:18] STATE[1000] FINISHED_interactive
+[04:17:19] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+STARTING_daemon_loss
+
+[04:17:19] STATE[1000] STARTING_daemon_loss
+[04:17:20] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+STARTING_daemon_loss
+
+[04:17:22] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+STARTING_daemon_loss
+
+[04:17:23] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+PROMPT
+
+[04:17:23] STATE[1000] PROMPT
+[04:17:25] SSH[root] rc=0: systemctl stop usbguard-dbus.service usbguard.service; sleep 1; systemctl is-active usbguard usbguard-dbus || true
+active
+active
+
+[04:17:25] SSH_STDERR
+Job for usbguard.service canceled.
+[04:17:25] SSH[root] rc=0: cat /tmp/rusbguard_state_1000 2>/dev/null || true
+UNKNOWN
+
+[04:17:25] STATE[1000] UNKNOWN
+[04:17:28] SSH[root] rc=0: systemctl start usbguard.service usbguard-dbus.service; sleep 2; systemctl is-active usbguard usbguard-dbus
+active
+active
+
+[04:17:30] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:30] DRIVER[tester] rc=0
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:30] SSH[root] rc=0: usbguard list-devices | grep -E "Keyboard|Mouse"; echo ---; usbguard list-rules
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-1" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-1" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-1" with-interface 03:01:01 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+---
+
+[04:17:30] daemon loss no-retry target check ok
+[04:17:32] SSH[root] rc=0: loginctl activate 22; sleep 1; loginctl show-session 22 -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service
+Id=22
+User=1001
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+
+[04:17:32] SSH[root] rc=0: loginctl show-session 22 -p Active -p State
+Active=yes
+State=active
+
+[04:17:32] SSH[root] rc=0: rm -f /run/rusbguard/viewer/cmd /run/rusbguard/viewer/out /run/rusbguard/viewer/rc /run/rusbguard/viewer/out.tmp /run/rusbguard/viewer/rc.tmp
+[04:17:33] SSH[root] rc=0: cat > /run/rusbguard/viewer/cmd
+[04:17:34] SSH[root] rc=0: cat /run/rusbguard/viewer/out 2>/dev/null || true
+uid=1001(viewer) gid=1001(viewer) groups=1001(viewer)
+XDG_SESSION_ID=22
+Seat=seat0
+Remote=no
+Active=yes
+State=active
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:17:34] LOCAL[viewer] rc=0: id; echo XDG_SESSION_ID=$XDG_SESSION_ID; loginctl show-session $XDG_SESSION_ID -p Active -p State -p Seat -p Remote; /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+uid=1001(viewer) gid=1001(viewer) groups=1001(viewer)
+XDG_SESSION_ID=22
+Seat=seat0
+Remote=no
+Active=yes
+State=active
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:17:34] viewer local active-session read probe connected
+[04:17:34] SSH[root] rc=0: rm -f /run/rusbguard/viewer/cmd /run/rusbguard/viewer/out /run/rusbguard/viewer/rc /run/rusbguard/viewer/out.tmp /run/rusbguard/viewer/rc.tmp
+[04:17:35] SSH[root] rc=0: cat > /run/rusbguard/viewer/cmd
+[04:17:43] SSH[root] rc=0: cat /run/rusbguard/viewer/out 2>/dev/null || true
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:43] LOCAL[viewer] rc=0: cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='45929' UPLOAD_PREFIX='nonadmin' python3 /tmp/drive_tui.py nonadmin
+{"ok": true, "rc": 0, "restored": true}
+
+[04:17:43] SCENARIO nonadmin [viewer] OK
+[04:17:44] SSH[root] rc=0: loginctl activate 21; sleep 1; loginctl show-session 21 -p Id -p User -p Seat -p Remote -p Active -p State -p Type -p Class -p Service
+Id=21
+User=1000
+Seat=seat0
+Remote=no
+Service=login
+Type=tty
+Class=user
+Active=yes
+State=active
+
+[04:17:45] SSH[root] rc=0: loginctl show-session 21 -p Active -p State
+Active=yes
+State=active
+
+[04:17:46] SSH[root] rc=0: systemctl stop usbguard-dbus.service usbguard.service; sleep 1; systemctl is-active usbguard usbguard-dbus || true
+inactive
+inactive
+
+[04:17:47] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:17:47] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:48] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+PROBE_RC=1
+probe failed: USBGuard D-Bus service is unavailable: USBGuard DBus service is not connected to the daemon.
+
+[04:17:48] LOCAL[tester] rc=0: /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+PROBE_RC=1
+probe failed: USBGuard D-Bus service is unavailable: USBGuard DBus service is not connected to the daemon.
+
+[04:17:48] D-Bus activation first probe output
+PROBE_RC=1
+probe failed: USBGuard D-Bus service is unavailable: USBGuard DBus service is not connected to the daemon.
+
+[04:17:51] SSH[root] rc=0: sleep 3; systemctl is-active usbguard usbguard-dbus; systemctl is-enabled usbguard usbguard-dbus
+active
+active
+enabled
+enabled
+
+[04:17:52] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:17:52] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:53] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:17:53] LOCAL[tester] rc=0: /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:17:53] D-Bus activation follow-up probe output
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+PROBE_RC=0
+
+[04:17:53] activation readiness: first probe reported unavailable while services started; follow-up probe connected
+[04:17:54] SSH[root] rc=0: rm -f /run/rusbguard/tester/cmd /run/rusbguard/tester/out /run/rusbguard/tester/rc /run/rusbguard/tester/out.tmp /run/rusbguard/tester/rc.tmp
+[04:17:54] SSH[root] rc=0: cat > /run/rusbguard/tester/cmd
+[04:17:55] SSH[root] rc=0: cat /run/rusbguard/tester/out 2>/dev/null || true
+PROBE_RC=1
+probe failed: USBGuard D-Bus service is unavailable: No such file or directory (os error 2)
+
+[04:17:55] LOCAL[tester] rc=0: DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/rusbguard-missing-bus /tmp/rusbguard-tui --probe; echo PROBE_RC=$?
+PROBE_RC=1
+probe failed: USBGuard D-Bus service is unavailable: No such file or directory (os error 2)
+
+[04:17:55] missing-bus graceful failure validated
+[04:17:57] SSH[root] rc=0: systemctl start usbguard.service usbguard-dbus.service; sleep 2; systemctl is-active usbguard usbguard-dbus; usbguard list-rules
+active
+active
+
+[04:17:57] ARCH VM validation complete
+[04:17:58] SSH[root] rc=0: echo "=== final services ==="; systemctl is-active usbguard usbguard-dbus 2>&1; echo "=== rules ==="; usbguard list-rules 2>&1; echo "=== polkit rules dir ==="; ls -la /etc/polkit-1/rules.d
+=== final services ===
+active
+active
+=== rules ===
+=== polkit rules dir ===
+total 0
+drwxr-x--- 2 root polkitd  3 Oct 15 22:16 .
+drwxr-xr-x 3 root root    30 Dec  1 16:10 ..
+
+rc=0

@@ -1,0 +1,615 @@
+HTTP port 43031
+
+=== SETUP: ip link set eth0 up && udhcpc -i eth0 -q -n
+ip link set eth0 up && udhcpc -i eth0 -q -n
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+localhost:~# printf '\n%s__\n' '__CMD_1'
+
+__CMD_1__
+
+
+=== SETUP: printf "%s\n" "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" "https://dl-cdn.alpinelinux.org/alpine/v3.23/community" > /etc/apk/repositories && apk update
+printf "%s\n" "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" "https://dl-cdn.alpinelinux.org/alpine/v3.23/community" > /etc/apk/repositories && apk update
+printf '\n%s__\n' '__CMD_2'
+localhost:~# printf "%s\n" "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" "h
+
+ttps://dl-cdn.alpinelinux.org/alpine/v3.23/community" > /etc/apk/repositories &&
+
+ apk update
+7[fetch https://dl-cdn.alpinelinux.org/alpine...]8[0K7[fetch https://dl-cdn.alpinelinux.org/alpine...]8[0Kv3.23.8-224-g4639a5bfe5b [https://dl-cdn.alpinelinux.org/alpine/v3.23/main]
+v3.23.8-224-g4639a5bfe5b [https://dl-cdn.alpinelinux.org/alpine/v3.23/community]
+OK: 27608 distinct packages available
+localhost:~# printf '\n%s__\n' '__CMD_2'
+
+__CMD_2__
+
+
+=== SETUP: apk add --no-cache dbus usbguard usbguard-dbus udev polkit python3 shadow
+localhost:~# apk add --no-cache dbus usbguard usbguard-dbus udev polkit python3 
+
+shadow
+7[fetch https://dl-cdn.alpinelinux.org/alpine...]8[0K7[fetch https://dl-cdn.alpinelinux.org/alpine...]8[0K(  1/105) Installing dbus-libs (1.16.6-r0)
+7  0%                                             8[0K(  2/105) Installing libexpat (2.11.0-r0)
+7  0%                                             8[0K(  3/105) Installing dbus (1.16.6-r0)
+7  0%                                             8[0K7  1%                                             8[0K  Executing dbus-1.16.6-r0.pre-install
+7  1%                                             8[0K  Executing dbus-1.16.6-r0.post-install
+7  1%                                             8[0K(  4/105) Installing dbus-openrc (1.16.6-r0)
+7  1%                                             8[0K(  5/105) Installing dbus-daemon-launch-helper (1.16.6-r0)
+7  1%                                             8[0K(  6/105) Installing libffi (3.8.3-r0)
+7  1%                                             8[0K7  2%                                             8[0K(  7/105) Installing libintl (0.24.1-r1)
+7  2%                                             8[0K7  2% █                                           8[0K(  8/105) Installing libeconf (0.8.3-r0)
+7  2% █                                           8[0K(  9/105) Installing libblkid (2.41.6-r1)
+7  2% █                                           8[0K7  3% █                                           8[0K( 10/105) Installing libmount (2.41.6-r1)
+7  3% █                                           8[0K( 11/105) Installing pcre2 (10.49-r0)
+7  3% █                                           8[0K7  4% █                                           8[0K7  4% ██                                          8[0K7  5% ██                                          8[0K( 12/105) Installing glib (2.86.5-r0)
+7  5% ██                                          8[0K7  6% ██                                          8[0K7  6% ███                                         8[0K7  7% ███                                         8[0K7  8% ███                                         8[0K7  9% ████                                        8[0K7 10% ████                                        8[0K7 11% █████                                       8[0K( 13/105) Installing skalibs-libs (2.14.4.0-r0)
+7 11% █████                                       8[0K7 12% █████                                       8[0K( 14/105) Installing utmps-libs (0.1.3.1-r0)
+7 12% █████                                       8[0K( 15/105) Installing linux-pam (1.7.1-r2)
+7 12% █████                                       8[0K7 13% █████                                       8[0K( 16/105) Installing polkit-noelogind-libs (126-r1)
+7 13% █████                                       8[0K( 17/105) Installing polkit-common (126-r1)
+7 13% █████                                       8[0K7 13% ██████                                      8[0K  Executing polkit-common-126-r1.pre-install
+7 13% ██████                                      8[0K( 18/105) Installing polkit-openrc (126-r1)
+7 13% ██████                                      8[0K7 14% ██████                                      8[0K( 19/105) Installing duktape-libs (2.7.0-r2)
+7 14% ██████                                      8[0K( 20/105) Installing polkit (126-r1)
+7 14% ██████                                      8[0K7 15% ██████                                      8[0K( 21/105) Installing libbz2 (1.0.8-r6)
+7 15% ██████                                      8[0K( 22/105) Installing gdbm (1.26-r0)
+7 15% ██████                                      8[0K( 23/105) Installing xz-libs (5.8.5-r0)
+7 15% ██████                                      8[0K7 16% ███████                                     8[0K( 24/105) Installing libgcc (15.2.0-r2)
+7 16% ███████                                     8[0K( 25/105) Installing libstdc++ (15.2.0-r2)
+7 16% ███████                                     8[0K7 17% ███████                                     8[0K7 18% ███████                                     8[0K7 18% ████████                                    8[0K7 19% ████████                                    8[0K( 26/105) Installing mpdecimal (4.0.1-r0)
+7 19% ████████                                    8[0K7 20% ████████                                    8[0K( 27/105) Installing ncurses-terminfo-base (6.5_p20251123-r0)
+7 20% ████████                                    8[0K7 20% █████████                                   8[0K( 28/105) Installing libncursesw (6.5_p20251123-r0)
+7 20% █████████                                   8[0K7 21% █████████                                   8[0K( 29/105) Installing libpanelw (6.5_p20251123-r0)
+7 21% █████████                                   8[0K( 30/105) Installing readline (8.3.1-r0)
+7 21% █████████                                   8[0K7 22% █████████                                   8[0K( 31/105) Installing sqlite-libs (3.54.1-r1)
+7 22% █████████                                   8[0K7 23% ██████████                                  8[0K7 24% ██████████                                  8[0K7 25% ███████████                                 8[0K( 32/105) Installing python3 (3.12.16-r0)
+7 25% ███████████                                 8[0K7 26% ███████████                                 8[0K7 27% ████████████                                8[0K7 28% ████████████                                8[0K7 29% ████████████                                8[0K7 29% █████████████                               8[0K7 30% █████████████                               8[0K7 31% █████████████                               8[0K7 32% ██████████████                              8[0K7 33% ██████████████                              8[0K7 34% ███████████████                             8[0K7 35% ███████████████                             8[0K7 36% ███████████████                             8[0K7 36% ████████████████                            8[0K7 37% ████████████████                            8[0K7 38% ████████████████                            8[0K7 38% █████████████████                           8[0K7 39% █████████████████                           8[0K7 40% █████████████████                           8[0K7 41% ██████████████████                          8[0K7 42% ██████████████████                          8[0K7 43% ███████████████████                         8[0K7 44% ███████████████████                         8[0K7 45% ███████████████████                         8[0K7 45% ████████████████████                        8[0K7 46% ████████████████████                        8[0K7 47% ████████████████████                        8[0K7 48% █████████████████████                       8[0K7 49% █████████████████████                       8[0K7 50% ██████████████████████                      8[0K( 33/105) Installing python3-pycache-pyc0 (3.12.16-r0)
+7 50% ██████████████████████                      8[0K7 51% ██████████████████████                      8[0K7 52% ███████████████████████                     8[0K7 53% ███████████████████████                     8[0K7 54% ███████████████████████                     8[0K7 54% ████████████████████████                    8[0K7 55% ████████████████████████                    8[0K7 56% ████████████████████████                    8[0K7 57% █████████████████████████                   8[0K7 58% █████████████████████████                   8[0K7 59% ██████████████████████████                  8[0K7 60% ██████████████████████████                  8[0K7 61% ██████████████████████████                  8[0K7 61% ███████████████████████████                 8[0K7 62% ███████████████████████████                 8[0K7 63% ███████████████████████████                 8[0K7 63% ████████████████████████████                8[0K( 34/105) Installing pyc (3.12.16-r0)
+7 63% ████████████████████████████                8[0K( 35/105) Installing python3-pyc (3.12.16-r0)
+7 63% ████████████████████████████                8[0K7 64% ████████████████████████████                8[0K( 36/105) Installing libmd (1.1.0-r0)
+7 64% ████████████████████████████                8[0K( 37/105) Installing libbsd (0.12.2-r0)
+7 64% ████████████████████████████                8[0K( 38/105) Installing shadow (4.18.0-r0)
+7 64% ████████████████████████████                8[0K7 65% ████████████████████████████                8[0K7 66% █████████████████████████████               8[0K( 39/105) Installing udev-init-scripts (35-r1)
+7 66% █████████████████████████████               8[0K( 40/105) Installing udev-init-scripts-openrc (35-r1)
+7 66% █████████████████████████████               8[0K( 41/105) Installing zstd-libs (1.6.0-r1)
+7 66% █████████████████████████████               8[0K7 67% █████████████████████████████               8[0K7 68% █████████████████████████████               8[0K( 42/105) Installing kmod-libs (34.2-r1)
+7 68% █████████████████████████████               8[0K7 68% ██████████████████████████████              8[0K( 43/105) Installing eudev (3.2.14-r6)
+7 68% ██████████████████████████████              8[0K7 69% ██████████████████████████████              8[0K( 44/105) Installing eudev-openrc (3.2.14-r6)
+7 69% ██████████████████████████████              8[0K( 45/105) Installing libcap-ng (0.8.5-r0)
+7 69% ██████████████████████████████              8[0K( 46/105) Installing audit-libs (4.1.2-r2)
+7 69% ██████████████████████████████              8[0K7 70% ██████████████████████████████              8[0K7 70% ███████████████████████████████             8[0K( 47/105) Installing libseccomp (2.6.2-r0)
+7 70% ███████████████████████████████             8[0K( 48/105) Installing abseil-cpp-leak-check (20250814.1-r0)
+7 70% ███████████████████████████████             8[0K7 71% ███████████████████████████████             8[0K( 49/105) Installing abseil-cpp-log-internal-nullguard (20250814.1-r0)
+7 71% ███████████████████████████████             8[0K( 50/105) Installing abseil-cpp-raw-logging-internal (20250814.1-r0)
+7 71% ███████████████████████████████             8[0K( 51/105) Installing abseil-cpp-strings-internal (20250814.1-r0)
+7 71% ███████████████████████████████             8[0K( 52/105) Installing abseil-cpp-strings (20250814.1-r0)
+7 71% ███████████████████████████████             8[0K7 72% ███████████████████████████████             8[0K( 53/105) Installing abseil-cpp-log-internal-check-op (20250814.1-r0)
+7 72% ███████████████████████████████             8[0K( 54/105) Installing abseil-cpp-spinlock-wait (20250814.1-r0)
+7 72% ███████████████████████████████             8[0K( 55/105) Installing abseil-cpp-base (20250814.1-r0)
+7 72% ███████████████████████████████             8[0K7 72% ████████████████████████████████            8[0K( 56/105) Installing abseil-cpp-debugging-internal (20250814.1-r0)
+7 72% ████████████████████████████████            8[0K( 57/105) Installing abseil-cpp-malloc-internal (20250814.1-r0)
+7 72% ████████████████████████████████            8[0K7 73% ████████████████████████████████            8[0K( 58/105) Installing abseil-cpp-stacktrace (20250814.1-r0)
+7 73% ████████████████████████████████            8[0K( 59/105) Installing abseil-cpp-symbolize (20250814.1-r0)
+7 73% ████████████████████████████████            8[0K( 60/105) Installing abseil-cpp-examine-stack (20250814.1-r0)
+7 73% ████████████████████████████████            8[0K( 61/105) Installing abseil-cpp-city (20250814.1-r0)
+7 73% ████████████████████████████████            8[0K7 74% ████████████████████████████████            8[0K( 62/105) Installing abseil-cpp-hash (20250814.1-r0)
+7 74% ████████████████████████████████            8[0K( 63/105) Installing abseil-cpp-log-globals (20250814.1-r0)
+7 74% ████████████████████████████████            8[0K( 64/105) Installing abseil-cpp-log-internal-globals (20250814.1-r0)
+7 74% ████████████████████████████████            8[0K( 65/105) Installing abseil-cpp-int128 (20250814.1-r0)
+7 74% ████████████████████████████████            8[0K( 66/105) Installing abseil-cpp-str-format-internal (20250814.1-r0)
+7 74% ████████████████████████████████            8[0K7 75% █████████████████████████████████           8[0K( 67/105) Installing abseil-cpp-time-zone (20250814.1-r0)
+7 75% █████████████████████████████████           8[0K( 68/105) Installing abseil-cpp-time (20250814.1-r0)
+7 75% █████████████████████████████████           8[0K( 69/105) Installing abseil-cpp-log-internal-format (20250814.1-r0)
+7 75% █████████████████████████████████           8[0K7 76% █████████████████████████████████           8[0K( 70/105) Installing abseil-cpp-log-sink (20250814.1-r0)
+7 76% █████████████████████████████████           8[0K( 71/105) Installing abseil-cpp-kernel-timeout-internal (20250814.1-r0)
+7 76% █████████████████████████████████           8[0K( 72/105) Installing abseil-cpp-tracing-internal (20250814.1-r0)
+7 76% █████████████████████████████████           8[0K( 73/105) Installing abseil-cpp-synchronization (20250814.1-r0)
+7 76% █████████████████████████████████           8[0K( 74/105) Installing abseil-cpp-log-internal-log-sink-set (20250814.1-r0)
+7 76% █████████████████████████████████           8[0K7 77% █████████████████████████████████           8[0K( 75/105) Installing abseil-cpp-log-internal-proto (20250814.1-r0)
+7 77% █████████████████████████████████           8[0K7 77% ██████████████████████████████████          8[0K( 76/105) Installing abseil-cpp-log-internal-structured-proto (20250814.1-r0)
+7 77% ██████████████████████████████████          8[0K( 77/105) Installing abseil-cpp-strerror (20250814.1-r0)
+7 77% ██████████████████████████████████          8[0K( 78/105) Installing abseil-cpp-log-internal-message (20250814.1-r0)
+7 77% ██████████████████████████████████          8[0K7 78% ██████████████████████████████████          8[0K( 79/105) Installing abseil-cpp-crc-internal (20250814.1-r0)
+7 78% ██████████████████████████████████          8[0K( 80/105) Installing abseil-cpp-crc32c (20250814.1-r0)
+7 78% ██████████████████████████████████          8[0K( 81/105) Installing abseil-cpp-crc-cord-state (20250814.1-r0)
+7 78% ██████████████████████████████████          8[0K( 82/105) Installing abseil-cpp-cord-internal (20250814.1-r0)
+7 78% ██████████████████████████████████          8[0K7 79% ██████████████████████████████████          8[0K( 83/105) Installing abseil-cpp-exponential-biased (20250814.1-r0)
+7 79% ██████████████████████████████████          8[0K( 84/105) Installing abseil-cpp-cordz-functions (20250814.1-r0)
+7 79% ██████████████████████████████████          8[0K( 85/105) Installing abseil-cpp-cordz-handle (20250814.1-r0)
+7 79% ██████████████████████████████████          8[0K7 79% ███████████████████████████████████         8[0K( 86/105) Installing abseil-cpp-cordz-info (20250814.1-r0)
+7 79% ███████████████████████████████████         8[0K( 87/105) Installing abseil-cpp-cord (20250814.1-r0)
+7 79% ███████████████████████████████████         8[0K7 80% ███████████████████████████████████         8[0K( 88/105) Installing abseil-cpp-die-if-null (20250814.1-r0)
+7 80% ███████████████████████████████████         8[0K( 89/105) Installing abseil-cpp-log-internal-conditions (20250814.1-r0)
+7 80% ███████████████████████████████████         8[0K( 90/105) Installing abseil-cpp-hashtablez-sampler (20250814.1-r0)
+7 80% ███████████████████████████████████         8[0K( 91/105) Installing abseil-cpp-raw-hash-set (20250814.1-r0)
+7 80% ███████████████████████████████████         8[0K7 81% ███████████████████████████████████         8[0K( 92/105) Installing abseil-cpp-status (20250814.1-r0)
+7 81% ███████████████████████████████████         8[0K( 93/105) Installing abseil-cpp-statusor (20250814.1-r0)
+7 81% ███████████████████████████████████         8[0K( 94/105) Installing abseil-cpp-throw-delegate (20250814.1-r0)
+7 81% ███████████████████████████████████         8[0K( 95/105) Installing abseil-cpp-log-initialize (20250814.1-r0)
+7 81% ███████████████████████████████████         8[0K7 82% ████████████████████████████████████        8[0K( 96/105) Installing libprotoc (31.1-r1)
+7 82% ████████████████████████████████████        8[0K7 83% ████████████████████████████████████        8[0K7 84% █████████████████████████████████████       8[0K7 85% █████████████████████████████████████       8[0K7 86% █████████████████████████████████████       8[0K7 86% ██████████████████████████████████████      8[0K( 97/105) Installing protoc (31.1-r1)
+7 86% ██████████████████████████████████████      8[0K7 87% ██████████████████████████████████████      8[0K7 88% ██████████████████████████████████████      8[0K7 89% ███████████████████████████████████████     8[0K7 90% ███████████████████████████████████████     8[0K7 91% ████████████████████████████████████████    8[0K( 98/105) Installing libprotobuf-lite (31.1-r1)
+7 91% ████████████████████████████████████████    8[0K7 92% ████████████████████████████████████████    8[0K( 99/105) Installing protobuf (31.1-r1)
+7 92% ████████████████████████████████████████    8[0K(100/105) Installing libprotobuf (31.1-r1)
+7 92% ████████████████████████████████████████    8[0K7 93% ████████████████████████████████████████    8[0K7 93% █████████████████████████████████████████   8[0K7 94% █████████████████████████████████████████   8[0K7 95% █████████████████████████████████████████   8[0K7 95% ██████████████████████████████████████████  8[0K7 96% ██████████████████████████████████████████  8[0K(101/105) Installing libqb (2.0.8-r0)
+7 96% ██████████████████████████████████████████  8[0K7 97% ██████████████████████████████████████████  8[0K(102/105) Installing libsodium (1.0.20-r1)
+7 97% ██████████████████████████████████████████  8[0K7 97% ███████████████████████████████████████████ 8[0K(103/105) Installing libusbguard (1.1.4-r1)
+7 97% ███████████████████████████████████████████ 8[0K7 98% ███████████████████████████████████████████ 8[0K(104/105) Installing usbguard-dbus (1.1.4-r1)
+7 98% ███████████████████████████████████████████ 8[0K7 99% ███████████████████████████████████████████ 8[0K  Executing usbguard-dbus-1.1.4-r1.post-install
+7 99% ███████████████████████████████████████████ 8[0K  * 
+7 99% ███████████████████████████████████████████ 8[0K  * WARNING:
+7 99% ███████████████████████████████████████████ 8[0K  * 
+7 99% ███████████████████████████████████████████ 8[0K  * Prior to starting the USBGuard daemon (or service) for the first time
+7 99% ███████████████████████████████████████████ 8[0K  * we need to generate a rules file for USBGuard so that the currently attached
+7 99% ███████████████████████████████████████████ 8[0K  * USB devices (in particular mouse and keyboard) keep working
+7 99% ███████████████████████████████████████████ 8[0K  * so that you will not GET LOCKED OUT OF YOUR SYSTEM.
+7 99% ███████████████████████████████████████████ 8[0K  * 
+7 99% ███████████████████████████████████████████ 8[0K  * A rules file can be generated like this:
+7 99% ███████████████████████████████████████████ 8[0K  * 
+7 99% ███████████████████████████████████████████ 8[0K  *   $ doas sh -c 'usbguard generate-policy > /etc/usbguard/rules.conf'
+7 99% ███████████████████████████████████████████ 8[0K  * 
+7 99% ███████████████████████████████████████████ 8[0K(105/105) Installing usbguard-dbus-openrc (1.1.4-r1)
+7 99% ███████████████████████████████████████████ 8[0K7100% ████████████████████████████████████████████8[0KExecuting busybox-1.37.0-r29.trigger
+Executing dbus-1.16.6-r0.trigger
+Executing glib-2.86.5-r0.trigger
+Executing eudev-3.2.14-r6.trigger
+7[syncing disks...]8[0KOK: 74 MiB in 133 packages
+localhost:~# printf '\n%s__\n' '__CMD_3'
+
+__CMD_3__
+
+
+=== SETUP: mkdir -p /etc/dbus-1/system.d /etc/polkit-1/rules.d && wget -q -O /etc/dbus-1/system.d/org.usbguard1.conf http://10.0.2.2:43031/org.usbguard1.conf && wget -q -O /etc/polkit-1/rules.d/49-usbguard-test-active-session.rules http://10.0.2.2:43031/49-usbguard-test-active-session.rules && wget -q -O /tmp/rusbguard-tui http://10.0.2.2:43031/rusbguard-tui && chmod +x /tmp/rusbguard-tui && wget -q -O /tmp/drive_tui.py http://10.0.2.2:43031/drive_tui.py && ls -l /etc/polkit-1/rules.d /tmp/rusbguard-tui /tmp/drive_tui.py
+localhost:~# mkdir -p /etc/dbus-1/system.d /etc/polkit-1/rules.d && wget -q -O /
+
+etc/dbus-1/system.d/org.usbguard1.conf http://10.0.2.2:43031/org.usbguard1.conf 
+
+&& wget -q -O /etc/polkit-1/rules.d/49-usbguard-test-active-session.rules http:/
+
+/10.0.2.2:43031/49-usbguard-test-active-session.rules && wget -q -O /tmp/rusbgua
+
+rd-tui http://10.0.2.2:43031/rusbguard-tui && chmod +x /tmp/rusbguard-tui && wge
+
+t -q -O /tmp/drive_tui.py http://10.0.2.2:43031/drive_tui.py && ls -l /etc/polki
+
+t-1/rules.d /tmp/rusbguard-tui /tmp/drive_tui.py
+-rw-r--r--    1 root     root         29325 Dec 27 06:12 [0;0m/tmp/drive_tui.py[m
+-rwxr-xr-x    1 root     root       5770392 Dec 27 06:12 [1;32m/tmp/rusbguard-tui[m
+
+/etc/polkit-1/rules.d:
+total 4
+-rw-r--r--    1 root     root           545 Dec 27 06:12 [0;0m49-usbguard-test-active-session.rules[m
+localhost:~# printf '\n%s__\n' '__CMD_4'
+
+__CMD_4__
+
+
+=== SETUP: adduser -D -s /bin/sh tester && echo 'tester:<test-password>' | chpasswd && echo 'root:<test-password>' | chpasswd && addgroup tester wheel && id tester
+adduser -D -s /bin/sh tester && echo 'tester:<test-password>' | chpasswd && echo 'root:<test-password>' | chpasswd && addgroup tester wheel && id tester
+printf '\n%s__\n' '__CMD_5'
+localhost:~# adduser -D -s /bin/sh tester && echo 'tester:<test-password>' | chpasswd &
+
+& echo 'root:<test-password>' | chpasswd && addgroup tester wheel && id tester
+uid=1000(tester) gid=1000(tester) groups=1000(tester),10(wheel)
+localhost:~# printf '\n%s__\n' '__CMD_5'
+
+__CMD_5__
+
+
+=== SETUP: mkdir -p /run/dbus /run/usbguard /run/udev && dbus-uuidgen --ensure && (udevd --daemon 2>/var/log/udevd-harness.err || true) && (dbus-daemon --system --fork --print-pid > /run/dbus-harness.pid) && sleep 2
+localhost:~# mkdir -p /run/dbus /run/usbguard /run/udev && dbus-uuidgen --ensure
+
+ && (udevd --daemon 2>/var/log/udevd-harness.err || true) && (dbus-daemon --syst
+
+em --fork --print-pid > /run/dbus-harness.pid) && sleep 2
+localhost:~# printf '\n%s__\n' '__CMD_6'
+
+__CMD_6__
+
+
+=== SETUP: /usr/lib/polkit-1/polkitd --no-debug > /var/log/polkitd-harness.log 2>&1 & echo $! > /run/polkitd-harness.pid; sleep 2; /usr/bin/pkttyagent --help 2>&1 | head -20
+/usr/lib/polkit-1/polkitd --no-debug > /var/log/polkitd-harness.log 2>&1 & echo $! > /run/polkitd-harness.pid; sleep 2; /usr/bin/pkttyagent --help 2>&1 | head -20
+printf '\n%s__\n' '__CMD_7'
+localhost:~# /usr/lib/polkit-1/polkitd --no-debug > /var/log/polkitd-harness.log
+
+ 2>&1 & echo $! > /run/polkitd-harness.pid; sleep 2; /usr/bin/pkttyagent --help 
+
+2>&1 | head -20
+Usage:
+  pkttyagent [OPTION…]
+
+Help Options:
+  -h, --help                         Show help options
+
+Application Options:
+  --fallback                         Don't replace existing agent if any
+  --notify-fd=FD                     Close FD when the agent is registered
+  -p, --process=PID[,START_TIME]     Register the agent for the specified process
+  -s, --system-bus-name=BUS_NAME     Register the agent for the owner of BUS_NAME
+  --version                          Show version
+
+Report bugs to: https://gitlab.freedesktop.org/polkit/polkit/-/issues/
+polkit home page: <http://www.freedesktop.org/wiki/Software/polkit>
+localhost:~# printf '\n%s__\n' '__CMD_7'
+
+__CMD_7__
+
+
+=== SETUP: usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf > /var/log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.pid; sleep 4
+usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf > /var/log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.pid; sleep 4
+printf '\n%s__\n' '__CMD_8'
+localhost:~# usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf > /var/
+
+log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.pi
+
+d; sleep 4
+[2]+  Done                       usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf 1>/var/log/usbguard-daemon-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_8'
+
+__CMD_8__
+
+
+=== SETUP: G_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system > /var/log/usbguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 3; ps -o pid,user,args | grep -E "usbguard|dbus-daemon|polkitd" | grep -v grep
+localhost:~# G_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system > /var/log/us
+
+bguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 3
+
+; ps -o pid,user,args | grep -E "usbguard|dbus-daemon|polkitd" | grep -v grep
+ 1984 messageb dbus-daemon --system --fork --print-pid
+ 1986 polkitd  /usr/lib/polkit-1/polkitd --no-debug
+ 1999 root     usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf
+ 2022 root     /usr/sbin/usbguard-dbus --system
+localhost:~# printf '\n%s__\n' '__CMD_9'
+
+__CMD_9__
+
+usbguard list-devices
+1: allow id 1d6b:0002 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI2" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb1" with-interface 09:00:00 with-connect-type ""
+2: allow id 1d6b:0003 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI3" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb2" with-interface 09:00:00 with-connect-type ""
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-1" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-1" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-1" with-interface 03:01:01 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_10'
+
+__CMD_10__
+
+parsed disposable keyboard identity
+su -s /bin/sh tester -c '/tmp/rusbguard-tui --probe'
+backend=dbus service=org.usbguard1 status=connected
+devices=4 rules=0 implicit_policy_target=block
+reject_candidates=0 reject_probe_failed=0 unparseable_rules=0
+device id=1 target=allow vid_pid=1d6b:0002 name=xHCI Host Controller (1d6b:0002) parse=ok reject=clear
+device id=2 target=allow vid_pid=1d6b:0003 name=xHCI Host Controller (1d6b:0003) parse=ok reject=clear
+device id=3 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Keyboard (SYNTHETIC:0001) parse=ok reject=clear
+device id=4 target=block vid_pid=SYNTHETIC:0001 name=QEMU USB Mouse (SYNTHETIC:0001) parse=ok reject=clear
+localhost:~# printf '\n%s__\n' '__CMD_11'
+
+__CMD_11__
+
+
+=== SCENARIO basic
+su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOAD_PREFIX='basic' python3 /tmp/drive_tui.py basic"; echo SCENARIO_RC=$?
+printf '\n%s__\n' '__CMD_13'
+localhost:~# su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1
+
+' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOA
+
+D_PREFIX='basic' python3 /tmp/drive_tui.py basic"; echo SCENARIO_RC=$?
+{"ok": true, "rc": 0, "restored": true}
+SCENARIO_RC=0
+localhost:~# printf '\n%s__\n' '__CMD_13'
+
+__CMD_13__
+
+
+=== SCENARIO interactive
+localhost:~# su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1
+
+' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOA
+
+D_PREFIX='interactive' python3 /tmp/drive_tui.py interactive"; echo SCENARIO_RC=
+
+$?
+ALLOW_OUTCOME OBSERVED APPLIED
+BLOCK_OUTCOME OBSERVED APPLIED
+{"ok": true}
+SCENARIO_RC=0
+localhost:~# printf '\n%s__\n' '__CMD_15'
+
+__CMD_15__
+
+
+=== SCENARIO signals
+(su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOAD_PREFIX='signals' python3 /tmp/drive_tui.py signals" > /tmp/scenario.out 2>&1 &); echo started
+printf '\n%s__\n' '__CMD_17'
+localhost:~# (su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLO
+
+AD_PREFIX='signals' python3 /tmp/drive_tui.py signals" > /tmp/scenario.out 2>&1 
+
+&); echo started
+started
+localhost:~# printf '\n%s__\n' '__CMD_17'
+
+__CMD_17__
+
+STATE STARTING_signals
+STATE MODAL_OPEN
+MONITOR device_del kbd0 QEMU 11.2.0 monitor - type 'help' for more information
+(qemu) d[K[Dde[K[D[Ddev[K[D[D[Ddevi[K[D[D[D[Ddevic[K[D[D[D[D[Ddevice[K[D[D[D[D[D[Ddevice_[K[D[D[D[D[D[D[Ddevice_d[K[D[D[D[D[D[D[D[Ddevice_de[K[D[D[D[D[D[D[D[D[Ddevice_del[K[D[D[D[D[D[D[D[D[D[Ddevice_del [K[D[D[D[D[D[D[D[D[D[D[Ddevice_del k[K[D[D[D[D[D[D[D[D[D[D[D[Ddevice_del kb[K[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_del kbd[K[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_del kbd0[K
+(qemu)
+MONITOR device_add usb-kbd,id=kbd1,bus=xhci.0 QEMU 11.2.0 monitor - type 'help' for more information
+(qemu) d[K[Dde[K[D[Ddev[K[D[D[Ddevi[K[D[D[D[Ddevic[K[D[D[D[D[Ddevice[K[D[D[D[D[D[Ddevice_[K[D[D[D[D[D[D[Ddevice_a[K[D[D[D[D[D[D[D[Ddevice_ad[K[D[D[D[D[D[D[D[D[Ddevice_add[K[D[D[D[D[D[D[D[D[D[Ddevice_add [K[D[D[D[D[D[D[D[D[D[D[Ddevice_add u[K[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add us[K[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb[K[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-k[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kb[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,i[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=k[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kb[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,b[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bu[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=x[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=xh[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=xhc[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=xhci[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=xhci.[K[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[D[Ddevice_add usb-kbd,id=kbd1,bus=xhci.0[K
+(qemu)
+usbguard list-devices | grep -E "Keyboard|Mouse"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+5: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-3" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-3" with-interface 03:01:01 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_22'
+
+__CMD_22__
+
+STATE FINISHED_signals
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_24'
+
+__CMD_24__
+
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_24'
+
+__CMD_24__
+
+usbguard list-devices | grep -E "Keyboard|Mouse"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+5: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-3" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-3" with-interface 03:01:01 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_25'
+
+__CMD_25__
+
+
+=== SCENARIO reconnect
+(su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOAD_PREFIX='reconnect' python3 /tmp/drive_tui.py reconnect" > /tmp/scenario.out 2>&1 &); echo started
+printf '\n%s__\n' '__CMD_27'
+localhost:~# (su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLO
+
+AD_PREFIX='reconnect' python3 /tmp/drive_tui.py reconnect" > /tmp/scenario.out 2
+
+>&1 &); echo started
+started
+localhost:~# printf '\n%s__\n' '__CMD_27'
+
+__CMD_27__
+
+STATE STARTING_reconnect
+STATE MODAL_OPEN
+kill $(pidof usbguard-dbus) 2>/dev/null || true; sleep 1
+[2]+  Terminated                 /usr/sbin/usbguard-dbus --system 1>/var/log/usbguard-dbus-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_32'
+
+__CMD_32__
+
+STATE LOST
+localhost:~# G_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system >> /var/log/u
+
+sbguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 
+
+3; cat /run/usbguard-dbus-harness.pid
+2206
+localhost:~# printf '\n%s__\n' '__CMD_34'
+
+__CMD_34__
+
+STATE BRIDGE_BACK
+kill $(pidof usbguard-daemon) 2>/dev/null || true; kill $(pidof usbguard-dbus) 2>/dev/null || true; sleep 2
+printf '\n%s__\n' '__CMD_36'
+localhost:~# kill $(pidof usbguard-daemon) 2>/dev/null || true; kill $(pidof usb
+
+guard-dbus) 2>/dev/null || true; sleep 2
+[2]+  Terminated                 /usr/sbin/usbguard-dbus --system 1>>/var/log/usbguard-dbus-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_36'
+
+__CMD_36__
+
+STATE DAEMON_DOWN
+localhost:~# usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf >> /var
+
+/log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.p
+
+id; sleep 4; cat /run/usbguard-daemon-harness.pid
+2222
+[2]+  Done                       usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf 1>>/var/log/usbguard-daemon-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_38'
+
+__CMD_38__
+
+G_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system >> /var/log/usbguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 3; cat /run/usbguard-dbus-harness.pid
+printf '\n%s__\n' '__CMD_39'
+localhost:~# G_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system >> /var/log/u
+
+sbguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 
+
+3; cat /run/usbguard-dbus-harness.pid
+2229
+localhost:~# printf '\n%s__\n' '__CMD_39'
+
+__CMD_39__
+
+STATE DAEMON_DOWN
+STATE FINISHED_reconnect
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_48'
+
+__CMD_48__
+
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_48'
+
+__CMD_48__
+
+
+=== SCENARIO timeout
+(su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOAD_PREFIX='timeout' python3 /tmp/drive_tui.py timeout" > /tmp/scenario.out 2>&1 &); echo started
+printf '\n%s__\n' '__CMD_50'
+localhost:~# (su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLO
+
+AD_PREFIX='timeout' python3 /tmp/drive_tui.py timeout" > /tmp/scenario.out 2>&1 
+
+&); echo started
+started
+localhost:~# printf '\n%s__\n' '__CMD_50'
+
+__CMD_50__
+
+STATE STARTING_timeout
+STATE PROMPT
+agent prompt reached; waiting for the 120-second mutation timeout
+STATE PROMPT
+STATE UNKNOWN
+STATE UNKNOWN
+STATE RECONCILED
+STATE FINISHED_timeout
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_205'
+
+__CMD_205__
+
+cat /tmp/scenario.out
+{"ok": true}
+localhost:~# printf '\n%s__\n' '__CMD_205'
+
+__CMD_205__
+
+usbguard list-devices | grep -E "Keyboard|Mouse"
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-3" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-3" with-interface 03:01:01 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_206'
+
+__CMD_206__
+
+
+=== SCENARIO daemon_loss
+(su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLOAD_PREFIX='daemon_loss' python3 /tmp/drive_tui.py daemon_loss" > /tmp/scenario.out 2>&1 &); echo started
+printf '\n%s__\n' '__CMD_208'
+localhost:~# (su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-1' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-1' HTTP_PORT='43031' UPLO
+
+AD_PREFIX='daemon_loss' python3 /tmp/drive_tui.py daemon_loss" > /tmp/scenario.o
+
+ut 2>&1 &); echo started
+started
+localhost:~# printf '\n%s__\n' '__CMD_208'
+
+__CMD_208__
+
+STATE STARTING_daemon_loss
+STATE PROMPT
+localhost:~# [6nkill $(pidof usbguard-dbus) 2>/dev/null || true; kill $(pidof usbgu
+
+ard-daemon) 2>/dev/null || true; sleep 2
+[2]+  Terminated                 /usr/sbin/usbguard-dbus --system 1>>/var/log/usbguard-dbus-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_215'
+
+__CMD_215__
+
+STATE UNKNOWN
+usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf >> /var/log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.pid; sleep 4; cat /run/usbguard-daemon-harness.pid
+printf '\n%s__\n' '__CMD_217'
+localhost:~# usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf >> /var
+
+/log/usbguard-daemon-harness.log 2>&1 & echo $! > /run/usbguard-daemon-harness.p
+
+id; sleep 4; cat /run/usbguard-daemon-harness.pid
+2466
+[2]+  Done                       usbguard-daemon -f -s -c /etc/usbguard/usbguard-daemon.conf 1>>/var/log/usbguard-daemon-harness.log 2>&1
+localhost:~# printf '\n%s__\n' '__CMD_217'
+
+__CMD_217__
+
+localhost:~# [6nG_MESSAGES_DEBUG=all /usr/sbin/usbguard-dbus --system >> /var/log/u
+
+sbguard-dbus-harness.log 2>&1 & echo $! > /run/usbguard-dbus-harness.pid; sleep 
+
+3; cat /run/usbguard-dbus-harness.pid
+2473
+localhost:~# printf '\n%s__\n' '__CMD_218'
+
+__CMD_218__
+
+STATE FINISHED_daemon_loss
+cat /tmp/scenario.out
+{"ok": true, "rc": 0, "restored": true}
+localhost:~# printf '\n%s__\n' '__CMD_220'
+
+__CMD_220__
+
+cat /tmp/scenario.out
+{"ok": true, "rc": 0, "restored": true}
+localhost:~# printf '\n%s__\n' '__CMD_220'
+
+__CMD_220__
+
+usbguard list-devices | grep -E "QEMU USB Keyboard"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-3" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-3" with-interface 03:01:01 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_221'
+
+__CMD_221__
+
+
+=== SCENARIO rules_reject
+usbguard list-devices
+1: allow id 1d6b:0002 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI2" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb1" with-interface 09:00:00 with-connect-type ""
+2: allow id 1d6b:0003 serial "SYNTHETIC-QEMU-HOST-SERIAL" name "xHCI Host Controller" hash "SYNTHETIC-QEMU-HASH-XHCI3" parent-hash "SYNTHETIC-QEMU-PARENT-HASH-ROOT" via-port "usb2" with-interface 09:00:00 with-connect-type ""
+3: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-MOUSE-SERIAL-2" name "QEMU USB Mouse" hash "SYNTHETIC-QEMU-HASH-MOUSE-2" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-2" with-interface 03:01:02 with-connect-type "unknown"
+4: block id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard" hash "SYNTHETIC-QEMU-HASH-KEYBOARD-3" parent-hash "SYNTHETIC-QEMU-HASH-XHCI2" via-port "1-3" with-interface 03:01:01 with-connect-type "unknown"
+localhost:~# printf '\n%s__\n' '__CMD_222'
+
+__CMD_222__
+
+parsed disposable keyboard identity
+localhost:~# usbguard append-rule -t 'reject id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard"' && sleep 2 && usbguard list-rules
+5
+5: reject id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard"
+localhost:~# printf '\n%s__\n' '__CMD_223'
+
+__CMD_223__
+
+su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-3' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-3' HTTP_PORT='43031' UPLOAD_PREFIX='rules_reject' python3 /tmp/drive_tui.py rules_reject"; echo SCENARIO_RC=$?
+printf '\n%s__\n' '__CMD_225'
+localhost:~# su -s /bin/sh tester -c "cd /tmp && KB_SERIAL='SYNTHETIC-QEMU-KEYBOARD-SERIAL-3
+
+' KB_HASH='SYNTHETIC-QEMU-HASH-KEYBOARD-3' HTTP_PORT='43031' UPLOA
+
+D_PREFIX='rules_reject' python3 /tmp/drive_tui.py rules_reject"; echo SCENARIO_R
+
+C=$?
+{"ok": true}
+SCENARIO_RC=0
+localhost:~# printf '\n%s__\n' '__CMD_225'
+
+__CMD_225__
+
+usbguard list-rules
+5: reject id SYNTHETIC:0001 serial "SYNTHETIC-QEMU-KEYBOARD-SERIAL-3" name "QEMU USB Keyboard"
+localhost:~# printf '\n%s__\n' '__CMD_226'
+
+__CMD_226__
+
+
+=== VM validation complete
+cat /var/log/polkitd-harness.log; echo ---; cat /var/log/usbguard-dbus-harness.log; echo ---; cat /var/log/usbguard-daemon-harness.log
+printf '\n%s__\n' '__CMD_227'
+localhost:~# cat /var/log/polkitd-harness.log; echo ---; cat /var/log/usbguard-d
+
+bus-harness.log; echo ---; cat /var/log/usbguard-daemon-harness.log
+---
+---
+localhost:~# printf '\n%s__\n' '__CMD_227'
+
+__CMD_227__
+
+alpine_vm_exit=0
