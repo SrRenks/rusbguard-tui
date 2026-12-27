@@ -1,0 +1,5 @@
+rust: cold_pagecache_evicted_n=5 median_ms=3.171 p95_ms=5.324 samples=[5.324, 2.752, 3.322, 3.171, 3.138]
+rust: warm_n=20 median_ms=0.970 p95_ms=1.103
+go: cold_pagecache_evicted_n=5 median_ms=3.305 p95_ms=6.802 samples=[6.802, 3.818, 3.305, 2.862, 3.197]
+go: warm_n=20 median_ms=2.054 p95_ms=2.324
+note: posix_fadvise(DONTNEED) evicts the executable file pages only; full system cold boot/cache drop was not performed (host changes prohibited).

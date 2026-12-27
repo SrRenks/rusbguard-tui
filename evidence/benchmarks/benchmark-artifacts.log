@@ -1,0 +1,104 @@
+date: 2026-12-27T02:44:41-03:00
+=== host ===
+Linux review-host 7.3.11-arch1-2 #1 SMP PREEMPT_DYNAMIC Thu, 24 Dec 2026 19:23:27 +0000 x86_64 GNU/Linux
+Arch Linux
+model name	: AMD Ryzen 7 250 w/ Radeon 780M Graphics
+16
+=== Rust binary ===
+-rwxr-xr-x 2 user user 5634096 Dec 27 02:42 target/release/rusbguard-tui
+size_bytes=5634096
+29ad2b50bf09a9fcaadf9298112e6a64da718ff73c569b4ce469a31fdf57fbb6  target/release/rusbguard-tui
+	linux-vdso.so.1 (0x00007f5fd9967000)
+	libgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f5fd9904000)
+	libm.so.6 => /usr/lib/libm.so.6 (0x00007f5fd92c9000)
+	libc.so.6 => /usr/lib/libc.so.6 (0x00007f5fd9000000)
+	/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f5fd9969000)
+cargo lock packages:
+130
+direct dependencies:
+=== Go source/build ===
+repo: https://github.com/anotherhadi/usbguard-tui.git
+commit: 80cf106d1d8672cfa6b45c647ae1a8210e783b35
+80cf106 2026-11-27 23:08:14 +0100 update foam
+go.mod: go 1.26.7
+toolchain: go version go1.27.5-X:nodwarf5 linux/amd64
+build command: GOMODCACHE=... GOCACHE=... GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org,direct go build -trimpath -o ... ./cmd/usbguard-tui
+binary:
+-rwxr-xr-x 1 user user 13518540 Dec 27 02:42 /workspace/review-bench/bin/usbguard-tui-go
+size_bytes=13518540
+ee21572d28ada8409044ce48f2c6deea0a4969d86da78bf4f6682a497f97bc13  /workspace/review-bench/bin/usbguard-tui-go
+/workspace/review-bench/bin/usbguard-tui-go: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, Go BuildID=dAOqT3eXISbnVXAFiLA1/irGWXh8zIzeQmQWPn2eD/yMFqWbaXD-i8eZEXYcr-/bASVxj-h8PiG8H7quTxS, BuildID[sha1]=52ab110484202fd747930576dbd12a9f21fa6c14, with debug_info, not stripped
+	linux-vdso.so.1 (0x00007fe2c4a9f000)
+	libresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007fe2c4a56000)
+	libc.so.6 => /usr/lib/libc.so.6 (0x00007fe2c4800000)
+	/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007fe2c4aa1000)
+go build info modules:
+/workspace/review-bench/bin/usbguard-tui-go: go1.27.5-X:nodwarf5
+	path	github.com/anotherhadi/usbguard-tui/cmd/usbguard-tui
+	mod	github.com/anotherhadi/usbguard-tui	v1.4.2-0.20261127220814-80cf106d1d86	
+	dep	charm.land/bubbletea/v2	v2.1.1	h1:S1S9l37pCZGrj1JexBcr9x4Nr3MVeM42InqCYM/tDpU=
+	dep	charm.land/lipgloss/v2	v2.0.6	h1:EaGKeuA8FvF+v2BT5VmZd2LoYLaMZJXA5n34th8nCIQ=
+	dep	github.com/anotherhadi/foam	v0.0.7	h1:+/TbWg4HnPyQsplC/u4LHeTMnvJBE1SFNTdT6apM+uY=
+	dep	github.com/charmbracelet/colorprofile	v0.4.3	h1:QPa1IWkYI+AOB+fE+mg/5/4HRMZcaXex9t5KX76i20Q=
+	dep	github.com/charmbracelet/ultraviolet	v0.0.0-20261008173134-6b8d4baf91b4	h1:hISLzUbwcvJbGoNR6A3L/TpguRRnACBmZOee8LcHLJw=
+	dep	github.com/charmbracelet/x/ansi	v0.11.9	h1:kIrqLBxtTVbLyyHO2Evoi93EjQo1mylWmpNEsfPxXAM=
+	dep	github.com/charmbracelet/x/term	v0.2.2	h1:xVRT/S2ZcKdhhOuSP4t5cLi5o+JxklsoEObBSgfgZRk=
+	dep	github.com/charmbracelet/x/termios	v0.1.1	h1:o3Q2bT8eqzGnGPOYheoYS8eEleT5ZVNYNy8JawjaNZY=
+	dep	github.com/charmbracelet/x/windows	v0.2.2	h1:IofanmuvaxnKHuV04sC0eBy/smG6kIKrWG2/jYn2GuM=
+	dep	github.com/clipperhouse/displaywidth	v0.11.0	h1:lBc6kY44VFw+TDx4I8opi/EtL9m20WSEFgwIwO+UVM8=
+	dep	github.com/clipperhouse/uax29/v2	v2.7.0	h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=
+	dep	github.com/fsnotify/fsnotify	v1.9.0	h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k=
+	dep	github.com/gabriel-vasile/mimetype	v1.4.16	h1:5izNFuvA37st1dDRAcA7TtmngBmRgiIPDmTtiEvjx1E=
+	dep	github.com/go-playground/locales	v0.14.2	h1:d8UmcrM6Nip0hfGZKLGpAvZH37XB4TS0xzK9B56YNCY=
+	dep	github.com/go-playground/universal-translator	v0.18.2	h1:LCsMLC9RzmbUMNUPVYD15dmcjwYAJhmX8mPZRW4rAVU=
+	dep	github.com/go-playground/validator/v10	v10.30.6	h1:E+mymlPNRzAMNz1FShrRvLeGWcprF5w305eLLgWieuo=
+	dep	github.com/go-viper/mapstructure/v2	v2.5.0	h1:vM5IJoUAy3d7zRSVtIwQgBj7BiWtMPfmPEgAXnvj1Ro=
+	dep	github.com/knadh/koanf/maps	v0.1.2	h1:RBfmAW5CnZT+PJ1CVc1QSJKf4Xu9kxfQgYVQSu8hpbo=
+	dep	github.com/knadh/koanf/parsers/yaml	v1.1.1	h1:u70vV5IyaM0HvONh8HoqBC97oTgO33KcpZbTLiKVinU=
+	dep	github.com/knadh/koanf/providers/env/v2	v2.0.2	h1:nLZ4Ct/i7kXX2Ne8tkwEVThI0HxO6Psu51tCCfwLfho=
+	dep	github.com/knadh/koanf/providers/file	v1.2.1	h1:bEWbtQwYrA+W2DtdBrQWyXqJaJSG3KrP3AESOJYp9wM=
+	dep	github.com/knadh/koanf/providers/posflag	v1.0.2	h1:ky9Yqmoz0EHGfby6/gB6SUXmLs5kjxW/1ekbHRuPwIk=
+	dep	github.com/knadh/koanf/providers/rawbytes	v1.0.1	h1:JCQoly+djX23Okr8kqtS19R7UXKleTAp62Vib2VrVYs=
+	dep	github.com/knadh/koanf/v2	v2.4.1	h1:MK2JDkLy4UGzEUkW1CCCKQftd9+M+NX8hAZ2axbf/jo=
+	dep	github.com/leodido/go-urn	v1.5.0	h1:pLqT2kq1zpHW/1D18QMjMpdtX7cekxqtJJjg5ANyWw0=
+	dep	github.com/lucasb-eyer/go-colorful	v1.4.1	h1:1EO+WB73+EH8EVbzlrG3KLAfEypQWVHIBqlTf+2hNss=
+	dep	github.com/mattn/go-runewidth	v0.0.30	h1:+KUuiDA4fF0R1p5FeueHefjDm+GIM+kWfFnDjybOPgk=
+	dep	github.com/mitchellh/copystructure	v1.2.0	h1:vpKXTN4ewci03Vljg/q9QvCGUDttBOGBIa15WveJJGw=
+	dep	github.com/mitchellh/reflectwalk	v1.0.2	h1:G2LzWKi524PWgd3mLHV8Y5k7s6XUvT0Gef6zxSIeXaQ=
+	dep	github.com/muesli/cancelreader	v0.2.2	h1:3I4Kt4BQjOR54NavqnDogx/MIoWBFa0StPA8ELUXHmA=
+	dep	github.com/rivo/uniseg	v0.4.7	h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=
+	dep	github.com/spf13/pflag	v1.0.10	h1:4EBh2KAYBwaONj6b2Ye1GiHfwjqyROoF4RwYO+vPwFk=
+go.mod module lines:
+38
+=== benchmark sample summary (from benchmarks.json) ===
+rust_real_system_bus
+  runs 5 exit_codes [0] termios_all True
+  first_byte_ms {'median': 11.914, 'p95': 12.086, 'min': 11.822, 'max': 12.086}
+  alt_screen_ms {'median': 11.914, 'p95': 12.086, 'min': 11.822, 'max': 12.086}
+  marker_ms {'median': 11.914, 'p95': 12.086, 'min': 11.822, 'max': 12.086}
+  rss_idle_kb {'median': 7144, 'p95': 7164, 'min': 6976, 'max': 7164}
+  vmhwm_kb {'median': 7232, 'p95': 7248, 'min': 7056, 'max': 7248}
+  idle_cpu_pct {'median': 0.995, 'p95': 0.997, 'min': 0.664, 'max': 0.997}
+  interaction_cpu_pct {'median': 1.665, 'p95': 2.496, 'min': 1.664, 'max': 2.496}
+go_real_cli_path_no_stub
+  runs 5 exit_codes [1] first_byte_ms [21.36, 21.662, 21.908, 21.778, 21.85]
+go_zero_device_cli_stub
+  runs 5 exit_codes [0] termios_all True
+  first_byte_ms {'median': 42.043, 'p95': 42.166, 'min': 41.877, 'max': 42.166}
+  alt_screen_ms {'median': 42.043, 'p95': 42.166, 'min': 41.877, 'max': 42.166}
+  marker_ms {'median': 42.043, 'p95': 42.166, 'min': 41.877, 'max': 42.166}
+  rss_idle_kb {'median': 22816, 'p95': 24896, 'min': 21808, 'max': 24896}
+  vmhwm_kb {'median': 23316, 'p95': 24824, 'min': 22100, 'max': 24824}
+  idle_cpu_pct {'median': 0.997, 'p95': 0.997, 'min': 0.664, 'max': 0.997}
+  interaction_cpu_pct {'median': 1.998, 'p95': 2.997, 'min': 1.998, 'max': 2.997}
+=== direct dependency summary ===
+Rust Cargo.toml dependencies:
+crossterm
+futures-util
+libc
+ratatui
+thiserror
+tokio
+zbus
+Go go.mod require modules:
+38

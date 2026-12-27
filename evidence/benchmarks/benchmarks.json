@@ -1,0 +1,369 @@
+{
+  "environment": {
+    "kernel": "7.3.11-arch1-2",
+    "machine": "x86_64",
+    "python": "3.14.10",
+    "cpu_model": "AMD Ryzen 7 250 w/ Radeon 780M Graphics",
+    "nproc": 16,
+    "loadavg": "2.07 2.03 1.41 1/949 4"
+  },
+  "cli": {
+    "rust_version": {
+      "runs": 20,
+      "median_ms": 1.248,
+      "p95_ms": 1.45,
+      "min_ms": 1.201,
+      "max_ms": 1.499,
+      "exit_codes": [
+        0
+      ]
+    },
+    "rust_help": {
+      "runs": 20,
+      "median_ms": 1.236,
+      "p95_ms": 1.358,
+      "min_ms": 1.201,
+      "max_ms": 1.429,
+      "exit_codes": [
+        0
+      ]
+    },
+    "go_version": {
+      "runs": 20,
+      "median_ms": 3.313,
+      "p95_ms": 3.376,
+      "min_ms": 3.292,
+      "max_ms": 3.441,
+      "exit_codes": [
+        0
+      ]
+    },
+    "go_help": {
+      "runs": 20,
+      "median_ms": 3.351,
+      "p95_ms": 7.366,
+      "min_ms": 3.287,
+      "max_ms": 7.411,
+      "exit_codes": [
+        0
+      ]
+    }
+  },
+  "tui": {
+    "rust_real_system_bus": {
+      "runs": 5,
+      "exit_codes": [
+        0
+      ],
+      "termios_restored_all": true,
+      "summary": {
+        "first_byte_ms": {
+          "median": 11.914,
+          "p95": 12.086,
+          "min": 11.822,
+          "max": 12.086
+        },
+        "alt_screen_ms": {
+          "median": 11.914,
+          "p95": 12.086,
+          "min": 11.822,
+          "max": 12.086
+        },
+        "marker_ms": {
+          "median": 11.914,
+          "p95": 12.086,
+          "min": 11.822,
+          "max": 12.086
+        },
+        "rss_idle_kb": {
+          "median": 7144,
+          "p95": 7164,
+          "min": 6976,
+          "max": 7164
+        },
+        "vmhwm_kb": {
+          "median": 7232,
+          "p95": 7248,
+          "min": 7056,
+          "max": 7248
+        },
+        "idle_cpu_pct": {
+          "median": 0.995,
+          "p95": 0.997,
+          "min": 0.664,
+          "max": 0.997
+        },
+        "interaction_cpu_pct": {
+          "median": 1.665,
+          "p95": 2.496,
+          "min": 1.664,
+          "max": 2.496
+        }
+      },
+      "samples": [
+        {
+          "exited_early": false,
+          "first_byte_ms": 11.891,
+          "alt_screen_ms": 11.891,
+          "marker_ms": 11.891,
+          "rss_start_kb": 6932,
+          "rss_idle_kb": 6976,
+          "rss_end_kb": 7056,
+          "vmhwm_kb": 7056,
+          "idle_cpu_pct": 0.995,
+          "idle_seconds": 3.014,
+          "interaction_cpu_pct": 1.664,
+          "interaction_seconds": 1.202,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 12.086,
+          "alt_screen_ms": 12.086,
+          "marker_ms": 12.086,
+          "rss_start_kb": 7112,
+          "rss_idle_kb": 7164,
+          "rss_end_kb": 7244,
+          "vmhwm_kb": 7244,
+          "idle_cpu_pct": 0.665,
+          "idle_seconds": 3.008,
+          "interaction_cpu_pct": 2.496,
+          "interaction_seconds": 1.202,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 11.914,
+          "alt_screen_ms": 11.914,
+          "marker_ms": 11.914,
+          "rss_start_kb": 7064,
+          "rss_idle_kb": 7116,
+          "rss_end_kb": 7200,
+          "vmhwm_kb": 7200,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.01,
+          "interaction_cpu_pct": 1.665,
+          "interaction_seconds": 1.201,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 11.93,
+          "alt_screen_ms": 11.93,
+          "marker_ms": 11.93,
+          "rss_start_kb": 7100,
+          "rss_idle_kb": 7144,
+          "rss_end_kb": 7232,
+          "vmhwm_kb": 7232,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.008,
+          "interaction_cpu_pct": 1.665,
+          "interaction_seconds": 1.201,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 11.822,
+          "alt_screen_ms": 11.822,
+          "marker_ms": 11.822,
+          "rss_start_kb": 7104,
+          "rss_idle_kb": 7160,
+          "rss_end_kb": 7248,
+          "vmhwm_kb": 7248,
+          "idle_cpu_pct": 0.664,
+          "idle_seconds": 3.011,
+          "interaction_cpu_pct": 1.665,
+          "interaction_seconds": 1.201,
+          "exit_code": 0,
+          "termios_restored": true
+        }
+      ]
+    },
+    "go_real_cli_path_no_stub": {
+      "samples": [
+        {
+          "exited_early": true,
+          "exit_code": 1,
+          "first_byte_ms": 21.36,
+          "alt_screen_ms": null,
+          "marker_ms": 21.36,
+          "captured_bytes": 79,
+          "head": "usbguard-tui: ERROR: IPC connect: service=usbguard: No such file or directory\r\n"
+        },
+        {
+          "exited_early": true,
+          "exit_code": 1,
+          "first_byte_ms": 21.662,
+          "alt_screen_ms": null,
+          "marker_ms": 21.662,
+          "captured_bytes": 79,
+          "head": "usbguard-tui: ERROR: IPC connect: service=usbguard: No such file or directory\r\n"
+        },
+        {
+          "exited_early": true,
+          "exit_code": 1,
+          "first_byte_ms": 21.908,
+          "alt_screen_ms": null,
+          "marker_ms": 21.908,
+          "captured_bytes": 79,
+          "head": "usbguard-tui: ERROR: IPC connect: service=usbguard: No such file or directory\r\n"
+        },
+        {
+          "exited_early": true,
+          "exit_code": 1,
+          "first_byte_ms": 21.778,
+          "alt_screen_ms": null,
+          "marker_ms": 21.778,
+          "captured_bytes": 79,
+          "head": "usbguard-tui: ERROR: IPC connect: service=usbguard: No such file or directory\r\n"
+        },
+        {
+          "exited_early": true,
+          "exit_code": 1,
+          "first_byte_ms": 21.85,
+          "alt_screen_ms": null,
+          "marker_ms": 21.85,
+          "captured_bytes": 79,
+          "head": "usbguard-tui: ERROR: IPC connect: service=usbguard: No such file or directory\r\n"
+        }
+      ]
+    },
+    "go_zero_device_cli_stub": {
+      "runs": 5,
+      "exit_codes": [
+        0
+      ],
+      "termios_restored_all": true,
+      "summary": {
+        "first_byte_ms": {
+          "median": 42.043,
+          "p95": 42.166,
+          "min": 41.877,
+          "max": 42.166
+        },
+        "alt_screen_ms": {
+          "median": 42.043,
+          "p95": 42.166,
+          "min": 41.877,
+          "max": 42.166
+        },
+        "marker_ms": {
+          "median": 42.043,
+          "p95": 42.166,
+          "min": 41.877,
+          "max": 42.166
+        },
+        "rss_idle_kb": {
+          "median": 22816,
+          "p95": 24896,
+          "min": 21808,
+          "max": 24896
+        },
+        "vmhwm_kb": {
+          "median": 23316,
+          "p95": 24824,
+          "min": 22100,
+          "max": 24824
+        },
+        "idle_cpu_pct": {
+          "median": 0.997,
+          "p95": 0.997,
+          "min": 0.664,
+          "max": 0.997
+        },
+        "interaction_cpu_pct": {
+          "median": 1.998,
+          "p95": 2.997,
+          "min": 1.998,
+          "max": 2.997
+        }
+      },
+      "samples": [
+        {
+          "exited_early": false,
+          "first_byte_ms": 41.921,
+          "alt_screen_ms": 41.921,
+          "marker_ms": 41.921,
+          "rss_start_kb": 22268,
+          "rss_idle_kb": 22636,
+          "rss_end_kb": 24032,
+          "vmhwm_kb": 24428,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.01,
+          "interaction_cpu_pct": 2.996,
+          "interaction_seconds": 1.001,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 42.096,
+          "alt_screen_ms": 42.096,
+          "marker_ms": 42.096,
+          "rss_start_kb": 22504,
+          "rss_idle_kb": 23240,
+          "rss_end_kb": 23316,
+          "vmhwm_kb": 23316,
+          "idle_cpu_pct": 0.664,
+          "idle_seconds": 3.01,
+          "interaction_cpu_pct": 2.997,
+          "interaction_seconds": 1.001,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 41.877,
+          "alt_screen_ms": 41.877,
+          "marker_ms": 41.877,
+          "rss_start_kb": 22352,
+          "rss_idle_kb": 22816,
+          "rss_end_kb": 22156,
+          "vmhwm_kb": 22432,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.009,
+          "interaction_cpu_pct": 1.998,
+          "interaction_seconds": 1.001,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 42.166,
+          "alt_screen_ms": 42.166,
+          "marker_ms": 42.166,
+          "rss_start_kb": 22456,
+          "rss_idle_kb": 24896,
+          "rss_end_kb": 24724,
+          "vmhwm_kb": 24824,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.008,
+          "interaction_cpu_pct": 1.998,
+          "interaction_seconds": 1.001,
+          "exit_code": 0,
+          "termios_restored": true
+        },
+        {
+          "exited_early": false,
+          "first_byte_ms": 42.043,
+          "alt_screen_ms": 42.043,
+          "marker_ms": 42.043,
+          "rss_start_kb": 22460,
+          "rss_idle_kb": 21808,
+          "rss_end_kb": 22084,
+          "vmhwm_kb": 22100,
+          "idle_cpu_pct": 0.997,
+          "idle_seconds": 3.008,
+          "interaction_cpu_pct": 1.998,
+          "interaction_seconds": 1.001,
+          "exit_code": 0,
+          "termios_restored": true
+        }
+      ]
+    }
+  }
+}
