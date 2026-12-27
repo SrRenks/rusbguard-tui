@@ -1,0 +1,35 @@
+# Maintainer: SrRenks <ricardocastro.developer@gmail.com>
+
+pkgname=rusbguard-tui
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Rust terminal interface for USBGuard over D-Bus"
+arch=('x86_64')
+url="https://github.com/SrRenks/rusbguard-tui"
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'usbguard' 'dbus')
+makedepends=('cargo' 'rust')
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('9f31139e771580e717993b3d9cec1b90cf666a3bb643a2819165907d1301deb2')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  cargo build --release --locked --offline
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  cargo test --locked --offline
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm0755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm0644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm0644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
