@@ -3,7 +3,7 @@ use crate::domain::identity::DeviceId;
 use crate::ui::modal::{HoldModal, Modal};
 use crate::ui::views::reject_detail;
 
-use super::{App, Tab, UiAction};
+use super::{App, DeviceView, Tab, UiAction};
 
 impl App {
     pub(super) fn mutation_block_reason(&self) -> Option<String> {
@@ -62,6 +62,9 @@ impl App {
 
     fn selected_action_device_id(&mut self) -> Option<DeviceId> {
         match self.tab {
+            Tab::Devices if self.device_view == DeviceView::Tree => {
+                self.selected_topology_action_device_id()
+            }
             Tab::Devices => match self.state.devices().nth(self.device_selected) {
                 Some(device) => Some(device.id),
                 None => {
@@ -69,25 +72,26 @@ impl App {
                     None
                 }
             },
-            Tab::Topology => {
-                let node = self.topology_selected_node();
-                match node {
-                    Some(node) if node.is_actionable() => node.device_id,
-                    Some(_) => {
-                        self.notice = Some(
-                            "Selected topology entry is not a USBGuard device; no action is available."
-                                .to_owned(),
-                        );
-                        None
-                    }
-                    None => {
-                        self.notice = Some("No topology entry selected.".to_owned());
-                        None
-                    }
-                }
-            }
             _ => {
                 self.notice = Some("No device selected.".to_owned());
+                None
+            }
+        }
+    }
+
+    fn selected_topology_action_device_id(&mut self) -> Option<DeviceId> {
+        let node = self.topology_selected_node();
+        match node {
+            Some(node) if node.is_actionable() => node.device_id,
+            Some(_) => {
+                self.notice = Some(
+                    "Selected topology entry is not a USBGuard device; no action is available."
+                        .to_owned(),
+                );
+                None
+            }
+            None => {
+                self.notice = Some("No topology entry selected.".to_owned());
                 None
             }
         }

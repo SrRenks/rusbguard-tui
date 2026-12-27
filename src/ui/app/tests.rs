@@ -19,6 +19,7 @@ fn press(app: &mut App, code: KeyCode) -> UiAction {
 #[test]
 fn tab_keys_and_navigation_are_ui_actions() {
     let mut app = App::new();
+    assert_eq!(app.device_view(), DeviceView::Tree);
     assert_eq!(press(&mut app, KeyCode::Char('2')), UiAction::None);
     assert_eq!(app.tab(), Tab::Events);
     assert_eq!(press(&mut app, KeyCode::Char('r')), UiAction::Refresh);
@@ -28,7 +29,13 @@ fn tab_keys_and_navigation_are_ui_actions() {
         UiAction::Quit
     );
     assert_eq!(press(&mut app, KeyCode::Char('5')), UiAction::None);
-    assert_eq!(app.tab(), Tab::Topology);
+    assert_eq!(app.tab(), Tab::Events);
+    assert_eq!(press(&mut app, KeyCode::Char('1')), UiAction::None);
+    assert_eq!(app.tab(), Tab::Devices);
+    assert_eq!(press(&mut app, KeyCode::Char('t')), UiAction::None);
+    assert_eq!(app.device_view(), DeviceView::List);
+    assert_eq!(press(&mut app, KeyCode::Char('t')), UiAction::None);
+    assert_eq!(app.device_view(), DeviceView::Tree);
 }
 
 #[test]
@@ -36,7 +43,6 @@ fn topology_actions_target_the_selected_device_and_placeholders_are_not_actionab
     let state = topology_state();
     let mut app = App::new();
     app.replace_state(state.clone());
-    press(&mut app, KeyCode::Char('5'));
     assert_eq!(
         app.topology_selected_path(),
         Some("usb1"),
@@ -109,7 +115,6 @@ fn topology_navigation_folds_parents_and_preserves_removed_selection_fallback() 
     let state = topology_state();
     let mut app = App::new();
     app.replace_state(state.clone());
-    press(&mut app, KeyCode::Char('5'));
     press(&mut app, KeyCode::Down);
     assert_eq!(app.topology_selected_path(), Some("1-2"));
     press(&mut app, KeyCode::Right);
@@ -137,6 +142,45 @@ fn topology_navigation_folds_parents_and_preserves_removed_selection_fallback() 
     assert_eq!(app.topology_selected_path(), Some("1-2.4"));
     app.replace_state(ready_state());
     assert_eq!(app.topology_selected_path(), Some("usb1"));
+}
+
+#[test]
+fn device_view_toggle_preserves_selected_device_across_tree_and_list() {
+    let state = topology_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    assert_eq!(app.device_view(), DeviceView::Tree);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1"));
+    press(&mut app, KeyCode::Char('i'));
+    assert!(app.show_inspector());
+    press(&mut app, KeyCode::Char('t'));
+    assert_eq!(app.device_view(), DeviceView::List);
+    assert_eq!(app.selected_device(), 2);
+    assert!(!app.show_inspector());
+    assert_eq!(
+        press(&mut app, KeyCode::Char('b')),
+        UiAction::RequestDeviceOffer {
+            device_id: crate::domain::identity::DeviceId::new(3),
+            action: DeviceAction::Block,
+        }
+    );
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        crate::domain::identity::DeviceId::new(3),
+        DeviceAction::Block,
+    )));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.selected_device(), 3);
+    press(&mut app, KeyCode::Char('t'));
+    assert_eq!(app.device_view(), DeviceView::Tree);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1.2"));
+    press(&mut app, KeyCode::Char('2'));
+    assert_eq!(app.tab(), Tab::Events);
+    press(&mut app, KeyCode::Char('t'));
+    assert_eq!(app.device_view(), DeviceView::Tree);
 }
 
 #[test]

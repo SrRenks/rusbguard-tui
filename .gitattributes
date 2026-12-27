@@ -1,3 +1,3 @@
 # Packaging metadata contains the archive checksum, so it is excluded from the
-# source archive. Documentation, evidence and TODO remain reproducible inputs.
+# source archive. Documentation, evidence and changelog remain reproducible inputs.
 /packaging export-ignore

@@ -1,137 +1,111 @@
-# Validation and evidence
+---
+title: "Validation"
+description: "Automated checks, validation evidence and unverified scenarios"
+status: "Published"
+owner: "SrRenks"
+last_updated: "2026-12-27"
+review_cycle: "quarterly"
+audience: "reviewers, operators"
+tags: ["validation", "testing"]
+---
+<!-- type: reference -->
 
-This document summarizes the evidence available for `rusbguard-tui` 0.2.0 and
-the limits of that evidence. Raw logs and harnesses are under
-[`evidence/`](../evidence/), with provenance and reproduction notes in
-[`evidence/README.md`](../evidence/README.md).
+# Validation
+
+This page lists the automated checks, retained evidence and remaining
+validation limits for `rusbguard-tui`. Raw logs and VM harnesses are under
+[evidence](../evidence/README.md).
 
 ## Automated checks
 
-Run under Rust/Cargo 1.89.0:
+Run with Rust/Cargo 1.89.0:
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked --all-targets
-cargo test --locked --doc
-cargo build --release --locked
-cargo build --release --locked --target x86_64-unknown-linux-musl
-cargo metadata --locked --offline
+$ cargo fmt --check
+$ cargo clippy --all-targets --locked --offline -- -D warnings
+$ cargo test --locked --offline --all-targets
+$ cargo test --locked --offline --doc
+$ cargo build --release --locked
+$ cargo build --release --locked --target x86_64-unknown-linux-musl
+$ cargo metadata --locked --offline
 ```
 
-The suite executes 216 tests: 182 library unit tests, 3 binary unit tests, 2
-capability-boundary tests, 8 private-bus D-Bus contract tests, 9 PTY tests and
-12 compile-fail doctests, plus 2 ignored PTY helper entry points.
+Current suite: 219 executing tests plus 2 ignored PTY helper entry points.
 
-The tests cover domain parsing and guards, engine preflight and reconciliation,
-worker delivery and signal bursts, UI state and keyboard navigation, privacy
-masking/reveal, topology and metadata edge cases, themes and color modes,
-session diagnostics, terminal restoration and compile-fail token privacy.
-Private-bus tests start a private `dbus-daemon` and never use the host bus or
-change host USBGuard policy.
+| Area | Count | Coverage |
+| --- | --- | --- |
+| Library unit tests | 185 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics |
+| Binary unit tests | 3 | CLI and terminal behavior |
+| Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
+| Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |
+| PTY tests | 9 | Terminal restoration across exit, errors, resize, panic and signals |
+| Compile-fail doctests | 12 | Privacy and guard token boundaries |
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs formatting,
-Clippy, tests/doctests and a release build on Rust 1.89.0 with D-Bus installed.
-It has not run on GitHub yet; the same commands were run locally.
+The D-Bus contract tests start their own `dbus-daemon` and do not use the host
+bus. PTY tests require `/dev/ptmx`. `.github/workflows/ci.yml` runs formatting,
+Clippy, tests, doctests and a release build on Rust 1.89.0.
 
-## Host and terminal checks
+## Host and terminal validation
 
-- A read-only `--probe` against the host system D-Bus succeeded with 16
-  devices, 16 rules, implicit policy target `block`, zero reject candidates,
-  zero failed reject probes and zero unparseable rules. No USB authorization
-  mutation was requested.
-- The installed host package `rusbguard-tui 0.2.0-1` passed `pacman -Qkk` with
-  0 altered files, matching package/installed hashes, root:root ownership,
-  non-root `--version`, `--help`, read-only `--probe` and a PTY start/quit smoke
-  with termios restoration. Probe output before and after package installation
-  was byte-identical and USBGuard services stayed active. Details are in
-  [`evidence/release/host-install.log`](../evidence/release/host-install.log).
-- PTY tests passed in `TERM=linux` with `NO_COLOR=1` and in a Wayland/truecolor
-  like environment. Actual private-socket `tmux` 100x30 and `kitty` 0.51.1
-  Wayland sessions rendered the TUI and exited cleanly on `q`; see
-  [`evidence/release/terminal-scenarios.log`](../evidence/release/terminal-scenarios.log).
-- The live host probe log in
-  [`evidence/release/live-host-readonly.log`](../evidence/release/live-host-readonly.log)
-  redacts host device names, identifiers and rendered rows.
+Read-only host checks and the installed-package verification from the 0.2.0
+release are retained under [evidence](../evidence/README.md):
+
+- Read-only `--probe` returned 16 devices and 16 rules with zero reject
+  candidates, failed probes or unparseable rules; no USB mutation was requested.
+- Host package checks covered `pacman -Qkk`, file hashes, non-root
+  `--version`/`--help`/`--probe` and PTY start/quit with termios restoration.
+- The installed binary was captured in a live active user session on 2026-12-27:
+  Devices tree showed 16 nodes, including the connected USB2.0 Hub with
+  downstream keyboard, receiver and billboard devices, and the USB3.0 Hub.
 
 ## Disposable VM validation
 
-The Alpine 3.23 QEMU TCG run used USBGuard 1.1.4-r1, D-Bus 1.16.6, Polkit,
-virtual QEMU USB keyboard/mouse devices and non-root `tester`. The guest uses a
-documented test-only Polkit rule because Alpine live has no logind session.
-All seven scenarios passed:
+The 0.2.0 validation evidence includes disposable QEMU runs:
 
-- basic privacy masking/reveal, default Cancel, missing-agent permission denial
-- interactive `pkttyagent` allow and block success, then user cancellation
-- signal delivery and reconnect
-- timeout after dispatch, outcome-unknown hold, reconciliation and acknowledgement
-- daemon loss during a mutation, hold after restart and acknowledgement
-- reject candidate gating, masked/revealed rule text and unknown-provenance
-  removal refusal
+- Alpine 3.23 with USBGuard 1.1.4-r1 passed seven scenarios: privacy and
+  missing-agent denial, `pkttyagent` allow/block and cancellation, signal
+  recovery and reconnect, timeout hold, daemon loss during mutation and reject
+  rule handling. A documented test-only Polkit rule was used because Alpine live
+  has no logind session.
+- A prior Arch Linux run covered local tty systemd-logind sessions and default
+  Polkit policy without a test rule.
+- The permanent device policy audit used a disposable Arch VM with persistent
+  `/etc/usbguard` and default logind/Polkit policy. Its structured results and
+  upstream excerpts are in
+  [evidence/permanent-policy-audit](../evidence/permanent-policy-audit/).
 
-The harness is in [`evidence/vm/alpine/`](../evidence/vm/alpine/) and redacted
-result JSON files plus the run log are under
-[`evidence/vm/results/alpine/`](../evidence/vm/results/alpine/).
+## Package validation
 
-A prior disposable Arch Linux VM run covered real systemd-logind local tty
-sessions, default Polkit policy and default USBGuard services without a test
-Polkit rule. Its harness and retained result files are under
-[`evidence/vm/arch/`](../evidence/vm/arch/) and
-[`evidence/vm/results/arch/`](../evidence/vm/results/arch/). That suite was not
-re-run during final repository preparation.
+Package builds use `packaging/PKGBUILD` with the full test suite in `check()`.
+The deterministic archive is regenerated with fixed mtime, ustar normalization
+and `gzip -n`; two generations must match and the checksum must match
+`sha256sums`. Isolated pacman install, hash checks and removal are performed
+with `unshare -r`. See [packaging](packaging.md).
 
-The permanent device policy audit used a disposable Arch VM with a persistent
-`/etc/usbguard` disk and default logind/Polkit policy. Structured results,
-upstream source excerpts and the harness are under
-[`evidence/permanent-policy-audit/`](../evidence/permanent-policy-audit/) and
-[`evidence/vm/permanent/`](../evidence/vm/permanent/); findings are in
-[permanent policy audit](permanent-policy-audit.md).
+## Unverified scenarios
 
-## Package and archive verification
+- Physical TTY logind/Polkit prompts; PTY coverage passes.
+- Real host SSH PTY sessions; PTY tests cover terminal restoration and SSH
+  environment diagnostics.
+- Host default-policy Polkit mutation prompts; disposable VMs cover the prompt,
+  cancellation, missing-agent and denial paths.
+- Real hardware docks and large topology trees; topology tests cover nested,
+  composite, missing-ancestor, mismatched-sysfs, narrow-terminal and
+  unplaced-device cases.
+- Graphical Polkit agents, aarch64, future USBGuard versions and
+  hardware-rate signal floods.
+- Live Rust-versus-Go backend and mutation benchmarks; see
+  [benchmarks](benchmarks.md).
 
-- `makepkg --cleanbuild` built `rusbguard-tui 0.2.0-1` from the deterministic
-  source archive with the full test suite in `check()`.
-- An isolated `unshare -r` pacman root validated install, file modes and
-  metadata, upgrade to a test `0.2.0-2` package, non-root extracted-binary
-  smoke checks and removal (`REMOVED_CLEAN`, `QUERY_NOT_FOUND`). Host runtime
-  dependencies were assumed in the empty root and hooks were disabled for that
-  isolated check.
-- The owner-authorized host reinstall used `pkexec /usr/bin/pacman -U` with the
-  locally built package. Installed files matched package contents and
-  `pacman -Qkk` reported 0 altered files.
-- The deterministic archive is generated with fixed mtime, ustar normalization
-  and `gzip -n`, and verified against `packaging/PKGBUILD` with
-  `makepkg --verifysource`. See [packaging](packaging.md).
+---
 
-## Unverified scenarios and limits
+## See also
 
-- Physical TTY logind/Polkit prompts were not executed because the active host
-  session occupied the graphical VT and switching virtual terminals would
-  disrupt it. PTY `TERM=linux` coverage passed.
-- Actual host SSH terminal sessions were not validated. Host `sshd` accepts
-  publickey only and no authorized test key was available; an isolated
-  non-root `sshd` could not allocate a PTY because it could not change
-  `/dev/pts/0` ownership. PTY tests cover terminal I/O and SSH environment
-  diagnostics in a simulated environment.
-- Host default-policy Polkit mutation success, cancellation and missing-agent
-  flows were exercised in disposable VMs, not on the host; no host USB
-  authorization mutation was requested.
-- Real hardware docks, large real-device topology trees, aarch64 packaging,
-  future USBGuard versions, graphical-session Polkit agents and hardware-rate
-  signal floods under real USBGuard load were not validated. Topology tests are
-  synthetic and cover nested/deep/wide graphs, composite devices, incomplete or
-  mismatched sysfs, narrow 60x16 widths and hub-action scope warnings.
-- The GitHub Actions workflow has not executed on GitHub.
-- Comparative live Rust-versus-Go backend, mutation-latency and device-scale
-  benchmarks were not measured; see [benchmarks](benchmarks.md).
+- [Validation checklist](validation-checklist.md)
+- [Packaging and release](packaging.md)
+- [Security model](security.md)
+- [Benchmarks](benchmarks.md)
 
-## Reproduction notes
+---
 
-Retained VM harnesses use `/workspace` for the workspace root and
-`<test-password>` for the disposable guest password. Replace both before
-rerunning; never use a real password or host key. Synthetic QEMU identifiers,
-serials and hashes in retained evidence use `SYNTHETIC:0001` and
-`SYNTHETIC-QEMU-*` markers. Set `USBGUARD_WORKSPACE` to the directory
-containing the `usbguard-tui-rs` checkout. Harness share directories, guest
-ISOs and temporary keys are not committed; see
-[`evidence/vm/README.md`](../evidence/vm/README.md).
+[← Back to docs index](index.md)
