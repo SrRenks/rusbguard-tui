@@ -1,2 +1,6 @@
 /target
-
+/packaging/*.tar.gz
+/packaging/*.pkg.tar*
+/packaging/src/
+/packaging/pkg/
+/.ai/
