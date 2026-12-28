@@ -16,16 +16,17 @@ This directory stores retained validation evidence for `rusbguard-tui` as raw
 logs, result data and reproducible harnesses. It is documentation-adjacent
 reference material: the current validation results are summarized in
 [validation](../validation.md), while the VM, host, package and benchmark
-records here were collected during the 0.2.0 release. Automated validation for
-the 0.3.0 tree/list layout is recorded in
-[`release/validation-0.3.0.log`](release/validation-0.3.0.log).
+records here were collected during the 0.2.0 release. The current automated
+validation log is in
+[`release/0.3.0/validation.log`](release/0.3.0/validation.log); historical
+release logs are grouped under `release/0.2.0/`.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | [`benchmarks/`](benchmarks/) | Benchmark script, JSON samples, artifact metadata and startup notes |
-| [`release/`](release/) | Validation logs, package verification, host install, terminal session and live probe records |
+| [`release/`](release/) | Validation logs grouped by release: 0.2.0 host/package records and 0.3.0 automated validation |
 | [`vm/alpine/`](vm/alpine/) | Alpine 3.23 VM harness for privacy, Polkit, signals, reconnect, timeout and reject scenarios |
 | [`vm/arch/`](vm/arch/) | Arch Linux VM harness for systemd-logind local tty sessions and default Polkit policy |
 | [`vm/permanent/`](vm/permanent/) | Arch VM harness and audit probe for permanent `applyDevicePolicy` tests |

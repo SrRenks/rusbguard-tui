@@ -28,6 +28,7 @@ $ cargo test --locked --offline --doc
 $ cargo build --release --locked
 $ cargo build --release --locked --target x86_64-unknown-linux-musl
 $ cargo metadata --locked --offline
+$ git diff --check
 ```
 
 Current suite: 219 executing tests plus 2 ignored PTY helper entry points.
