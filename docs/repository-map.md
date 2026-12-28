@@ -3,7 +3,7 @@ title: "Repository map"
 description: "Directory layout, modules and entry points"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "contributors"
 tags: ["reference", "structure"]
@@ -21,8 +21,7 @@ contributors.
 | --- | --- |
 | `src/` | Rust library and binary |
 | `tests/` | D-Bus contract and capability-boundary tests |
-| `docs/` | Project documentation, starting at [index](index.md) |
-| `evidence/` | Retained validation, benchmark and VM evidence |
+| `docs/` | Project documentation, starting at [index](index.md); evidence under [`docs/evidence/`](evidence/index.md) |
 | `packaging/` | Arch PKGBUILD |
 | `README.md` | Project entry point |
 | `CHANGELOG.md` | Release history |
@@ -61,10 +60,10 @@ USBGuard D-Bus -> backend -> worker/engine -> ReadOnlyState -> App -> ratatui vi
 | `tests/dbus_contract.rs` | Private-bus D-Bus contract tests |
 | `tests/capability_boundary.rs` | UI and terminal capability scans; approved worker commands |
 | `src/**` test modules | Unit, UI and PTY tests; compile-fail doctests in domain/action_guard |
-| `evidence/benchmarks/` | Benchmark script, samples and artifacts |
-| `evidence/release/` | Validation, package, host and terminal logs |
-| `evidence/vm/` | Alpine, Arch and permanent-audit harnesses and results |
-| `evidence/permanent-policy-audit/` | Structured results and upstream USBGuard excerpts |
+| `docs/evidence/benchmarks/` | Benchmark script, samples and artifacts |
+| `docs/evidence/release/` | Validation, package, host and terminal logs |
+| `docs/evidence/vm/` | Alpine, Arch and permanent-audit harnesses and results |
+| `docs/evidence/permanent-policy-audit/` | Structured results and upstream USBGuard excerpts |
 
 ## Conventions
 

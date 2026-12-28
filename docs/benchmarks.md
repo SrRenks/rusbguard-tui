@@ -3,7 +3,7 @@ title: "Benchmarks"
 description: "Startup, memory, CPU and size measurements for rusbguard-tui"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "reviewers"
 tags: ["benchmarks", "performance"]
@@ -15,7 +15,7 @@ tags: ["benchmarks", "performance"]
 The retained benchmark compares `rusbguard-tui` with the Go implementation
 `anotherhadi/usbguard-tui` at commit `80cf106` using read-only process startup,
 PTY lifecycle, `/proc` accounting and temporary PATH fixtures. Scripts and raw
-samples are in [evidence/benchmarks](../evidence/benchmarks/). Measurements
+samples are in [evidence/benchmarks](evidence/benchmarks/). Measurements
 were recorded on the 0.2.0 build; the Devices view change in 0.3.0 uses the same
 event loop and redraw policy.
 
@@ -67,7 +67,7 @@ the default tab and 0.199% on Diagnostics.
 - Process timings include Python PTY and spawn overhead.
 - Live Rust-versus-Go backend, device-count scaling and mutation latency were
   not measured.
-- `evidence/benchmarks/benchmark.py` accepts `RUSBGUARD_BENCH_DIR`,
+- `docs/evidence/benchmarks/benchmark.py` accepts `RUSBGUARD_BENCH_DIR`,
   `RUSBGUARD_RUST_BIN` and `RUSBGUARD_GO_BIN` overrides.
 
 ---

@@ -1,7 +1,19 @@
+---
+title: "VM harnesses"
+description: "Reproducible QEMU validation harnesses under docs/evidence/vm"
+status: "Published"
+owner: "SrRenks"
+last_updated: "2026-12-28"
+review_cycle: "quarterly"
+audience: "reviewers, operators"
+tags: ["evidence", "vm", "qemu"]
+---
+<!-- type: reference -->
+
 # Disposable VM harnesses
 
 These scripts reproduce the disposable QEMU VM validation recorded in
-[`docs/validation.md`](../../docs/validation.md). They are test harnesses, not
+[`docs/validation.md`](../../validation.md). They are test harnesses, not
 product code, and do not modify host USBGuard, Polkit, D-Bus, udev, systemd or
 network configuration.
 
@@ -22,6 +34,8 @@ network configuration.
   `<workspace>/.harness/perm/arch_ssh_key`; the Alpine and Arch harnesses use a
   staging share directory. Public keys in historical logs are redacted; private
   keys are never committed.
+- Harness outputs are written under `docs/evidence/vm/results/` and
+  `docs/evidence/permanent-policy-audit/` in the checkout.
 
 ## Alpine 3.23 (`alpine/`)
 
@@ -58,5 +72,18 @@ The harness boots Arch Linux with a temporary persistent ext4 disk mounted over
 `/etc/usbguard`, uses default logind/Polkit policy and runs the audit-only
 `permanent_probe.rs` plus `probe_driver.py` through `session_agent.py`.
 `permanent_probe.rs` is not part of the product and is built only for the
-audit. Structured results and upstream source excerpts are in
-[`../permanent-policy-audit/`](../permanent-policy-audit/).
+audit. See [`permanent/index.md`](permanent/index.md) for parameter details.
+Structured results and upstream source excerpts are in
+[`permanent-policy-audit/`](../permanent-policy-audit/).
+
+---
+
+## See also
+
+- [Evidence index](../index.md)
+- [Validation](../../validation.md)
+- [Permanent actions decision](../../decisions/0002-permanent-device-actions-disabled.md)
+
+---
+
+[← Back to docs index](../../index.md)

@@ -5,7 +5,7 @@ ROOT = Path(os.environ.get('USBGUARD_WORKSPACE', '/workspace'))
 REPO = ROOT / 'usbguard-tui-rs'
 SHARE = ROOT / '.harness' / 'final' / 'share'
 UPLOADS = SHARE / 'uploads'
-OUT = REPO / 'evidence' / 'vm' / 'results' / 'arch'
+OUT = REPO / 'docs' / 'evidence' / 'vm' / 'results' / 'arch'
 OUT.mkdir(parents=True, exist_ok=True)
 LOG_PATH = OUT / 'arch-vm-serial.log'
 ISO = ROOT / '.downloads' / 'archlinux-2026.12.01-x86_64.iso'

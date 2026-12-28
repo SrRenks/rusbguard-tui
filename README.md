@@ -52,11 +52,11 @@ setup.
 ## Repository layout
 
 ```text
-src/       Rust library and binary
-tests/     D-Bus contract and capability-boundary tests
-docs/      Project documentation, start at docs/index.md
-evidence/  Retained validation, benchmark and VM evidence
-packaging/ Arch PKGBUILD
+src/            Rust library and binary
+tests/          D-Bus contract and capability-boundary tests
+docs/           Project documentation, start at docs/index.md
+docs/evidence/  Retained validation, benchmark and VM evidence
+packaging/      Arch PKGBUILD
 ```
 
 ## Documentation

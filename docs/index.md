@@ -3,7 +3,7 @@ title: "Documentation"
 description: "Entry point for rusbguard-tui documentation"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "users, maintainers, operators"
 tags: ["index"]
@@ -45,6 +45,7 @@ This index lists the project documentation by purpose. Start with
 | [Validation](validation.md) | Reviewers, operators | Test commands, coverage, validation evidence and unverified scenarios. |
 | [Validation checklist](validation-checklist.md) | Contributors | Required checks before declaring a change complete. |
 | [Benchmarks](benchmarks.md) | Reviewers | Startup, memory, CPU and size measurements with limits. |
+| [Evidence](evidence/index.md) | Reviewers, operators | Retained validation logs, benchmark samples, VM harnesses and policy-audit data. |
 | [Decisions](decisions/index.md) | Contributors, reviewers | Architecture decision records, including D-Bus-only operation and disabled permanent actions. |
 
 ## Project files
@@ -52,7 +53,6 @@ This index lists the project documentation by purpose. Start with
 - [README](../README.md) - project overview and quick start.
 - [CHANGELOG](../CHANGELOG.md) - release history.
 - [LICENSE](../LICENSE) - MIT license.
-- [Evidence directory](../evidence/README.md) - retained validation logs, result data and VM harnesses.
 
 ## Quick navigation
 
@@ -68,7 +68,7 @@ This index lists the project documentation by purpose. Start with
 
 - [README](../README.md)
 - [Changelog](../CHANGELOG.md)
-- [Evidence directory](../evidence/README.md)
+- [Evidence](evidence/index.md)
 
 ---
 

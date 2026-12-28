@@ -5,7 +5,7 @@ ROOT = Path(os.environ.get('USBGUARD_WORKSPACE', '/workspace'))
 REPO = ROOT / 'usbguard-tui-rs'
 WORK = ROOT / '.harness' / 'perm'
 SHARE = WORK / 'share'
-OUT = REPO / 'evidence' / 'permanent-policy-audit'
+OUT = REPO / 'docs' / 'evidence' / 'permanent-policy-audit'
 OUT.mkdir(parents=True, exist_ok=True)
 ISO = ROOT / '.downloads' / 'archlinux-2026.12.01-x86_64.iso'
 KERNEL = WORK / 'iso-boot' / 'arch' / 'boot' / 'x86_64' / 'vmlinuz-linux'

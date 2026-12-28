@@ -3,7 +3,7 @@ title: "Evidence"
 description: "Retained validation, benchmark and VM evidence for rusbguard-tui"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "reviewers, operators"
 tags: ["evidence", "validation"]
@@ -12,11 +12,13 @@ tags: ["evidence", "validation"]
 
 # Evidence
 
-This directory contains retained validation evidence for `rusbguard-tui`. The
-VM, host, package and benchmark records were collected during the 0.2.0
-release. The 0.3.0 change changes the Devices UI layout and keeps the same
-D-Bus, action-guard and backend paths; current automated validation is recorded
-in [`release/validation-0.3.0.log`](release/validation-0.3.0.log).
+This directory stores retained validation evidence for `rusbguard-tui` as raw
+logs, result data and reproducible harnesses. It is documentation-adjacent
+reference material: the current validation results are summarized in
+[validation](../validation.md), while the VM, host, package and benchmark
+records here were collected during the 0.2.0 release. Automated validation for
+the 0.3.0 tree/list layout is recorded in
+[`release/validation-0.3.0.log`](release/validation-0.3.0.log).
 
 ## Layout
 
@@ -28,7 +30,10 @@ in [`release/validation-0.3.0.log`](release/validation-0.3.0.log).
 | [`vm/arch/`](vm/arch/) | Arch Linux VM harness for systemd-logind local tty sessions and default Polkit policy |
 | [`vm/permanent/`](vm/permanent/) | Arch VM harness and audit probe for permanent `applyDevicePolicy` tests |
 | [`vm/results/`](vm/results/) | Redacted result JSON and retained Alpine and Arch logs |
-| [`permanent-policy-audit/`](permanent-policy-audit/) | Structured results, upstream USBGuard 1.1.4 excerpts and metadata for [ADR-0002](../docs/decisions/0002-permanent-device-actions-disabled.md) |
+| [`permanent-policy-audit/`](permanent-policy-audit/) | Structured results, upstream USBGuard 1.1.4 excerpts and metadata for [ADR-0002](../decisions/0002-permanent-device-actions-disabled.md) |
+
+The VM harness setup, ISO expectations and placeholders are described in
+[`vm/index.md`](vm/index.md).
 
 ## Provenance and synthetic data
 
@@ -41,7 +46,7 @@ in [`release/validation-0.3.0.log`](release/validation-0.3.0.log).
   disposable guest passwords use `<test-password>` and temporary guest keys use
   `<temporary-guest-key-redacted>`. Harness scripts use the same placeholders.
 - Guest ISOs, temporary SSH keys, shared payloads and generated VM files are not
-  committed. See [`vm/README.md`](vm/README.md) for harness setup.
+  committed. See [`vm/index.md`](vm/index.md) for harness setup.
 - No production tokens, private keys, real-account passwords or real host USB
   serials or hashes are retained.
 - `packaging/` is export-ignored from the deterministic source archive because
@@ -54,11 +59,11 @@ in [`release/validation-0.3.0.log`](release/validation-0.3.0.log).
 
 ## See also
 
-- [Validation](../docs/validation.md)
-- [Benchmarks](../docs/benchmarks.md)
-- [Packaging and release](../docs/packaging.md)
-- [Permanent actions decision](../docs/decisions/0002-permanent-device-actions-disabled.md)
+- [Validation](../validation.md)
+- [Benchmarks](../benchmarks.md)
+- [Packaging and release](../packaging.md)
+- [Permanent actions decision](../decisions/0002-permanent-device-actions-disabled.md)
 
 ---
 
-[← Back to docs index](../docs/index.md)
+[← Back to docs index](../index.md)

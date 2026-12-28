@@ -10,7 +10,7 @@ license=('MIT')
 depends=('glibc' 'gcc-libs' 'usbguard' 'dbus')
 makedepends=('cargo' 'rust')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('059adca97131ea2c95ab8d0c2905f59248da51c07a62b5158f1fa58274adba01')
+sha256sums=('82ac5b39c60161e8f80aa4610cd2464244db9a903e432aeb5307355dd67482ce')
 
 prepare() {
   cd "$pkgname-$pkgver"
