@@ -20,6 +20,12 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Devices tree rows use the same columns, status colors, reject notes and
   inspector layout as the flat list, with tree connectors and fold markers in
   the Device column.
+- Moved retained validation evidence under `docs/evidence/` with index pages
+  and updated references, leaving the repository root limited to project,
+  build, source, test and documentation entries.
+- Expanded the README as the project entry point; removed duplicated command
+  and validation-limit sections from the checklist and roadmap; grouped release
+  logs by version and removed the obsolete 0.2.0 history-validation log.
 - Documentation restructured around getting started, architecture, security,
   validation, roadmap and decision records.
 - Root documentation now includes this changelog; superseded release notes and

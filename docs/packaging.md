@@ -3,7 +3,7 @@ title: "Packaging and release"
 description: "Build the deterministic source archive, Arch package and release artifacts"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "maintainers, packagers"
 tags: ["packaging", "arch", "release"]
@@ -75,7 +75,8 @@ source-only install, use `cargo build --release --locked` and install
 - `makepkg --verifysource` validates the archive checksum.
 - An isolated `unshare -r` pacman root verifies install, file modes, hashes and
   removal without changing the host package database.
-- Release checksums and validation records are kept under `evidence/release/`.
+- Release checksums and validation records are kept under
+  [`docs/evidence/release/`](evidence/release/).
 
 ## Release procedure
 

@@ -3,7 +3,7 @@ title: "ADR-0002: Permanent device actions disabled"
 description: "Keep permanent allow and block disabled after the USBGuard 1.1.4 API audit"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "reviewers, operators"
 tags: ["adr", "security", "usbguard"]
@@ -37,8 +37,8 @@ The audit reproduced these behaviors:
 | No provenance or removal identity | Rule IDs change after daemon restart and the client cannot remove or verify a rule created by an earlier call. |
 
 Structured results, upstream excerpts and the audit harness are in
-[evidence/permanent-policy-audit](../../evidence/permanent-policy-audit/) and
-[evidence/vm/permanent](../../evidence/vm/permanent/).
+[evidence/permanent-policy-audit](../evidence/permanent-policy-audit/) and
+[evidence/vm/permanent](../evidence/vm/permanent/).
 
 ## Decision
 
@@ -60,8 +60,8 @@ rules remain unremovable.
 
 - [Security model](../security.md)
 - [Validation](../validation.md)
-- [Upstream excerpts](../../evidence/permanent-policy-audit/upstream-usbguard-1.1.4-excerpts.txt)
-- [Structured audit results](../../evidence/permanent-policy-audit/arch-perm-results.json)
+- [Upstream excerpts](../evidence/permanent-policy-audit/upstream-usbguard-1.1.4-excerpts.txt)
+- [Structured audit results](../evidence/permanent-policy-audit/arch-perm-results.json)
 
 ---
 

@@ -3,7 +3,7 @@ title: "Validation"
 description: "Automated checks, validation evidence and unverified scenarios"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "reviewers, operators"
 tags: ["validation", "testing"]
@@ -14,7 +14,7 @@ tags: ["validation", "testing"]
 
 This page lists the automated checks, retained evidence and remaining
 validation limits for `rusbguard-tui`. Raw logs and VM harnesses are under
-[evidence](../evidence/README.md).
+[evidence](evidence/index.md).
 
 ## Automated checks
 
@@ -28,6 +28,7 @@ $ cargo test --locked --offline --doc
 $ cargo build --release --locked
 $ cargo build --release --locked --target x86_64-unknown-linux-musl
 $ cargo metadata --locked --offline
+$ git diff --check
 ```
 
 Current suite: 219 executing tests plus 2 ignored PTY helper entry points.
@@ -48,7 +49,7 @@ Clippy, tests, doctests and a release build on Rust 1.89.0.
 ## Host and terminal validation
 
 Read-only host checks and the installed-package verification from the 0.2.0
-release are retained under [evidence](../evidence/README.md):
+release are retained under [evidence](evidence/index.md):
 
 - Read-only `--probe` returned 16 devices and 16 rules with zero reject
   candidates, failed probes or unparseable rules; no USB mutation was requested.
@@ -72,7 +73,7 @@ The 0.2.0 validation evidence includes disposable QEMU runs:
 - The permanent device policy audit used a disposable Arch VM with persistent
   `/etc/usbguard` and default logind/Polkit policy. Its structured results and
   upstream excerpts are in
-  [evidence/permanent-policy-audit](../evidence/permanent-policy-audit/).
+  [evidence/permanent-policy-audit](evidence/permanent-policy-audit/).
 
 ## Package validation
 

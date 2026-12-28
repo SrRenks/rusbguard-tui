@@ -12,7 +12,7 @@ REPO = ROOT / 'usbguard-tui-rs'
 SHARE = ROOT / '.harness' / 'final' / 'share'
 UPLOADS = ROOT / '.harness' / 'final' / 'alpine-uploads'
 ISO = ROOT / '.downloads' / 'alpine-virt-3.23.0-x86_64.iso'
-LOG = REPO / 'evidence' / 'vm' / 'results' / 'alpine' / 'alpine-vm-full.log'
+LOG = REPO / 'docs' / 'evidence' / 'vm' / 'results' / 'alpine' / 'alpine-vm-full.log'
 MONITOR = ROOT / '.harness' / 'final' / 'alpine-monitor.sock'
 SECRETS = {}
 

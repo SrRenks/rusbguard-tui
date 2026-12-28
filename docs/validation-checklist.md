@@ -3,7 +3,7 @@ title: "Validation checklist"
 description: "Checks required before declaring a change complete"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "contributors"
 tags: ["validation", "checklist"]
@@ -12,28 +12,17 @@ tags: ["validation", "checklist"]
 
 # Validation checklist
 
-Run this checklist before declaring any code, documentation or packaging change
-complete.
+Use this checklist before declaring a code, documentation or packaging change
+complete. Run the canonical command set in
+[validation: automated checks](validation.md#automated-checks).
 
-## Required commands
-
-```sh
-$ cargo fmt --check
-$ cargo clippy --all-targets --locked --offline -- -D warnings
-$ cargo test --locked --offline --all-targets
-$ cargo test --locked --offline --doc
-$ cargo build --release --locked --offline
-$ cargo build --release --locked --offline --target x86_64-unknown-linux-musl
-$ git diff --check
-```
-
-PTY tests need access to `/dev/ptmx`. Package changes also require
-`makepkg --verifysource` and a clean `makepkg --cleanbuild`.
+Package changes also require `makepkg --verifysource` and a clean
+`makepkg --cleanbuild`; PTY tests need access to `/dev/ptmx`.
 
 ## Change checks
 
 - [ ] Tests cover new behavior and all existing tests pass.
-- [ ] Formatting and Clippy report no warnings.
+- [ ] Formatting, Clippy and doctests report no warnings or failures.
 - [ ] Complexity budgets met: cyclomatic <= 10, cognitive <= 15, parameters <= 4,
   nesting <= 3, function <= 60 lines, file <= 500 lines.
 - [ ] UI modules and terminal dispatch have no new backend or raw mutation

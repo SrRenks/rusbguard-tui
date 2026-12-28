@@ -3,7 +3,7 @@ title: "Roadmap"
 description: "Current status, deferred work and validation limits"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "users, maintainers"
 tags: ["roadmap", "status"]
@@ -14,7 +14,7 @@ tags: ["roadmap", "status"]
 
 This page tracks the current scope, deferred work and validation limits for
 `rusbguard-tui` 0.3.0. See [architecture](architecture.md) for the design and
-[validation](validation.md) for evidence.
+[validation](validation.md) for evidence and validation limits.
 
 ## Current release: 0.3.0
 
@@ -44,16 +44,6 @@ This page tracks the current scope, deferred work and validation limits for
 | Config-file themes or keymaps | Not needed for current operation; no configuration file is written. |
 | Command palette, search and filter | Deferred extended UX work. |
 | AUR publication | Pending account registration and owner approval. |
-
-## Validation gaps
-
-- Physical TTY logind and Polkit prompts, real host SSH PTY sessions and host
-  default-policy mutation prompts.
-- Real hardware docks, large device trees, hardware-rate signal floods and
-  graphical Polkit agents.
-- aarch64 packaging and future USBGuard versions.
-- Live Rust-versus-Go backend and mutation benchmarks.
-- GitHub-hosted CI results; local commands match the workflow.
 
 ---
 

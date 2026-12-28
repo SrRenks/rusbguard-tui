@@ -3,7 +3,7 @@ title: "Security model"
 description: "Security invariants, authorization, privacy and terminal safety"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "operators, reviewers"
 tags: ["security", "authorization", "privacy"]
@@ -86,7 +86,7 @@ authentication material or host secrets in public reports.
 
 The model is covered by unit, private-bus, PTY and compile-fail tests, with
 disposable VM validation from the 0.2.0 release retained under
-[evidence](../evidence/README.md). Physical TTY prompts, host SSH PTY sessions,
+[evidence](evidence/index.md). Physical TTY prompts, host SSH PTY sessions,
 host default-policy mutation prompts, real hardware docks, graphical Polkit
 agents, aarch64 and future USBGuard versions remain unverified. See
 [validation](validation.md).

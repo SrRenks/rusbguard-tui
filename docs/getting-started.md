@@ -3,7 +3,7 @@ title: "Getting started"
 description: "Build, install, run and operate rusbguard-tui"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "users, new contributors"
 tags: ["tutorial", "installation", "usage"]
@@ -127,7 +127,7 @@ $ cargo build --release --locked --target x86_64-unknown-linux-musl
 | `src/` | Rust library and binary |
 | `tests/` | D-Bus contract and capability-boundary tests |
 | `docs/` | Project documentation |
-| `evidence/` | Retained validation and benchmark evidence |
+| `docs/evidence/` | Retained validation and benchmark evidence |
 | `packaging/` | Arch PKGBUILD |
 
 ## Next steps
