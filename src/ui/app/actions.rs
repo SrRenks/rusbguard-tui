@@ -1,6 +1,7 @@
 use crate::domain::action_guard::DeviceAction;
 use crate::domain::identity::DeviceId;
-use crate::ui::modal::{HoldModal, Modal};
+use crate::ui::modal::{HoldModal, Modal, PermanentWarningModal};
+use crate::ui::session::UsbGuardCli;
 use crate::ui::views::reject_detail;
 
 use super::{App, DeviceView, Tab, UiAction};
@@ -127,6 +128,28 @@ impl App {
         self.awaiting_offer = true;
         self.notice = Some("Requesting rule-removal offer...".to_owned());
         UiAction::RequestRuleRemovalOffer { rule_id }
+    }
+
+    pub(super) fn request_permanent_warning(&mut self, action: DeviceAction) -> UiAction {
+        if !matches!(action, DeviceAction::Allow | DeviceAction::Block) {
+            return UiAction::None;
+        }
+        let Some(device_id) = self.selected_action_device_id() else {
+            return UiAction::None;
+        };
+        let Some(device) = self.state.device(device_id).cloned() else {
+            self.notice = Some("Selected device is no longer present.".to_owned());
+            return UiAction::None;
+        };
+        let cli = self
+            .usbguard_cli
+            .get_or_insert_with(UsbGuardCli::detect)
+            .clone();
+        self.modal = Some(Modal::PermanentWarning(PermanentWarningModal::new(
+            &device, action, cli,
+        )));
+        self.notice = None;
+        UiAction::None
     }
 
     pub(super) fn open_hold_modal(&mut self) {

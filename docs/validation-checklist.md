@@ -29,7 +29,11 @@ Package changes also require `makepkg --verifysource` and a clean
   capability.
 - [ ] D-Bus and domain boundaries remain independent from UI code.
 - [ ] Mutations still require offer, confirmation, preflight, reconciliation and
-  hold handling; permanent actions remain disabled.
+  hold handling; permanent actions remain disabled for automatic execution and
+  the Shift+A/B warning stays non-mutating.
+- [ ] Default `auto` TTY fallback uses the session agent when applicable, falls
+  back only on local TTY without display variables, fails closed on agent
+  registration failure, cleans up the child and restores the terminal.
 - [ ] Privacy masking covers new views, errors and modal text.
 - [ ] Relative documentation links, frontmatter and Diátaxis type tags are
   valid; prose follows the project writing standard.

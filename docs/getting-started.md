@@ -13,7 +13,7 @@ tags: ["tutorial", "installation", "usage"]
 # Getting started
 
 This guide covers prerequisites, installation, first run, Devices tree usage and
-Polkit authorization for `rusbguard-tui` 0.3.0.
+Polkit authorization for `rusbguard-tui` 0.4.0.
 
 ## Prerequisites
 
@@ -23,7 +23,10 @@ Polkit authorization for `rusbguard-tui` 0.3.0.
   authorization.
 - A normal non-root user session. The binary refuses effective UID 0.
 - Polkit authorization for temporary device actions. Reads need an active local
-  session; mutations need an interactive Polkit agent.
+  session; mutations use the desktop/session agent automatically or the TTY
+  fallback below.
+- USBGuard CLI 1.1.4 in `PATH` to show the exact command in the manual
+  permanent-policy warning. Other or missing versions hide the command.
 - Rust 1.89 or newer when building from source.
 
 ## Build from source
@@ -60,6 +63,11 @@ table, keeping its ID, status color, VID:PID, port, reject and details fields.
 Select a row to inspect it in the details pane, press `t` for the flat device
 list, and press `t` again to return to the tree.
 
+Tree and path views use standard tree connectors and fold markers with plain
+device names. Hubs and docks have one minimal square marker (`■`); other nodes
+have no icon. Newly plugged devices pulse their label style for about 1.8
+seconds so arrivals are easy to notice. Placeholder rows are muted.
+
 ## Controls
 
 | Key | Action |
@@ -71,6 +79,7 @@ list, and press `t` again to return to the tree.
 | `t` | On Devices: toggle tree and flat list views |
 | `Enter`, `i` | Toggle device details or inspector |
 | `a`, `b` | Request temporary allow or block for the selected device |
+| `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
 | `x` | On Rules: request removal of a session-added rule |
 | `v` | Toggle sensitive-value reveal for the active view |
 | `h` | Review an active mutation hold |
@@ -88,19 +97,62 @@ Confirmations focus Cancel first. Use arrows, `Tab` or `Shift+Tab` to move
 focus, `Enter` to activate, and `Esc` to cancel. Rule removal requires typing
 the exact rule ID before Confirm is enabled.
 
+## Manual permanent-policy warning
+
+`Shift+A` and `Shift+B` open a read-only warning screen for the selected
+device. The screen has only a Back action and never creates an offer or sends a
+mutation. It shows the selected device ID, label, VID:PID and current target,
+explains why permanent actions stay disabled in rusbguard-tui, and displays a
+large at-your-own-risk warning.
+
+The screen checks `usbguard --version` and shows the exact
+`usbguard allow-device -p <id>` or `usbguard block-device -p <id>` command only
+when the CLI reports USBGuard 1.1.4. If the version differs or cannot be
+detected, the command is withheld and the detected or unavailable version is
+shown so command syntax cannot be confused across versions. The command is an
+upstream USBGuard CLI upsert and remains the operator's responsibility.
+
 ## Polkit in TTY and SSH sessions
 
-The application uses the external Polkit agent and never starts or manages one.
-Desktop sessions normally use the desktop agent. In a TTY or SSH session with
-no agent, run `pkttyagent` in another terminal for the application process:
+The default `--auth-agent auto` mode uses the desktop session agent when a
+display environment is present. On a local TTY without display variables it
+starts a temporary agent automatically. `--auth-agent external` forces an
+existing agent. In a TTY or SSH session without automatic fallback, run
+`pkttyagent` in another terminal for the application process:
 
 ```sh
-$ pkttyagent --process $(pgrep -x rusbguard-tui)
+$ pkttyagent --process $(pgrep -x rusbguard-tui) --fallback
 ```
 
-Use `--fallback` if an agent may already exist. The Diagnostics tab reports
-display and terminal facts, `pkttyagent` availability and guidance without
-claiming that an agent is running.
+On a local TTY with no `DISPLAY`/`WAYLAND_DISPLAY`, auto is already the default.
+You can also select it explicitly:
+
+```sh
+$ rusbguard-tui --auth-agent auto
+```
+
+Auto mode is limited to interactive local TTY sessions where stdin, stdout and
+stderr are terminals, `DISPLAY` and `WAYLAND_DISPLAY` are unset or blank, and
+`pkttyagent` is in `PATH`. After a confirmed temporary mutation, the TUI
+suspends raw mode and the alternate screen, starts a temporary text agent
+bound to the exact application process, waits for registration, sends the
+single confirmed D-Bus call, stops and reaps the agent, and restores the TUI.
+It does not pass `--fallback`, so the prompt appears in the terminal where you
+are typing instead of being routed to a desktop agent in another session.
+Before the prompt, the terminal shows:
+
+```text
+Polkit authentication required for USBGuard.
+Type your account password at the prompt below and press Enter.
+Press Ctrl+C to cancel. The TUI returns after authentication.
+```
+
+Type the account password and press Enter to approve. Failure to start or
+register the agent fails closed before dispatch. The application never reads
+or stores the password and does not manage a desktop agent.
+
+The Diagnostics tab reports display and terminal facts, `pkttyagent` availability
+and guidance without claiming that an agent is running.
 
 ## Privacy
 

@@ -4,7 +4,8 @@ use crossterm::event::{KeyCode, KeyEvent};
 
 use crate::domain::action_guard::MutationHold;
 use crate::ui::modal::{
-    HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal, offer_context,
+    HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
+    PermanentWarningModal, offer_context,
 };
 
 use super::{App, UiAction};
@@ -21,6 +22,7 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::Offer(modal) => handle_offer_modal(app, modal, key),
         Modal::Outcome(modal) => handle_outcome_modal(app, modal, key),
         Modal::Hold(modal) => handle_hold_modal(app, modal, key),
+        Modal::PermanentWarning(modal) => handle_permanent_warning_modal(app, modal, key),
         Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
@@ -38,6 +40,33 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
                 UiAction::None
             }
         },
+    }
+}
+
+fn handle_permanent_warning_modal(
+    app: &mut App,
+    mut modal: PermanentWarningModal,
+    key: KeyEvent,
+) -> UiAction {
+    match key.code {
+        KeyCode::Esc | KeyCode::Enter => {
+            app.notice = Some("Permanent-policy warning closed; nothing was sent.".to_owned());
+            UiAction::None
+        }
+        KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
+            modal.scroll_by(-5);
+            app.modal = Some(Modal::PermanentWarning(modal));
+            UiAction::None
+        }
+        KeyCode::PageDown | KeyCode::Down | KeyCode::Char('j') => {
+            modal.scroll_by(5);
+            app.modal = Some(Modal::PermanentWarning(modal));
+            UiAction::None
+        }
+        _ => {
+            app.modal = Some(Modal::PermanentWarning(modal));
+            UiAction::None
+        }
     }
 }
 

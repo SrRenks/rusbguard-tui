@@ -222,7 +222,7 @@ pub(super) fn failure_text(failure: &MutationFailure, reveal: bool) -> String {
     match failure {
         MutationFailure::PermissionDenied(detail) => {
             format!(
-                "Permission denied (explicit Polkit/D-Bus denial or no authentication agent): {}. If no prompt appeared in a TTY/SSH session, run `pkttyagent --process <rusbguard-tui-pid>` in another terminal or use a desktop Polkit agent; USBGuard D-Bus policy may also deny this caller.",
+                "Permission denied (explicit Polkit/D-Bus denial or no authentication agent): {}. If no prompt appeared in a TTY/SSH session, run `pkttyagent --process <rusbguard-tui-pid> --fallback` in another terminal, start with `--auth-agent auto` on a local TTY, or use a desktop Polkit agent; USBGuard D-Bus policy may also deny this caller.",
                 display_text(detail, 200, reveal)
             )
         }

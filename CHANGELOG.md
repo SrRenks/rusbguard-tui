@@ -5,6 +5,26 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- `--auth-agent auto` default TTY Polkit fallback that starts a temporary
+  `pkttyagent` bound to the exact application process without `--fallback`,
+  prints account-password instructions, suspends and restores the TUI around
+  the prompt, and reaps the agent after one confirmed temporary mutation.
+- `Shift+A` and `Shift+B` manual permanent-policy warning with the selected
+  device identity and exact USBGuard CLI command, shown only when
+  `usbguard --version` reports 1.1.4.
+- New-device label pulse animation and a single square marker for hubs/docks
+  in the topology tree.
+
+### Changed
+
+- Diagnostics, help, README and documentation describe the default auto Polkit
+  agent selection, the `--auth-agent external` override and read-only manual
+  permanent warnings.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
@@ -52,6 +72,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Permanent device allow and block remain disabled after the USBGuard 1.1.4
   API audit; existing daemon rules are not removable.
 
-[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.4.0
 [0.3.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.3.0
 [0.2.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.2.0

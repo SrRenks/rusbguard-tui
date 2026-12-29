@@ -73,7 +73,7 @@ fn device_lines(
         field("USBGuard target", target_status(device.target)),
         field(
             "Permanent actions",
-            "disabled: persistence unverifiable".to_owned(),
+            "disabled: persistence unverifiable; Shift+A/B shows manual warning".to_owned(),
         ),
     ]);
     lines.extend(identity_lines(app, device));

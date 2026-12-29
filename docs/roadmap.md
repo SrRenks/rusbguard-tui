@@ -3,7 +3,7 @@ title: "Roadmap"
 description: "Current status, deferred work and validation limits"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-28"
+last_updated: "2026-12-29"
 review_cycle: "quarterly"
 audience: "users, maintainers"
 tags: ["roadmap", "status"]
@@ -13,10 +13,10 @@ tags: ["roadmap", "status"]
 # Roadmap
 
 This page tracks the current scope, deferred work and validation limits for
-`rusbguard-tui` 0.3.0. See [architecture](architecture.md) for the design and
+`rusbguard-tui` 0.4.0. See [architecture](architecture.md) for the design and
 [validation](validation.md) for evidence and validation limits.
 
-## Current release: 0.3.0
+## Current release: 0.4.0
 
 | Area | Status |
 | --- | --- |
@@ -25,12 +25,13 @@ This page tracks the current scope, deferred work and validation limits for
 | Devices tree view | Implemented and enabled by default; hubs, docks and downstream devices appear as a hierarchy |
 | Devices flat list | Implemented via `t` toggle |
 | Session-only rule removal | Implemented; existing daemon rules remain protected |
-| Permanent device actions | Disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md) |
+| Permanent device actions | Automatic mutation disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md); Shift+A/B shows a read-only warning and version-gated CLI command |
+| TTY Polkit fallback | Implemented as default `--auth-agent auto`: session agent on desktop, temporary exact-process `pkttyagent` on local TTY, terminal suspend/resume and cleanup; `external` override remains |
 | Device details, privacy masking and reveal | Implemented in both Devices views |
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |
-| Validation | 219 automated tests plus retained 0.2.0 VM and host evidence |
+| Validation | 233 automated tests plus retained 0.2.0 VM and host evidence |
 
 ## Deferred and blocked
 
@@ -40,7 +41,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Existing daemon rule removal | Persistence and provenance are unknown to the client. |
 | Interface-level authorization | Interfaces share their USB device authorization in USBGuard. |
 | Non-USB dock functions | DisplayPort Alt Mode and similar functions are outside USBGuard device authorization. |
-| Automatic `pkttyagent` management | The security model requires a separate external agent. |
+| Real TTY/VM validation of default automatic TTY fallback | The default is `auto`; unit and PTY tests cover lifecycle, while physical TTY/VM validation remains in the validation page. |
 | Config-file themes or keymaps | Not needed for current operation; no configuration file is written. |
 | Command palette, search and filter | Deferred extended UX work. |
 | AUR publication | Pending account registration and owner approval. |

@@ -65,8 +65,13 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     assert!(text.contains("Status"));
     assert!(text.contains("VID:PID"));
     assert!(text.contains("Reject"));
-    assert!(text.contains("├──"));
-    assert!(text.contains("└──"));
+    assert!(text.contains("├─"));
+    assert!(text.contains("└─"));
+    assert!(text.contains("■"));
+    assert!(!text.contains("⌂"));
+    assert!(!text.contains("♦"));
+    assert!(!text.contains("•"));
+    assert!(!text.contains("○"));
     assert!(text.contains("│"));
     assert!(text.contains("Synthetic USB Hub"));
     assert!(text.contains("composite device"));
@@ -100,7 +105,7 @@ fn deep_topology_uses_compact_paths_and_small_terminal_details_work() {
     let wide = render_text(&app, 80, 24);
     assert!(wide.contains("Devices (8) | path"), "{wide}");
     assert!(wide.contains("path"));
-    assert!(wide.contains("Deep Keyboard"));
+    assert!(wide.contains("Deep Keyboard"), "{wide}");
     let small = render_text(&app, 60, 16);
     assert!(small.contains("Devices"));
     assert!(small.contains("path"));
@@ -152,8 +157,8 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert_eq!(app.device_view(), DeviceView::Tree);
     let tree = render_text(&app, 120, 30);
     assert!(tree.contains("Devices (6) | tree"));
-    assert!(tree.contains("├──"));
-    assert!(tree.contains("└──"));
+    assert!(tree.contains("├─"));
+    assert!(tree.contains("└─"));
     assert!(tree.contains("ID"));
     assert!(tree.contains("Reject"));
     assert!(tree.contains("Synthetic Hub"), "{tree}");
@@ -164,7 +169,7 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert!(list.contains("ID"));
     assert!(list.contains("Reject"));
     assert!(!list.contains("Devices (6) | tree"));
-    assert!(!list.contains("├──"));
+    assert!(!list.contains("├─"));
     press(&mut app, KeyCode::Char('t'));
     assert_eq!(app.device_view(), DeviceView::Tree);
     let back = render_text(&app, 120, 30);
@@ -285,10 +290,10 @@ fn diagnostics_explains_polkit_agent_requirements_without_claiming_agent_state()
     app.replace_state(topology_state());
     press(&mut app, KeyCode::Char('4'));
     let text = render_text(&app, 120, 45);
-    assert!(text.contains("Polkit via D-Bus; external agent required"));
+    assert!(text.contains("Polkit via D-Bus; auto agent default"));
     assert!(text.contains("Session display"));
     assert!(text.contains("Session transport"));
     assert!(text.contains("pkttyagent"));
     assert!(text.contains("Polkit guidance"));
-    assert!(text.contains("no pkexec, sudo or auto-started pkttyagent"));
+    assert!(text.contains("no pkexec or sudo"));
 }

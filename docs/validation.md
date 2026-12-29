@@ -31,15 +31,15 @@ $ cargo metadata --locked --offline
 $ git diff --check
 ```
 
-Current suite: 219 executing tests plus 2 ignored PTY helper entry points.
+Current suite: 233 executing tests plus 3 ignored PTY helper entry points.
 
 | Area | Count | Coverage |
 | --- | --- | --- |
-| Library unit tests | 185 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics |
-| Binary unit tests | 3 | CLI and terminal behavior |
+| Library unit tests | 196 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal and device animation |
+| Binary unit tests | 5 | CLI flags and terminal behavior |
 | Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
 | Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |
-| PTY tests | 9 | Terminal restoration across exit, errors, resize, panic and signals |
+| PTY tests | 10 | Terminal restoration across exit, errors, resize, panic, signals and suspend/resume redraw |
 | Compile-fail doctests | 12 | Privacy and guard token boundaries |
 
 The D-Bus contract tests start their own `dbus-daemon` and do not use the host
@@ -58,6 +58,11 @@ release are retained under [evidence](evidence/index.md):
 - The installed binary was captured in a live active user session on 2026-12-27:
   Devices tree showed 16 nodes, including the connected USB2.0 Hub with
   downstream keyboard, receiver and billboard devices, and the USB3.0 Hub.
+- Unit tests cover fake `pkttyagent` registration, early exit and timeout
+  cleanup, USBGuard CLI version parsing, warning command gating and Shift+A/B
+  zero-mutation behavior, exact-process subject arguments and new-device
+  animation expiry. PTY tests cover terminal suspend and resume with
+  full-screen redraw.
 
 ## Disposable VM validation
 
@@ -86,6 +91,9 @@ with `unshare -r`. See [packaging](packaging.md).
 ## Unverified scenarios
 
 - Physical TTY logind/Polkit prompts; PTY coverage passes.
+- Default `--auth-agent auto` fallback with a real Polkit prompt on a physical
+  TTY or disposable Arch VM; unit and PTY tests cover the agent lifecycle and
+  terminal transition.
 - Real host SSH PTY sessions; PTY tests cover terminal restoration and SSH
   environment diagnostics.
 - Host default-policy Polkit mutation prompts; disposable VMs cover the prompt,
@@ -95,6 +103,8 @@ with `unshare -r`. See [packaging](packaging.md).
   unplaced-device cases.
 - Graphical Polkit agents, aarch64, future USBGuard versions and
   hardware-rate signal floods.
+- Running the manual permanent-policy warning against a real USBGuard CLI
+  version other than 1.1.4; command hiding is covered with fixture versions.
 - Live Rust-versus-Go backend and mutation benchmarks; see
   [benchmarks](benchmarks.md).
 

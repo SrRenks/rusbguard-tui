@@ -3,7 +3,7 @@ title: "Packaging and release"
 description: "Build the deterministic source archive, Arch package and release artifacts"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-28"
+last_updated: "2026-12-29"
 review_cycle: "quarterly"
 audience: "maintainers, packagers"
 tags: ["packaging", "arch", "release"]
@@ -13,7 +13,7 @@ tags: ["packaging", "arch", "release"]
 # Packaging and release
 
 This page describes the Arch Linux package, deterministic source archive and
-release artifacts for `rusbguard-tui` 0.3.0.
+release artifacts for `rusbguard-tui` 0.4.0.
 
 ## Package metadata
 
@@ -22,7 +22,7 @@ release artifacts for `rusbguard-tui` 0.3.0.
 | Field | Value |
 | --- | --- |
 | Package | `rusbguard-tui` |
-| Version | `0.3.0-1`, `x86_64` |
+| Version | `0.4.0-1`, `x86_64` |
 | License | MIT |
 | Runtime dependencies | `glibc`, `gcc-libs`, `usbguard`, `dbus` |
 | Build dependencies | `cargo`, `rust` |
@@ -37,10 +37,10 @@ license and repository URL, with `publish = false` and MSRV 1.89.
 Generate the archive from the release commit:
 
 ```sh
-$ git archive --format=tar --mtime=2026-12-26T00:00:00+0000 \
-    --prefix=rusbguard-tui-0.3.0/ HEAD \
+$ git archive --format=tar --mtime=2026-12-29T00:00:00+0000 \
+    --prefix=rusbguard-tui-0.4.0/ HEAD \
   | bsdtar -cf - --format=ustar @- \
-  | gzip -n > rusbguard-tui-0.3.0.tar.gz
+  | gzip -n > rusbguard-tui-0.4.0.tar.gz
 ```
 
 Fixed mtime, normalized ustar metadata and `gzip -n` make the archive
@@ -54,10 +54,10 @@ equal `sha256sums` in `packaging/PKGBUILD`; verify with `makepkg --verifysource`
 Place the archive beside the PKGBUILD, then build:
 
 ```sh
-$ cp rusbguard-tui-0.3.0.tar.gz packaging/
+$ cp rusbguard-tui-0.4.0.tar.gz packaging/
 $ cd packaging
 $ makepkg --cleanbuild
-$ sudo pacman -U rusbguard-tui-0.3.0-1-x86_64.pkg.tar.zst
+$ sudo pacman -U rusbguard-tui-0.4.0-1-x86_64.pkg.tar.zst
 ```
 
 `check()` runs the locked Rust test suite, including private-bus and PTY tests.
@@ -67,7 +67,7 @@ source-only install, use `cargo build --release --locked` and install
 
 ## Verification
 
-- `makepkg --cleanbuild` builds `rusbguard-tui 0.3.0-1` and runs all 219 tests in
+- `makepkg --cleanbuild` builds `rusbguard-tui 0.4.0-1` and runs all 233 tests in
   `check()`.
 - The generated package contains only `/usr/bin/rusbguard-tui`,
   `/usr/share/doc/rusbguard-tui/README.md` and
@@ -83,7 +83,7 @@ source-only install, use `cargo build --release --locked` and install
 Publication requires explicit owner approval.
 
 1. Confirm the release commit, clean working tree, tests and archive checksum.
-2. Push `main`, create and push tag `v0.3.0`, and create the GitHub release with
+2. Push `main`, create and push tag `v0.4.0`, and create the GitHub release with
    the exact verified archive.
 3. For the AUR, after account registration and separate approval, copy
    `PKGBUILD` into the AUR repository, generate `.SRCINFO` with

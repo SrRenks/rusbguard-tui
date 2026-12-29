@@ -1,3 +1,5 @@
+use std::io::IsTerminal;
+use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
@@ -6,8 +8,10 @@ use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use tokio::sync::mpsc::error::TrySendError;
 
+use rusbguard_tui::domain::action_guard::OfferId;
 use rusbguard_tui::signal_guard::{SignalWatcher, TerminationSignal};
 use rusbguard_tui::terminal_guard::TerminalGuard;
+use rusbguard_tui::tty_agent::{AuthAgentMode, TtyAgent};
 use rusbguard_tui::ui::{
     App, ColorPolicy, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, Theme, UiAction, render,
 };
@@ -22,8 +26,9 @@ pub enum RunOutcome {
 
 const IDLE_POLL: Duration = Duration::from_millis(100);
 const PERIODIC_REDRAW: Duration = Duration::from_secs(1);
+const ANIMATION_REDRAW: Duration = Duration::from_millis(90);
 
-pub fn run(color_policy: ColorPolicy) -> Result<RunOutcome, String> {
+pub fn run(color_policy: ColorPolicy, auth_mode: AuthAgentMode) -> Result<RunOutcome, String> {
     let watcher = SignalWatcher::install()?;
     if let Some(signal) = watcher.requested() {
         return Ok(RunOutcome::Signal(signal));
@@ -34,7 +39,14 @@ pub fn run(color_policy: ColorPolicy) -> Result<RunOutcome, String> {
         .map_err(|error| format!("could not initialize terminal screen: {error}"))?;
     let mut worker = spawn_system_worker();
     let mut app = App::with_theme(Theme::from_mode(color_policy.resolve()));
-    let result = run_loop(&mut terminal, &mut app, &mut worker, &watcher);
+    let result = run_loop(
+        &mut terminal,
+        &mut app,
+        &mut worker,
+        &watcher,
+        &mut guard,
+        auth_mode,
+    );
     guard.restore();
     result
 }
@@ -44,6 +56,8 @@ fn run_loop(
     app: &mut App,
     worker: &mut WorkerHandle,
     watcher: &SignalWatcher,
+    guard: &mut TerminalGuard,
+    auth_mode: AuthAgentMode,
 ) -> Result<RunOutcome, String> {
     let mut dirty = true;
     let mut last_draw = Instant::now();
@@ -53,14 +67,15 @@ fn run_loop(
             let _ = worker.commands.try_send(WorkerCommand::Shutdown);
             return Ok(RunOutcome::Signal(signal));
         }
-        let expired = app.poll_timeouts(Instant::now());
+        let now = Instant::now();
+        let expired = app.poll_timeouts(now);
         let events_changed = drain_worker_events(worker, app, &mut worker_stopped);
         app.clamp_selection();
         dirty |= expired || events_changed;
-        let now = Instant::now();
         if should_redraw(
             dirty,
             app.needs_periodic_redraw(),
+            app.has_active_animation(),
             now.duration_since(last_draw),
         ) {
             terminal
@@ -79,8 +94,22 @@ fn run_loop(
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
                     dirty = true;
                     let action = apply_key_event(app, key, size.width, size.height);
-                    if dispatch_action(worker, app, action) {
-                        return Ok(RunOutcome::Completed);
+                    match action {
+                        UiAction::ConfirmOffer { offer_id } => {
+                            match handle_confirmation(
+                                terminal, app, worker, watcher, guard, offer_id, auth_mode,
+                            )? {
+                                Some(signal) => return Ok(RunOutcome::Signal(signal)),
+                                None => {
+                                    last_draw = Instant::now();
+                                }
+                            }
+                        }
+                        other => {
+                            if dispatch_action(worker, app, other) {
+                                return Ok(RunOutcome::Completed);
+                            }
+                        }
                     }
                 }
                 Event::Resize(_, _) => dirty = true,
@@ -90,8 +119,10 @@ fn run_loop(
     }
 }
 
-fn should_redraw(dirty: bool, periodic: bool, since_last_draw: Duration) -> bool {
-    dirty || (periodic && since_last_draw >= PERIODIC_REDRAW)
+fn should_redraw(dirty: bool, periodic: bool, animation: bool, since_last_draw: Duration) -> bool {
+    dirty
+        || (animation && since_last_draw >= ANIMATION_REDRAW)
+        || (periodic && since_last_draw >= PERIODIC_REDRAW)
 }
 
 fn dispatch_action(worker: &mut WorkerHandle, app: &mut App, action: UiAction) -> bool {
@@ -142,6 +173,162 @@ fn dispatch_action(worker: &mut WorkerHandle, app: &mut App, action: UiAction) -
             false
         }
     }
+}
+
+fn should_use_tty_agent(app: &App, auth_mode: AuthAgentMode) -> bool {
+    tty_agent_allowed(
+        app,
+        auth_mode,
+        std::io::stdin().is_terminal(),
+        std::io::stdout().is_terminal(),
+        std::io::stderr().is_terminal(),
+    )
+}
+
+fn tty_agent_allowed(
+    app: &App,
+    auth_mode: AuthAgentMode,
+    stdin_tty: bool,
+    stdout_tty: bool,
+    stderr_tty: bool,
+) -> bool {
+    auth_mode == AuthAgentMode::Auto
+        && app
+            .session()
+            .auto_tty_agent_allowed(stdin_tty, stdout_tty, stderr_tty)
+}
+
+fn handle_confirmation(
+    terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>,
+    app: &mut App,
+    worker: &mut WorkerHandle,
+    watcher: &SignalWatcher,
+    guard: &mut TerminalGuard,
+    offer_id: OfferId,
+    auth_mode: AuthAgentMode,
+) -> Result<Option<TerminationSignal>, String> {
+    if !should_use_tty_agent(app, auth_mode) {
+        send_command(
+            worker,
+            app,
+            WorkerCommand::ConfirmOffer { offer_id },
+            "Confirmation",
+        );
+        return Ok(None);
+    }
+    let Some(pkttyagent) = app.session().pkttyagent.clone() else {
+        send_command(
+            worker,
+            app,
+            WorkerCommand::ConfirmOffer { offer_id },
+            "Confirmation",
+        );
+        return Ok(None);
+    };
+
+    guard.suspend()?;
+    if let Err(error) = write_tty_auth_notice() {
+        guard.resume()?;
+        let _ = reset_screen(terminal);
+        app.command_failed(format!(
+            "Could not print TTY authentication instructions: {error}. Action was not sent."
+        ));
+        return Ok(None);
+    }
+    let mut agent = match TtyAgent::spawn(&pkttyagent) {
+        Ok(agent) => agent,
+        Err(error) => {
+            guard.resume()?;
+            reset_screen(terminal)?;
+            app.command_failed(format!(
+                "TTY authentication agent could not start: {error}. Action was not sent."
+            ));
+            return Ok(None);
+        }
+    };
+
+    match worker
+        .commands
+        .try_send(WorkerCommand::ConfirmOffer { offer_id })
+    {
+        Ok(()) => {}
+        Err(TrySendError::Full(_)) => {
+            agent.stop();
+            guard.resume()?;
+            reset_screen(terminal)?;
+            app.command_failed("Confirmation was not sent: worker command queue is full.");
+            return Ok(None);
+        }
+        Err(TrySendError::Closed(_)) => {
+            agent.stop();
+            guard.resume()?;
+            reset_screen(terminal)?;
+            app.worker_stopped();
+            return Ok(None);
+        }
+    }
+
+    let mut buffered = Vec::new();
+    let mut disconnected = false;
+    loop {
+        if let Some(signal) = watcher.requested() {
+            agent.stop();
+            guard.resume()?;
+            let _ = reset_screen(terminal);
+            let _ = worker.commands.try_send(WorkerCommand::Shutdown);
+            return Ok(Some(signal));
+        }
+        match worker.events.recv_timeout(Duration::from_millis(50)) {
+            Ok(event) => {
+                let operation = matches!(event, WorkerEvent::Operation(_));
+                buffered.push(event);
+                if operation {
+                    break;
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                disconnected = true;
+                break;
+            }
+        }
+    }
+
+    agent.stop();
+    guard.resume()?;
+    reset_screen(terminal)?;
+    for event in buffered {
+        apply_worker_event(app, event);
+    }
+    if disconnected {
+        app.worker_stopped();
+    }
+    Ok(None)
+}
+
+fn reset_screen(terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>) -> Result<(), String> {
+    let size = terminal
+        .size()
+        .map_err(|error| format!("terminal size failed: {error}"))?;
+    terminal
+        .resize(ratatui::layout::Rect::new(0, 0, size.width, size.height))
+        .map_err(|error| format!("terminal redraw reset failed: {error}"))
+}
+
+fn write_tty_auth_notice() -> std::io::Result<()> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout();
+    writeln!(stdout)?;
+    writeln!(stdout, "Polkit authentication required for USBGuard.")?;
+    writeln!(
+        stdout,
+        "Type your account password at the prompt below and press Enter."
+    )?;
+    writeln!(
+        stdout,
+        "Press Ctrl+C to cancel. The TUI returns after authentication.\n"
+    )?;
+    stdout.flush()
 }
 
 fn send_command(worker: &WorkerHandle, app: &mut App, command: WorkerCommand, label: &str) {
@@ -235,11 +422,34 @@ mod tests {
 
     #[test]
     fn redraw_schedule_skips_idle_frames_but_honors_changes_and_clock_ui() {
-        assert!(should_redraw(true, false, Duration::ZERO));
-        assert!(!should_redraw(false, false, Duration::from_secs(10)));
-        assert!(!should_redraw(false, true, Duration::from_millis(999)));
-        assert!(should_redraw(false, true, PERIODIC_REDRAW));
-        assert!(should_redraw(false, true, Duration::from_secs(2)));
-        assert!(should_redraw(true, false, Duration::from_millis(1)));
+        assert!(should_redraw(true, false, false, Duration::ZERO));
+        assert!(!should_redraw(false, false, false, Duration::from_secs(10)));
+        assert!(!should_redraw(
+            false,
+            true,
+            false,
+            Duration::from_millis(999)
+        ));
+        assert!(should_redraw(false, true, false, PERIODIC_REDRAW));
+        assert!(!should_redraw(
+            false,
+            false,
+            true,
+            Duration::from_millis(89)
+        ));
+        assert!(should_redraw(false, false, true, ANIMATION_REDRAW));
+        assert!(should_redraw(true, false, false, Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn external_auth_mode_never_enables_automatic_tty_agent() {
+        let app = App::new();
+        assert!(!tty_agent_allowed(
+            &app,
+            AuthAgentMode::External,
+            true,
+            true,
+            true
+        ));
     }
 }

@@ -1,10 +1,90 @@
 //! Session/authorization environment detection for diagnostics only.
 //!
 //! Presence of DISPLAY/WAYLAND_DISPLAY is not proof of a running Polkit agent.
-//! This module reports facts about the environment and never changes Polkit,
-//! D-Bus or process credentials.
+//! This module reports facts about the environment. It reads the USBGuard CLI
+//! version only when the manual permanent-policy warning needs a command
+//! preview; it never changes Polkit, D-Bus or process credentials.
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
+
+pub const VERIFIED_USBGUARD_CLI_VERSION: &str = "1.1.4";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UsbGuardCliVersion {
+    Verified(String),
+    Unsupported(String),
+    Unavailable(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbGuardCli {
+    version: UsbGuardCliVersion,
+}
+
+impl UsbGuardCli {
+    pub fn detect() -> Self {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let Some(executable) = find_executable("usbguard", std::env::split_paths(&path)) else {
+            return Self::unavailable("usbguard CLI not found in PATH");
+        };
+        match Command::new(&executable).arg("--version").output() {
+            Ok(output) if output.status.success() => {
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                match parse_usbguard_cli_version(&stdout) {
+                    Some(version) => Self::from_version(version),
+                    None => Self::unavailable("USBGuard CLI version output could not be parsed"),
+                }
+            }
+            Ok(output) => {
+                Self::unavailable(format!("usbguard --version exited with {}", output.status))
+            }
+            Err(error) => Self::unavailable(format!("could not run usbguard --version: {error}")),
+        }
+    }
+
+    pub fn from_version(version: impl Into<String>) -> Self {
+        let version = version.into().trim().to_owned();
+        let status = if version == VERIFIED_USBGUARD_CLI_VERSION {
+            UsbGuardCliVersion::Verified(version)
+        } else {
+            UsbGuardCliVersion::Unsupported(version)
+        };
+        Self { version: status }
+    }
+
+    pub fn unavailable(reason: impl Into<String>) -> Self {
+        Self {
+            version: UsbGuardCliVersion::Unavailable(reason.into()),
+        }
+    }
+
+    pub fn is_verified(&self) -> bool {
+        matches!(self.version, UsbGuardCliVersion::Verified(_))
+    }
+
+    pub fn summary(&self) -> String {
+        match &self.version {
+            UsbGuardCliVersion::Verified(version) => {
+                format!("USBGuard CLI {version} detected and verified")
+            }
+            UsbGuardCliVersion::Unsupported(version) => format!(
+                "USBGuard CLI {version} detected; command syntax is verified only for {VERIFIED_USBGUARD_CLI_VERSION}"
+            ),
+            UsbGuardCliVersion::Unavailable(reason) => {
+                format!("USBGuard CLI version unavailable: {reason}")
+            }
+        }
+    }
+}
+
+pub fn parse_usbguard_cli_version(output: &str) -> Option<String> {
+    let line = output.lines().next()?.trim();
+    let mut fields = line.split_whitespace();
+    (fields.next()? == "usbguard").then_some(())?;
+    let version = fields.next()?;
+    (!version.is_empty()).then(|| version.to_owned())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionEnvironment {
@@ -66,9 +146,25 @@ impl SessionEnvironment {
         }
     }
 
+    /// Auto TTY fallback is limited to interactive local terminals without a
+    /// graphical display environment. Desktop sessions keep their session agent.
+    pub fn auto_tty_agent_allowed(
+        &self,
+        stdin_tty: bool,
+        stdout_tty: bool,
+        stderr_tty: bool,
+    ) -> bool {
+        stdin_tty
+            && stdout_tty
+            && stderr_tty
+            && !self.wayland_display
+            && !self.x11_display
+            && self.pkttyagent.is_some()
+    }
+
     pub fn polkit_guidance(&self) -> String {
         match &self.pkttyagent {
-            Some(_) => "Desktop Polkit agent preferred. On TTY/SSH without one, run `pkttyagent --process <rusbguard-tui-pid>` in another terminal (`--fallback` avoids replacing an existing agent).".to_owned(),
+            Some(_) => "Desktop Polkit agent preferred. On TTY/SSH without one, run `pkttyagent --process <rusbguard-tui-pid> --fallback` in another terminal, or start with `--auth-agent auto` for a temporary TTY agent.".to_owned(),
             None => "Use the desktop Polkit agent; pkttyagent is not in PATH for textual TTY/SSH authentication.".to_owned(),
         }
     }

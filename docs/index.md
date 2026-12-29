@@ -27,8 +27,8 @@ This index lists the project documentation by purpose. Start with
 
 | Document | Audience | Description |
 | --- | --- | --- |
-| [Architecture](architecture.md) | Contributors, reviewers | Layers, D-Bus backend, guarded mutation flow, Devices tree/list views, worker and terminal model. |
-| [Security model](security.md) | Operators, reviewers | Security invariants, authorization boundary, privacy and terminal safety. |
+| [Architecture](architecture.md) | Contributors, reviewers | Layers, D-Bus backend, guarded mutation flow, TTY Polkit fallback, manual permanent warning, Devices views and worker/terminal model. |
+| [Security model](security.md) | Operators, reviewers | Security invariants, authorization boundary, temporary TTY agent, privacy and terminal safety. |
 
 ## How-to
 
@@ -46,7 +46,7 @@ This index lists the project documentation by purpose. Start with
 | [Validation checklist](validation-checklist.md) | Contributors | Required checks before declaring a change complete. |
 | [Benchmarks](benchmarks.md) | Reviewers | Startup, memory, CPU and size measurements with limits. |
 | [Evidence](evidence/index.md) | Reviewers, operators | Retained validation logs, benchmark samples, VM harnesses and policy-audit data. |
-| [Decisions](decisions/index.md) | Contributors, reviewers | Architecture decision records, including D-Bus-only operation and disabled permanent actions. |
+| [Decisions](decisions/index.md) | Contributors, reviewers | Architecture decision records, including D-Bus-only operation, disabled permanent actions, TTY fallback and manual permanent warning. |
 
 ## Project files
 

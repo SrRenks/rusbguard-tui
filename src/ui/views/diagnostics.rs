@@ -53,14 +53,14 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         line(
             theme,
             "Mode",
-            "Guarded temporary mutations enabled; permanent device actions and rule creation disabled",
+            "Guarded temporary mutations enabled; permanent device actions are manual warning and CLI commands; rule creation disabled",
         ),
         line(theme, "Backend", "D-Bus org.usbguard1 via zbus"),
         line(theme, "Connection", connection),
         line(
             theme,
             "Authorization",
-            "Polkit via D-Bus; external agent required (no pkexec, sudo or auto-started pkttyagent)".to_owned(),
+            "Polkit via D-Bus; auto agent default (session agent, or temporary pkttyagent on local TTY); --auth-agent external forces existing agent (no pkexec or sudo)".to_owned(),
         ),
         line(theme, "Session display", app.session().display_summary()),
         line(theme, "Session transport", app.session().transport_summary()),

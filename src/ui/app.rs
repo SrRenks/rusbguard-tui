@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
-use std::time::Instant;
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -9,8 +9,11 @@ use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
 use crate::domain::topology::Topology;
 use crate::ui::modal::{HelpModal, Modal};
-use crate::ui::session::SessionEnvironment;
+use crate::ui::session::{SessionEnvironment, UsbGuardCli};
 use crate::ui::theme::Theme;
+
+pub(crate) const DEVICE_ANIMATION_DURATION: Duration = Duration::from_millis(1800);
+const DEVICE_ANIMATION_FRAME: Duration = Duration::from_millis(150);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -104,6 +107,9 @@ pub struct App {
     topology_collapsed: BTreeSet<String>,
     theme: Theme,
     session: SessionEnvironment,
+    usbguard_cli: Option<UsbGuardCli>,
+    animations: BTreeMap<DeviceId, Instant>,
+    now: Instant,
 }
 
 impl std::fmt::Debug for App {
@@ -152,6 +158,9 @@ impl App {
             topology_collapsed: BTreeSet::new(),
             theme: Theme::from_env(),
             session: SessionEnvironment::detect(),
+            usbguard_cli: None,
+            animations: BTreeMap::new(),
+            now: Instant::now(),
         }
     }
 
@@ -159,6 +168,11 @@ impl App {
         let mut app = Self::new();
         app.theme = theme;
         app
+    }
+
+    pub fn with_usbguard_cli(mut self, cli: UsbGuardCli) -> Self {
+        self.usbguard_cli = Some(cli);
+        self
     }
 
     pub fn theme(&self) -> Theme {
@@ -196,6 +210,18 @@ impl App {
     }
 
     pub fn replace_state(&mut self, state: ReadOnlyState) {
+        self.replace_state_at(state, Instant::now());
+    }
+
+    pub(crate) fn replace_state_at(&mut self, state: ReadOnlyState, now: Instant) {
+        self.now = now;
+        let previous_connected = self.state.status() == crate::domain::ConnectionStatus::Connected;
+        let previous_generation = self.state.generation();
+        let previous_fingerprints: BTreeMap<_, _> = self
+            .state
+            .devices()
+            .map(|device| (device.id, device.fingerprint.clone()))
+            .collect();
         let topology_selected = self.topology_selected.clone();
         let device_id = self
             .state
@@ -221,8 +247,44 @@ impl App {
         {
             self.rule_selected = position;
         }
+        let present_devices: BTreeSet<_> = self.state.devices().map(|device| device.id).collect();
+        self.animations.retain(|device_id, started| {
+            present_devices.contains(device_id)
+                && now.saturating_duration_since(*started) < DEVICE_ANIMATION_DURATION
+        });
+        if previous_connected
+            && self.state.status() == crate::domain::ConnectionStatus::Connected
+            && previous_generation == self.state.generation()
+        {
+            let new_devices: Vec<_> = self
+                .state
+                .devices()
+                .filter(|device| {
+                    previous_fingerprints
+                        .get(&device.id)
+                        .is_none_or(|fingerprint| fingerprint != &device.fingerprint)
+                })
+                .map(|device| device.id)
+                .collect();
+            for device_id in new_devices {
+                self.animations.insert(device_id, now);
+            }
+        }
         self.clamp_selection();
         self.invalidate_offer_if_state_changed();
+    }
+
+    pub fn has_active_animation(&self) -> bool {
+        !self.animations.is_empty()
+    }
+
+    pub fn device_animation_frame(&self, device_id: DeviceId) -> Option<u8> {
+        let started = self.animations.get(&device_id)?;
+        let elapsed = self.now.saturating_duration_since(*started);
+        if elapsed >= DEVICE_ANIMATION_DURATION {
+            return None;
+        }
+        Some((elapsed.as_millis() / DEVICE_ANIMATION_FRAME.as_millis()) as u8)
     }
 
     pub fn selected_device(&self) -> usize {
@@ -407,6 +469,22 @@ impl App {
                 self.inspector_scroll = 0;
                 UiAction::None
             }
+            KeyCode::Char('A') if self.tab == Tab::Devices => {
+                self.request_permanent_warning(DeviceAction::Allow)
+            }
+            KeyCode::Char('B') if self.tab == Tab::Devices => {
+                self.request_permanent_warning(DeviceAction::Block)
+            }
+            KeyCode::Char('a')
+                if self.tab == Tab::Devices && key.modifiers.contains(KeyModifiers::SHIFT) =>
+            {
+                self.request_permanent_warning(DeviceAction::Allow)
+            }
+            KeyCode::Char('b')
+                if self.tab == Tab::Devices && key.modifiers.contains(KeyModifiers::SHIFT) =>
+            {
+                self.request_permanent_warning(DeviceAction::Block)
+            }
             KeyCode::Char('a') if self.tab == Tab::Devices => {
                 self.request_device_action(DeviceAction::Allow)
             }
@@ -423,6 +501,12 @@ impl App {
     }
 
     pub fn poll_timeouts(&mut self, now: Instant) -> bool {
+        self.now = now;
+        let had_animations = !self.animations.is_empty();
+        self.animations.retain(|_, started| {
+            now.saturating_duration_since(*started) < DEVICE_ANIMATION_DURATION
+        });
+        let animations_changed = had_animations && self.animations.is_empty();
         let expired = match &self.modal {
             Some(Modal::Offer(modal)) => modal.is_expired(now),
             _ => false,
@@ -432,7 +516,7 @@ impl App {
             self.awaiting_offer = false;
             self.notice = Some("Confirmation expired; nothing was sent.".to_owned());
         }
-        expired
+        expired || animations_changed
     }
 
     /// True when the visible screen contains time-relative text that should
@@ -441,7 +525,7 @@ impl App {
         match &self.modal {
             Some(Modal::Offer(_) | Modal::Hold(_)) => true,
             Some(Modal::Outcome(_)) => self.hold.is_some(),
-            Some(Modal::Help(_)) => false,
+            Some(Modal::Help(_) | Modal::PermanentWarning(_)) => false,
             None => self.tab == Tab::Diagnostics,
         }
     }

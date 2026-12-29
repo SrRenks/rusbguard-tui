@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -9,8 +11,10 @@ use crate::domain::engine::EngineError;
 use crate::domain::identity::DeviceId;
 use crate::ui::app::App;
 use crate::ui::render;
+use crate::ui::session::UsbGuardCli;
 use crate::ui::test_support::{
     candidate_state, device_offer, hold, ready_state, report, rule_offer, session_rule_state,
+    topology_state,
 };
 
 fn press(app: &mut App, code: KeyCode) {
@@ -44,6 +48,51 @@ fn assert_no_secrets(text: &str) {
     ] {
         assert!(!text.contains(secret), "secret leaked: {secret}\n{text}");
     }
+}
+
+#[test]
+fn permanent_warning_shows_risk_exact_command_and_only_back() {
+    let mut app = App::new().with_usbguard_cli(UsbGuardCli::from_version("1.1.4"));
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('A'));
+    let text = render_text(&app, 110, 34);
+    assert!(text.contains("WARNING: PERMANENT POLICY CHANGE AT YOUR OWN RISK"));
+    assert!(text.contains("permanent allow"));
+    assert!(text.contains("usbguard allow-device -p 1"));
+    assert!(text.contains("Back"));
+    assert!(!text.contains("Confirm"));
+    assert!(!text.contains("Cancel"));
+    assert_no_secrets(&text);
+}
+
+#[test]
+fn permanent_warning_withholds_command_when_cli_version_does_not_match() {
+    let mut app = App::new().with_usbguard_cli(UsbGuardCli::from_version("1.1.3"));
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('B'));
+    let text = render_text(&app, 110, 34);
+    assert!(text.contains("Exact command withheld"));
+    assert!(text.contains("1.1.3"));
+    assert!(text.contains("verified only for 1.1.4"));
+    assert!(!text.contains("usbguard block-device -p 1"));
+    assert!(text.contains("Back"));
+    assert!(!text.contains("Confirm"));
+}
+
+#[test]
+fn new_device_animation_uses_style_only_and_expires() {
+    let t0 = Instant::now();
+    let mut app = App::new();
+    app.replace_state_at(ready_state(), t0);
+    app.replace_state_at(topology_state(), t0 + Duration::from_millis(100));
+    app.poll_timeouts(t0 + Duration::from_millis(252));
+    let animated = render_text(&app, 140, 40);
+    assert!(app.has_active_animation());
+    assert!(!animated.contains("* "), "{animated}");
+    app.poll_timeouts(t0 + Duration::from_millis(2000));
+    let settled = render_text(&app, 140, 40);
+    assert!(!app.has_active_animation());
+    assert!(!settled.contains("* "), "{settled}");
 }
 
 #[test]

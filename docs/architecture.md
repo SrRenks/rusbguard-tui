@@ -3,7 +3,7 @@ title: "Architecture"
 description: "Layers, backend, guarded mutation flow and Devices tree/list views"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-27"
+last_updated: "2026-12-28"
 review_cycle: "quarterly"
 audience: "contributors, reviewers"
 tags: ["architecture", "design"]
@@ -25,8 +25,8 @@ client or systemd mutation path.
 | D-Bus backend | USBGuard proxies, signal stream, owner watch, mutation calls | `src/backend/dbus.rs`, `src/backend/sysfs.rs` |
 | Domain | Device and rule parsing, metadata, topology model, reject analysis, action guard, engine, state | `src/domain/` |
 | Worker | Owns backend and engine on a dedicated runtime; serializes reads and mutation commands | `src/worker.rs`, `src/worker/` |
-| UI | App state, key handling, theme, privacy masking, session diagnostics, views | `src/ui/` |
-| Runtime | Entry point, headless probe, terminal loop, signal watcher and termios guard | `src/main.rs`, `src/runtime.rs`, `src/terminal.rs` |
+| UI | App state, key handling, theme, privacy masking, session diagnostics, manual warning and views | `src/ui/` |
+| Runtime | Entry point, headless probe, terminal loop, signal watcher, termios suspend/resume guard and temporary TTY agent | `src/main.rs`, `src/runtime.rs`, `src/terminal.rs`, `src/tty_agent.rs` |
 
 ## Data flow
 
@@ -73,7 +73,10 @@ authorization.
 
 Tree rows use the same Devices columns, target status colors, reject notes,
 port values and inspector split as the flat list; hierarchy uses tree
-connectors and fold markers in the Device column. Deep or narrow terminals
+connectors and fold markers in the Device column, with plain device labels and
+one square marker (`■`) for hubs and docks. Placeholders are muted, and devices
+added after the initial connected snapshot pulse their label style for about
+1.8 seconds without extra symbols. Deep or narrow terminals
 replace the indentation with a compact path label in the Device column. Details
 use the same renderer in both views. Sysfs metadata is read only after port
 path and VID:PID validation; missing or mismatched sysfs never hides a
@@ -88,10 +91,16 @@ Every temporary allow or block follows the same path:
    reject impact and expiry.
 3. The UI requires explicit confirmation with Cancel focused first.
 4. The engine runs a fresh preflight before dispatch.
-5. The backend sends one call with `permanent=false`; there is no automatic
+5. With `--auth-agent auto` on an eligible local TTY, the terminal loop suspends
+   the TUI, prints password instructions, starts a temporary `pkttyagent`
+   bound to the exact application process with `--notify-fd` and without
+   `--fallback`, waits for registration, then sends the confirmed mutation.
+   The agent is stopped and reaped and the TUI is restored before the result is
+   presented. Failure to start or register fails closed before dispatch.
+6. The backend sends one call with `permanent=false`; there is no automatic
    retry.
-6. Reconciliation compares a higher-revision snapshot.
-7. Ambiguous replies, timeouts or connection loss enter an outcome-unknown hold
+7. Reconciliation compares a higher-revision snapshot.
+8. Ambiguous replies, timeouts or connection loss enter an outcome-unknown hold
    until a fresh snapshot reconciles and the user acknowledges it.
 
 Reject analysis is fail-closed. A failed selector probe or unparseable reject
@@ -99,6 +108,11 @@ rule blocks allow actions. Rule conditions are never evaluated locally. Rule
 removal is limited to rules added in the current session; permanent device
 actions are refused in the domain, backend, UI and help. See
 [permanent actions decision](decisions/0002-permanent-device-actions-disabled.md).
+`Shift+A` and `Shift+B` open a read-only warning modal with only a Back action.
+It shows device identity, risk explanation and the exact USBGuard CLI command
+only when the read-only `usbguard --version` probe reports 1.1.4; mismatch or
+failure withholds the command. The warning sends no worker command and no
+mutation.
 
 ## Worker and terminal loop
 
@@ -107,7 +121,9 @@ an initial read succeeds, reconnects with bounded backoff and stops publishing
 on shutdown. The UI redraws on input, resize, worker events or timeout expiry;
 clock-bearing views refresh at one-second intervals. The terminal guard saves
 and restores raw mode, alternate screen and termios on normal exit, errors,
-resize, panic and external SIGTERM, SIGHUP or SIGINT.
+resize, panic and external SIGTERM, SIGHUP or SIGINT. It also suspends and
+resumes the full-screen TUI around a temporary `pkttyagent` prompt and
+resets the ratatui buffers for a full redraw afterwards.
 
 ## Privacy, theme and session facts
 
@@ -117,14 +133,20 @@ tab change. Domain debug output redacts sensitive fields. Theme selection uses
 terminal defaults and ANSI semantic colors with `NO_COLOR`, `--color` and
 `RUSBGUARD_TUI_COLOR` overrides; focus and status use non-color markers.
 Session diagnostics report display variables, SSH, tmux, TERM and `pkttyagent`
-availability without starting an agent.
+availability without starting an agent. `--auth-agent auto` is the default and
+is restricted to local TTY sessions with no display variables; desktop sessions
+use the session agent, and `external` forces an existing agent. Auto mode binds the text agent to the exact application process so
+the prompt appears in the active terminal, and prints account-password
+instructions before the prompt.
 
 ## Boundaries and tests
 
 Capability tests prevent UI modules and terminal dispatch from using backend,
 guard or raw mutation symbols. Private-bus contract tests start a private
 `dbus-daemon` with fake USBGuard services. PTY tests exercise terminal
-restoration for quit, errors, resize, panic and signals. Compile-fail doctests
+restoration for quit, errors, resize, panic, signals and suspend/resume around
+a temporary TTY agent. Unit tests cover agent registration, timeout, exit and
+cleanup, CLI version parsing and warning modal rendering. Compile-fail doctests
 enforce privacy and non-cloneable guard types.
 
 ---
@@ -132,6 +154,7 @@ enforce privacy and non-cloneable guard types.
 ## See also
 
 - [Security model](security.md)
+- [TTY fallback and manual warning](decisions/0004-tty-polkit-fallback-and-manual-permanent-warning.md)
 - [Validation](validation.md)
 - [Decisions](decisions/index.md)
 - [Repository map](repository-map.md)

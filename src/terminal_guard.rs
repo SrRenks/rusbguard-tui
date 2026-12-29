@@ -25,6 +25,7 @@ static PANIC_HOOK: Once = Once::new();
 /// Owns terminal mode changes and restores the terminal when dropped.
 pub struct TerminalGuard {
     active: bool,
+    suspended: bool,
 }
 
 impl TerminalGuard {
@@ -36,7 +37,10 @@ impl TerminalGuard {
         })?;
         SAVED_TERMIOS.with(|slot| *slot.borrow_mut() = Some(saved));
         ACTIVE.with(|active| active.set(true));
-        let mut guard = Self { active: true };
+        let mut guard = Self {
+            active: true,
+            suspended: false,
+        };
         if let Err(error) = enable_raw_mode() {
             guard.restore();
             return Err(format!("could not enable terminal raw mode: {error}"));
@@ -52,11 +56,59 @@ impl TerminalGuard {
         Ok(guard)
     }
 
+    /// Leave raw mode and the alternate screen while an external prompt runs.
+    ///
+    /// The saved termios remains available for [`Self::resume`] and for the
+    /// final restore. Calling this while already suspended is a no-op.
+    pub fn suspend(&mut self) -> Result<(), String> {
+        if !self.active || self.suspended {
+            return Ok(());
+        }
+        let result = (|| -> Result<(), String> {
+            write_command(Show)
+                .map_err(|error| format!("could not show terminal cursor: {error}"))?;
+            write_command(LeaveAlternateScreen)
+                .map_err(|error| format!("could not leave alternate screen: {error}"))?;
+            disable_raw_mode().map_err(|error| format!("could not disable raw mode: {error}"))?;
+            apply_saved_termios()
+        })();
+        if result.is_err() {
+            restore_terminal();
+            self.active = false;
+            self.suspended = false;
+        } else {
+            self.suspended = true;
+        }
+        result
+    }
+
+    /// Re-enter raw mode and the alternate screen after a suspended prompt.
+    pub fn resume(&mut self) -> Result<(), String> {
+        if !self.active || !self.suspended {
+            return Ok(());
+        }
+        let result = (|| -> Result<(), String> {
+            enable_raw_mode().map_err(|error| format!("could not enable raw mode: {error}"))?;
+            write_command(EnterAlternateScreen)
+                .map_err(|error| format!("could not enter alternate screen: {error}"))?;
+            write_command(Hide).map_err(|error| format!("could not hide terminal cursor: {error}"))
+        })();
+        if result.is_err() {
+            restore_terminal();
+            self.active = false;
+            self.suspended = false;
+        } else {
+            self.suspended = false;
+        }
+        result
+    }
+
     /// Restore the terminal immediately; Drop calls this as a fallback.
     pub fn restore(&mut self) {
         if self.active {
             restore_terminal();
             self.active = false;
+            self.suspended = false;
         }
     }
 }
@@ -96,6 +148,25 @@ fn restore_terminal() {
         let _ = unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &termios) };
     }
     ACTIVE.with(|active| active.set(false));
+}
+
+fn apply_saved_termios() -> Result<(), String> {
+    SAVED_TERMIOS.with(|slot| {
+        let saved = slot.borrow();
+        let Some(termios) = saved.as_ref() else {
+            return Err("terminal attributes are unavailable for restoration".to_owned());
+        };
+        // SAFETY: termios is a saved valid structure for this terminal.
+        let result = unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, termios) };
+        if result == 0 {
+            Ok(())
+        } else {
+            Err(format!(
+                "could not restore terminal attributes: {}",
+                io::Error::last_os_error()
+            ))
+        }
+    })
 }
 
 fn install_panic_hook() {
