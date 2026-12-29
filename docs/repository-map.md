@@ -38,7 +38,7 @@ contributors.
 | `src/domain/` | Device, rule, metadata, placement, topology, reject analysis, guard, engine and state |
 | `src/domain/topology/` | Port path validation, ordering and interface parsing |
 | `src/worker.rs`, `src/worker/` | Worker thread, runtime, refresh loop, reconnects and command handling |
-| `src/ui/app.rs`, `src/ui/app/` | UI state, tabs, Devices view mode, key handling, actions and topology selection |
+| `src/ui/app.rs`, `src/ui/app/` | UI state, tabs, Devices view mode, key handling, search filtering, actions and topology selection |
 | `src/ui/views/` | ratatui views for Devices list/tree, Events, Rules, Diagnostics, details and modals |
 | `src/ui/theme.rs`, `src/ui/privacy.rs` | Color selection and sensitive-value masking |
 | `src/ui/session.rs` | Polkit and terminal-session diagnostics, TTY fallback eligibility and read-only USBGuard CLI version probe |

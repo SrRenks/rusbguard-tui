@@ -49,7 +49,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         "idle"
     };
     let theme = app.theme();
-    let lines = vec![
+    let mut lines = vec![
         line(
             theme,
             "Mode",
@@ -154,10 +154,39 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             "temporary allow/block only; existing daemon rules are not removable",
         ),
     ];
+    let title = if app.search_active() {
+        format!(
+            " Diagnostics | search \"{}\" ",
+            sanitize(app.search_query(), 32)
+        )
+    } else {
+        " Diagnostics ".to_owned()
+    };
+    if app.search_active() {
+        lines.retain(|line| {
+            let text: String = line
+                .spans
+                .iter()
+                .map(|span| span.content.as_ref())
+                .collect();
+            app.search_matches(&text)
+        });
+        if lines.is_empty() {
+            frame.render_widget(
+                Paragraph::new(format!(
+                    "No diagnostics entries match search \"{}\".",
+                    sanitize(app.search_query(), 40)
+                ))
+                .block(panel(title)),
+                area,
+            );
+            return;
+        }
+    }
     frame.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: true })
-            .block(panel(" Diagnostics ")),
+            .block(panel(title)),
         area,
     );
 }

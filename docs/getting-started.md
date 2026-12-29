@@ -80,6 +80,7 @@ seconds so arrivals are easy to notice. Placeholder rows are muted.
 | `Enter`, `i` | Toggle device details or inspector |
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
+| `/` | Open search; filters Devices, Events, Rules and Diagnostics |
 | `x` | On Rules: request removal of a session-added rule |
 | `v` | Toggle sensitive-value reveal for the active view |
 | `h` | Review an active mutation hold |
@@ -130,6 +131,15 @@ Inspector details always show the full placement summary and evidence
 (`USBGuard connect type`, `sysfs removable`, direct versus hub/dock path).
 This metadata is display-only and never changes authorization decisions.
 
+## Search
+
+Press `/` on any tab to open search. Typing filters live across Devices,
+Events, Rules and Diagnostics; Enter applies and closes the search prompt,
+Esc cancels and restores the previous query, Backspace edits, and Ctrl+U clears
+the query. With search applied, Esc clears it before other actions. Devices
+tree search keeps matching devices and their ancestors; Events and Rules
+selection skips hidden rows. Search matches displayed fields, so masked serials,
+hashes and raw rules are not matched until reveal is enabled.
 
 ## Polkit in TTY and SSH sessions
 

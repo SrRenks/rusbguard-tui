@@ -10,10 +10,30 @@ use crate::ui::views::{panel, target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     let state = app.state();
-    let events: Vec<&EventRecord> = state.events().iter().rev().collect();
-    let title = format!(" Events ({}) ", events.len());
+    let visible = app.visible_events();
+    let search_suffix = if app.search_active() {
+        format!(
+            " | search \"{}\"",
+            crate::ui::text::sanitize(app.search_query(), 32)
+        )
+    } else {
+        String::new()
+    };
+    let title = if app.search_active() {
+        format!(
+            " Events ({}/{}){} ",
+            visible.len(),
+            state.events().len(),
+            search_suffix
+        )
+    } else {
+        format!(" Events ({}) ", state.events().len())
+    };
+    let events: Vec<&EventRecord> = visible.iter().rev().copied().collect();
     if events.is_empty() {
-        let message = if state.events_dropped() == 0 {
+        let message = if app.search_active() {
+            "No events match search."
+        } else if state.events_dropped() == 0 {
             "No events received in this session."
         } else {
             "No retained events; earlier history was truncated."
@@ -70,6 +90,9 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     });
     let header = Row::new(vec!["#", "Kind", "Device", "Target", "Rule", "Detail"])
         .style(app.theme().heading());
+    let selected_sequence = app.selected_event_sequence();
+    let selected = selected_sequence
+        .and_then(|sequence| events.iter().position(|event| event.sequence == sequence));
     let table = Table::new(
         rows,
         [
@@ -86,7 +109,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .column_spacing(1)
     .highlight_symbol("▶ ")
     .row_highlight_style(app.theme().selection());
-    let mut state = TableState::new().with_selected(Some(app.selected_event()));
+    let mut state = TableState::new().with_selected(selected);
     frame.render_stateful_widget(table, table_area, &mut state);
 }
 

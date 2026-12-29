@@ -6,6 +6,7 @@ use ratatui::widgets::{Paragraph, Tabs};
 use crate::domain::state::ConnectionStatus;
 use crate::ui::app::{App, DeviceView, Tab};
 use crate::ui::privacy::display_text;
+use crate::ui::text::sanitize;
 use crate::ui::views;
 
 pub const MIN_TERMINAL_WIDTH: u16 = 60;
@@ -63,7 +64,13 @@ fn render_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     } else {
         ""
     };
-    let title = format!(" USBGuard TUI | D-Bus: {connection} | data: {freshness}{hold}{revealed} ");
+    let search = if app.search_active() {
+        format!(" | search \"{}\"", sanitize(app.search_query(), 32))
+    } else {
+        String::new()
+    };
+    let title =
+        format!(" USBGuard TUI | D-Bus: {connection} | data: {freshness}{hold}{revealed}{search} ");
     let tabs: Vec<Line> = Tab::ALL
         .iter()
         .map(|tab| Line::from(format!(" {} ", tab.title())))
@@ -89,7 +96,7 @@ fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let status = status_line(app);
     let context = context_keys(app);
     let global = Span::styled(
-        "q quit | r refresh | 1-4 tabs | Tab cycle | Up/Down select",
+        "q quit | r refresh | / search | 1-4 tabs | Tab cycle | Up/Down select",
         app.theme().muted(),
     );
     frame.render_widget(
@@ -152,19 +159,23 @@ fn status_line(app: &App) -> Line<'static> {
 }
 
 fn context_keys(app: &App) -> Line<'static> {
-    let keys = match app.tab() {
-        Tab::Devices if app.show_inspector() => {
-            "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | Shift+A/B manual permanent | ? help"
+    let keys = if app.search_active() && app.tab() != Tab::Devices {
+        "Esc clear search | / edit search | v reveal | ? help"
+    } else {
+        match app.tab() {
+            Tab::Devices if app.show_inspector() => {
+                "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | Shift+A/B manual permanent | ? help"
+            }
+            Tab::Devices if app.device_view() == DeviceView::Tree => {
+                "a/b allow/block | Shift+A/B manual permanent | Enter/i details | t list | Left/Right/Space fold | / search | ? help"
+            }
+            Tab::Devices => {
+                "a allow | b block | Shift+A/B manual permanent | Enter/i details | t tree | v reveal | / search | ? help"
+            }
+            Tab::Events => "PgUp/PgDn scroll | v reveal | / search | ? help",
+            Tab::Rules => "x remove | v reveal | / search | ? help",
+            Tab::Diagnostics => "v reveal | / search | ? help",
         }
-        Tab::Devices if app.device_view() == DeviceView::Tree => {
-            "a/b allow/block | Shift+A/B manual permanent | Enter/i details | t list | Left/Right/Space fold | ? help"
-        }
-        Tab::Devices => {
-            "a allow | b block | Shift+A/B manual permanent | Enter/i details | t tree | v reveal | ? help"
-        }
-        Tab::Events => "PgUp/PgDn scroll | v reveal | ? help",
-        Tab::Rules => "x remove | v reveal | ? help",
-        Tab::Diagnostics => "v reveal | ? help",
     };
     Line::from(Span::styled(keys, app.theme().muted()))
 }

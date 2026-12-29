@@ -50,10 +50,17 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             _ => "tree",
         },
     };
-    let title = format!(
-        " Devices ({}) | {mode} | Enter/i details ",
-        state.device_count(),
-    );
+    let search_suffix = if app.search_active() {
+        format!(" | search \"{}\"", sanitize(app.search_query(), 32))
+    } else {
+        String::new()
+    };
+    let count = if app.search_active() {
+        format!("{}/{}", app.visible_devices().len(), state.device_count())
+    } else {
+        state.device_count().to_string()
+    };
+    let title = format!(" Devices ({count}) | {mode}{search_suffix} | Enter/i details ");
     if state.device_count() == 0 {
         let message = if state.devices_are_fresh() {
             "No USB devices reported by USBGuard. Press r to refresh; ? for help."
@@ -66,15 +73,39 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
 
     let (rows, selected) = match app.device_view() {
         DeviceView::List => {
-            let rows = state
-                .devices()
+            let visible = app.visible_devices();
+            if app.search_active() && visible.is_empty() {
+                frame.render_widget(
+                    Paragraph::new(format!(
+                        "No devices match search \"{}\".",
+                        sanitize(app.search_query(), 40)
+                    ))
+                    .block(panel(title)),
+                    area,
+                );
+                return;
+            }
+            let rows = visible
+                .into_iter()
                 .map(|device| flat_row(app, device))
                 .collect::<Vec<_>>();
-            (rows, Some(app.selected_device()))
+            (rows, app.selected_visible_device_index().or(Some(0)))
         }
         DeviceView::Tree => {
             let layout = tree_layout.unwrap_or(TopologyLayout::Tree);
-            let rows = topology::tree_rows(app)
+            let entries = topology::tree_rows(app);
+            if app.search_active() && entries.is_empty() {
+                frame.render_widget(
+                    Paragraph::new(format!(
+                        "No devices match search \"{}\".",
+                        sanitize(app.search_query(), 40)
+                    ))
+                    .block(panel(title)),
+                    area,
+                );
+                return;
+            }
+            let rows = entries
                 .into_iter()
                 .map(|entry| tree_row(app, &entry, layout))
                 .collect::<Vec<_>>();

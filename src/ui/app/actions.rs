@@ -62,6 +62,18 @@ impl App {
     }
 
     fn selected_action_device_id(&mut self) -> Option<DeviceId> {
+        if self.search_active()
+            && match self.tab {
+                Tab::Devices if self.device_view == DeviceView::Tree => {
+                    self.visible_paths().is_empty()
+                }
+                Tab::Devices => self.visible_device_indices().is_empty(),
+                _ => false,
+            }
+        {
+            self.notice = Some("No device matches search.".to_owned());
+            return None;
+        }
         match self.tab {
             Tab::Devices if self.device_view == DeviceView::Tree => {
                 self.selected_topology_action_device_id()
@@ -107,6 +119,10 @@ impl App {
     pub(super) fn request_rule_removal(&mut self) -> UiAction {
         if let Some(reason) = self.mutation_block_reason() {
             self.notice = Some(reason);
+            return UiAction::None;
+        }
+        if self.search_active() && self.visible_rules().is_empty() {
+            self.notice = Some("No rule matches search.".to_owned());
             return UiAction::None;
         }
         let Some(rule) = self.state.rules().get(self.rule_selected) else {

@@ -2,7 +2,6 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Rect};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
-use crate::domain::RuleRecord;
 use crate::ui::app::App;
 use crate::ui::privacy::masked_text;
 use crate::ui::text::sanitize;
@@ -10,10 +9,29 @@ use crate::ui::views::{panel, policy_target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     let state = app.state();
-    let rules: Vec<&RuleRecord> = state.rules().iter().collect();
-    let title = format!(" Rules ({}) | existing persistence: unknown ", rules.len());
+    let rules = app.visible_rules();
+    let search_suffix = if app.search_active() {
+        format!(" | search \"{}\"", sanitize(app.search_query(), 32))
+    } else {
+        String::new()
+    };
+    let title = if app.search_active() {
+        format!(
+            " Rules ({}/{}){} | existing persistence: unknown ",
+            rules.len(),
+            state.rules().len(),
+            search_suffix
+        )
+    } else {
+        format!(
+            " Rules ({}) | existing persistence: unknown ",
+            state.rules().len()
+        )
+    };
     if rules.is_empty() {
-        let message = if state.rules_are_fresh() {
+        let message = if app.search_active() {
+            "No rules match search."
+        } else if state.rules_are_fresh() {
             "No policy rules reported."
         } else {
             "No fresh rule data: waiting for D-Bus or permission."
@@ -60,6 +78,6 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .column_spacing(1)
     .highlight_symbol("▶ ")
     .row_highlight_style(app.theme().selection());
-    let mut state = TableState::new().with_selected(Some(app.selected_rule()));
+    let mut state = TableState::new().with_selected(app.selected_visible_rule_index());
     frame.render_stateful_widget(table, area, &mut state);
 }

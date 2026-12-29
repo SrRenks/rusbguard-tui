@@ -33,9 +33,58 @@ pub fn choose_layout(max_depth: usize, width: u16) -> TopologyLayout {
 pub fn tree_rows(app: &App) -> Vec<TreeRow<'_>> {
     let collapsed = app.topology_collapsed();
     let mut rows = Vec::new();
+    if app.search_active() {
+        let roots: Vec<&TopologyNode> = app
+            .topology()
+            .roots
+            .iter()
+            .filter(|node| subtree_matches(app, node))
+            .collect();
+        let mut guides = Vec::new();
+        collect_filtered(app, &roots, &mut guides, &mut rows);
+        return rows;
+    }
     let mut guides = Vec::new();
     collect(&app.topology().roots, collapsed, &mut guides, &mut rows);
     rows
+}
+
+fn subtree_matches(app: &App, node: &TopologyNode) -> bool {
+    app.topology_node_search_matches(node)
+        || node
+            .children
+            .iter()
+            .any(|child| subtree_matches(app, child))
+}
+
+fn collect_filtered<'a>(
+    app: &App,
+    nodes: &[&'a TopologyNode],
+    guides: &mut Vec<bool>,
+    rows: &mut Vec<TreeRow<'a>>,
+) {
+    let total = nodes.len();
+    for (index, node) in nodes.iter().enumerate() {
+        let node: &'a TopologyNode = node;
+        let children: Vec<&'a TopologyNode> = node
+            .children
+            .iter()
+            .filter(|child| subtree_matches(app, child))
+            .collect();
+        let has_children = !children.is_empty();
+        let is_last = index + 1 == total;
+        rows.push(TreeRow {
+            node,
+            prefix: guide_prefix(guides, is_last, has_children, true),
+            has_children,
+            expanded: true,
+        });
+        if has_children {
+            guides.push(is_last);
+            collect_filtered(app, &children, guides, rows);
+            guides.pop();
+        }
+    }
 }
 
 fn collect<'a>(
