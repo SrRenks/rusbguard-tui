@@ -10,6 +10,7 @@ pub mod engine;
 pub mod error;
 pub mod identity;
 pub mod metadata;
+pub mod placement;
 pub mod reject;
 pub mod rule;
 pub mod rule_syntax;

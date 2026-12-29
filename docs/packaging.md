@@ -67,7 +67,7 @@ source-only install, use `cargo build --release --locked` and install
 
 ## Verification
 
-- `makepkg --cleanbuild` builds `rusbguard-tui 0.4.0-1` and runs all 233 tests in
+- `makepkg --cleanbuild` builds `rusbguard-tui 0.4.0-1` and runs all 240 tests in
   `check()`.
 - The generated package contains only `/usr/bin/rusbguard-tui`,
   `/usr/share/doc/rusbguard-tui/README.md` and

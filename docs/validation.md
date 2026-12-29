@@ -31,11 +31,11 @@ $ cargo metadata --locked --offline
 $ git diff --check
 ```
 
-Current suite: 233 executing tests plus 3 ignored PTY helper entry points.
+Current suite: 240 executing tests plus 3 ignored PTY helper entry points.
 
 | Area | Count | Coverage |
 | --- | --- | --- |
-| Library unit tests | 196 | Domain, topology, engine, worker, UI state, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal and device animation |
+| Library unit tests | 203 | Domain, placement, topology, engine, worker, UI state, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal and device animation |
 | Binary unit tests | 5 | CLI flags and terminal behavior |
 | Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
 | Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |
@@ -62,7 +62,9 @@ release are retained under [evidence](evidence/index.md):
   cleanup, USBGuard CLI version parsing, warning command gating and Shift+A/B
   zero-mutation behavior, exact-process subject arguments and new-device
   animation expiry. PTY tests cover terminal suspend and resume with
-  full-screen redraw.
+  full-screen redraw. Placement tests cover internal, external, hub/dock
+  inheritance, missing ports and conflicting evidence; UI tests cover placement
+  table and details.
 
 ## Disposable VM validation
 
@@ -105,6 +107,8 @@ with `unshare -r`. See [packaging](packaging.md).
   hardware-rate signal floods.
 - Running the manual permanent-policy warning against a real USBGuard CLI
   version other than 1.1.4; command hiding is covered with fixture versions.
+- Live placement classification on real dock/hub hardware; unit and UI tests
+  cover the documented evidence rules, including unknown fallback.
 - Live Rust-versus-Go backend and mutation benchmarks; see
   [benchmarks](benchmarks.md).
 

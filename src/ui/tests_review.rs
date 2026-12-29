@@ -59,7 +59,7 @@ fn topology_app_with_selection(downs: usize) -> App {
 fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     let mut app = topology_app_with_selection(4);
     assert_eq!(app.topology_selected_path(), Some("1-2.4"));
-    let text = render_text(&app, 160, 45);
+    let text = render_text(&app, 160, 62);
     assert!(text.contains("Devices (6) | tree"));
     assert!(text.contains("ID"));
     assert!(text.contains("Status"));
@@ -88,9 +88,10 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     assert!(text.contains("Hash: <masked>"));
     assert!(text.contains("Matching policy rule"));
     assert!(text.contains("not exposed by USBGuard D-Bus"));
+    assert!(text.contains("Placement:"));
     assert!(!text.contains("SERIAL-SECRET"));
     press(&mut app, KeyCode::Char('v'));
-    let revealed = render_text(&app, 160, 45);
+    let revealed = render_text(&app, 160, 62);
     assert!(revealed.contains("SERIAL-SECRET"));
     assert!(revealed.contains("SENSITIVE VALUES REVEALED"));
     press(&mut app, KeyCode::Char('1'));

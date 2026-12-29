@@ -336,6 +336,72 @@ pub fn topology_state() -> ReadOnlyState {
     ready_topology_state(devices, &[1, 2, 3, 4, 5, 6])
 }
 
+pub fn placement_state() -> ReadOnlyState {
+    let mut root = sysfs_metadata(
+        "Linux",
+        "Root Hub",
+        "09",
+        vec![iface("09", "00", "00", "00", "hub")],
+    );
+    root.removable = Some("unknown".to_owned());
+    let mut camera = sysfs_metadata(
+        "Synthetic Camera Vendor",
+        "Integrated Camera",
+        "0e",
+        vec![iface("0e", "01", "00", "00", "uvcvideo")],
+    );
+    camera.removable = Some("fixed".to_owned());
+    let mut stick = sysfs_metadata(
+        "Synthetic Storage Vendor",
+        "USB Stick",
+        "00",
+        vec![iface("08", "06", "50", "00", "usb-storage")],
+    );
+    stick.removable = Some("removable".to_owned());
+    let mut dock = sysfs_metadata(
+        "Synthetic Dock Vendor",
+        "USB Dock",
+        "09",
+        vec![iface("09", "00", "02", "00", "hub")],
+    );
+    dock.removable = Some("fixed".to_owned());
+    let mut child = sysfs_metadata(
+        "Synthetic Child Vendor",
+        "Dock Keyboard",
+        "00",
+        vec![iface("03", "01", "01", "00", "usbhid")],
+    );
+    child.removable = Some("fixed".to_owned());
+    let devices = vec![
+        topology_raw(
+            1,
+            "allow id 1d6b:0002 name \"Root Hub\" hash \"0123456789abcdef0123456789abcdef\" via-port \"usb1\"",
+            Some(root),
+        ),
+        topology_raw(
+            2,
+            "allow id 04f2:b6d9 name \"Integrated Camera\" with-connect-type \"hardwired\" hash \"11111111111111111111111111111111\" parent-hash \"0123456789abcdef0123456789abcdef\" via-port \"1-2\"",
+            Some(camera),
+        ),
+        topology_raw(
+            3,
+            "allow id 0781:5581 name \"USB Stick\" with-connect-type \"hotplug\" hash \"22222222222222222222222222222222\" parent-hash \"0123456789abcdef0123456789abcdef\" via-port \"1-3\"",
+            Some(stick),
+        ),
+        topology_raw(
+            4,
+            "allow id 2109:2817 name \"USB Dock\" with-connect-type \"hotplug\" hash \"33333333333333333333333333333333\" parent-hash \"0123456789abcdef0123456789abcdef\" via-port \"1-4\"",
+            Some(dock),
+        ),
+        topology_raw(
+            5,
+            "allow id 1234:5678 name \"Dock Keyboard\" hash \"44444444444444444444444444444444\" parent-hash \"33333333333333333333333333333333\" via-port \"1-4.2\"",
+            Some(child),
+        ),
+    ];
+    ready_topology_state(devices, &[1, 2, 3, 4, 5])
+}
+
 pub fn deep_topology_state() -> ReadOnlyState {
     let mut devices = vec![
         topology_raw(

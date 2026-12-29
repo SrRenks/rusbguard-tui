@@ -151,6 +151,7 @@ fn connection_lines(
 ) -> Vec<Line<'static>> {
     let fingerprint = &device.fingerprint;
     let metadata = device.metadata.as_ref();
+    let placement = app.placement_for_device(device);
     let parent_summary = node
         .map(|node| parent_text(app, node))
         .unwrap_or_else(|| "topology unavailable".to_owned());
@@ -179,6 +180,8 @@ fn connection_lines(
                 .map(|port| format!("port {port}"))
                 .unwrap_or_else(|| "root hub or unavailable".to_owned()),
         ),
+        field("Placement", placement.summary()),
+        field("Placement evidence", placement.evidence()),
         field(
             "Downstream",
             node.map(|node| {

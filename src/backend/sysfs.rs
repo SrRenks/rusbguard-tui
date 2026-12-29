@@ -70,6 +70,7 @@ impl SysfsMetadataReader {
             interfaces: read_interfaces(&path),
             runtime_power: read_runtime_power(&path),
             kernel_authorized: read_authorized(&path),
+            removable: read_optional(&path, "removable"),
             note: None,
         }
     }
