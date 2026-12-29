@@ -13,10 +13,10 @@ tags: ["roadmap", "status"]
 # Roadmap
 
 This page tracks the current scope, deferred work and validation limits for
-`rusbguard-tui` 0.4.0. See [architecture](architecture.md) for the design and
+`rusbguard-tui` 0.5.0. See [architecture](architecture.md) for the design and
 [validation](validation.md) for evidence and validation limits.
 
-## Current release: 0.4.0
+## Current release: 0.5.0
 
 | Area | Status |
 | --- | --- |

@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - Device placement information in Devices and Inspector details: internal, external, hub/dock and unknown classification with connect-type, sysfs removable and port-path evidence.
@@ -83,7 +85,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Permanent device allow and block remain disabled after the USBGuard 1.1.4
   API audit; existing daemon rules are not removable.
 
-[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.5.0
 [0.4.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.4.0
 [0.3.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.3.0
 [0.2.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.2.0
