@@ -112,6 +112,25 @@ detected, the command is withheld and the detected or unavailable version is
 shown so command syntax cannot be confused across versions. The command is an
 upstream USBGuard CLI upsert and remains the operator's responsibility.
 
+## Device placement
+
+Devices and Inspector details show where a device is physically connected:
+
+- **internal**: direct port with internal evidence, such as
+  `with-connect-type "hardwired"` or `"not used"`, or sysfs `removable=fixed`.
+- **external**: external port evidence, such as `with-connect-type "hotplug"` or
+  sysfs `removable=removable`.
+- **int hub / ext hub**: the port path is behind a hub or dock. Devices behind
+  an external parent hub/dock inherit external exposure.
+- **root hub**: the controller root hub is shown separately from device ports.
+- **unknown / ? hub**: evidence is missing or cannot safely prove placement.
+
+The Devices table includes a `Where` column when the table is wide enough;
+Inspector details always show the full placement summary and evidence
+(`USBGuard connect type`, `sysfs removable`, direct versus hub/dock path).
+This metadata is display-only and never changes authorization decisions.
+
+
 ## Polkit in TTY and SSH sessions
 
 The default `--auth-agent auto` mode uses the desktop session agent when a

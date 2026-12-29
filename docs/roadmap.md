@@ -23,6 +23,7 @@ This page tracks the current scope, deferred work and validation limits for
 | D-Bus-only backend | Implemented, private-bus contract tested |
 | Guarded temporary allow and block | Implemented with confirmation, preflight, reconciliation and hold |
 | Devices tree view | Implemented and enabled by default; hubs, docks and downstream devices appear as a hierarchy |
+| Device placement | Implemented in Devices table and Inspector: internal, external, hub/dock and unknown with evidence |
 | Devices flat list | Implemented via `t` toggle |
 | Session-only rule removal | Implemented; existing daemon rules remain protected |
 | Permanent device actions | Automatic mutation disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md); Shift+A/B shows a read-only warning and version-gated CLI command |
@@ -31,7 +32,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |
-| Validation | 233 automated tests plus retained 0.2.0 VM and host evidence |
+| Validation | 240 automated tests plus retained 0.2.0 VM and host evidence |
 
 ## Deferred and blocked
 

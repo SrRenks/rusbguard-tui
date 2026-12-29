@@ -35,6 +35,7 @@ struct DeviceRow {
     device: String,
     device_style: Style,
     port: String,
+    placement: String,
     reject: String,
 }
 
@@ -80,42 +81,54 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             (rows, app.topology_selected_index())
         }
     };
-    let rows = rows.into_iter().map(|row| table_row(app, row));
-    let header = Row::new(vec!["ID", "Status", "VID:PID", "Device", "Port", "Reject"])
-        .style(app.theme().heading());
-    let table = Table::new(
-        rows,
-        [
-            Constraint::Length(4),
-            Constraint::Length(8),
-            Constraint::Length(9),
-            Constraint::Min(13),
-            Constraint::Length(6),
-            Constraint::Length(9),
-        ],
-    )
-    .header(header)
-    .block(panel(title))
-    .column_spacing(1)
-    .highlight_symbol("▶ ")
-    .row_highlight_style(app.theme().selection());
+    let show_placement = area.width >= 88;
+    let rows = rows
+        .into_iter()
+        .map(|row| table_row(app, row, show_placement));
+    let mut headers = vec!["ID", "Status", "VID:PID", "Device", "Port"];
+    if show_placement {
+        headers.push("Where");
+    }
+    headers.push("Reject");
+    let header = Row::new(headers).style(app.theme().heading());
+    let mut constraints = vec![
+        Constraint::Length(4),
+        Constraint::Length(8),
+        Constraint::Length(9),
+        Constraint::Min(13),
+        Constraint::Length(6),
+    ];
+    if show_placement {
+        constraints.push(Constraint::Length(8));
+    }
+    constraints.push(Constraint::Length(9));
+    let table = Table::new(rows, constraints)
+        .header(header)
+        .block(panel(title))
+        .column_spacing(1)
+        .highlight_symbol("▶ ")
+        .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(selected);
     frame.render_stateful_widget(table, area, &mut state);
 }
 
-fn table_row(app: &App, row: DeviceRow) -> Row<'static> {
+fn table_row(app: &App, row: DeviceRow, show_placement: bool) -> Row<'static> {
     let (status, style) = match row.target {
         Some(_) => (status_text(row.target), app.theme().target(row.target)),
         None => ("-".to_owned(), app.theme().muted()),
     };
-    Row::new(vec![
+    let mut cells = vec![
         Cell::from(row.id),
         Cell::from(status).style(style),
         Cell::from(row.vid_pid),
         Cell::from(row.device).style(row.device_style),
         Cell::from(row.port),
-        Cell::from(row.reject),
-    ])
+    ];
+    if show_placement {
+        cells.push(Cell::from(row.placement));
+    }
+    cells.push(Cell::from(row.reject));
+    Row::new(cells)
 }
 
 fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
@@ -137,6 +150,7 @@ fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
             .as_deref()
             .map(|value| sanitize(value, 12))
             .unwrap_or_else(|| "?".to_owned()),
+        placement: app.placement_for_device(device).short_label().to_owned(),
         reject: reject_note(app.state(), device.id).to_owned(),
     }
 }
@@ -181,6 +195,11 @@ fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) ->
         } else {
             sanitize(&node.path, 12)
         },
+        placement: node
+            .device_id
+            .and_then(|id| app.state().device(id))
+            .map(|device| app.placement_for_device(device).short_label().to_owned())
+            .unwrap_or_else(|| "-".to_owned()),
         reject: node
             .device_id
             .map(|id| reject_note(app.state(), id).to_owned())

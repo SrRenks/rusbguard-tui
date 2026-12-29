@@ -53,6 +53,7 @@ fn write_receiver(tree: &TempTree) {
         ("bDeviceClass", "00"),
         ("speed", "12"),
         ("authorized", "1"),
+        ("removable", "removable"),
     ] {
         tree.write(&format!("1-2.4/{file}"), value);
     }
@@ -114,6 +115,7 @@ fn reads_only_verified_sysfs_metadata() {
     assert_eq!(metadata.product.as_deref(), Some("Synthetic USB Receiver"));
     assert_eq!(metadata.speed.as_deref(), Some("12"));
     assert_eq!(metadata.kernel_authorized, Some(true));
+    assert_eq!(metadata.removable.as_deref(), Some("removable"));
     assert_eq!(metadata.interfaces.len(), 2);
     assert_eq!(metadata.interfaces[0].class_code, "03");
     #[cfg(unix)]

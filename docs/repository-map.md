@@ -35,7 +35,7 @@ contributors.
 | `src/main.rs` | Entry point, non-root check, argument parsing and headless probe |
 | `src/lib.rs` | Public crate modules and shared entry types |
 | `src/backend/` | D-Bus proxies, mutation calls, signal stream and read-only sysfs metadata |
-| `src/domain/` | Device, rule, metadata, topology, reject analysis, guard, engine and state |
+| `src/domain/` | Device, rule, metadata, placement, topology, reject analysis, guard, engine and state |
 | `src/domain/topology/` | Port path validation, ordering and interface parsing |
 | `src/worker.rs`, `src/worker/` | Worker thread, runtime, refresh loop, reconnects and command handling |
 | `src/ui/app.rs`, `src/ui/app/` | UI state, tabs, Devices view mode, key handling, actions and topology selection |

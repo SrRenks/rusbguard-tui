@@ -23,7 +23,7 @@ client or systemd mutation path.
 | Component | Responsibility | Main files |
 | --- | --- | --- |
 | D-Bus backend | USBGuard proxies, signal stream, owner watch, mutation calls | `src/backend/dbus.rs`, `src/backend/sysfs.rs` |
-| Domain | Device and rule parsing, metadata, topology model, reject analysis, action guard, engine, state | `src/domain/` |
+| Domain | Device and rule parsing, metadata, placement classification, topology model, reject analysis, action guard, engine, state | `src/domain/` |
 | Worker | Owns backend and engine on a dedicated runtime; serializes reads and mutation commands | `src/worker.rs`, `src/worker/` |
 | UI | App state, key handling, theme, privacy masking, session diagnostics, manual warning and views | `src/ui/` |
 | Runtime | Entry point, headless probe, terminal loop, signal watcher, termios suspend/resume guard and temporary TTY agent | `src/main.rs`, `src/runtime.rs`, `src/terminal.rs`, `src/tty_agent.rs` |
@@ -81,6 +81,14 @@ replace the indentation with a compact path label in the Device column. Details
 use the same renderer in both views. Sysfs metadata is read only after port
 path and VID:PID validation; missing or mismatched sysfs never hides a
 USBGuard device or grants authorization.
+
+Device placement is derived in `domain::placement` from USBGuard's
+`with-connect-type`, sysfs `removable` and the validated port path. The port
+path distinguishes direct root-hub ports from paths behind a hub or dock.
+External parent hubs/docks make descendants external; missing evidence stays
+Unknown. Placement is display-only and never enters guard, preflight or
+reject-analysis decisions. The Devices table shows a `Where` column on wide
+tables, and Inspector details show the summary and evidence.
 
 ## Guarded mutations
 

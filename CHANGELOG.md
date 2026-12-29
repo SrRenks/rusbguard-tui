@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Device placement information in Devices and Inspector details: internal, external, hub/dock and unknown classification with connect-type, sysfs removable and port-path evidence.
+
 ### Changed
 
 - README now documents release package updates, source updates and the planned AUR publication after registrations reopen.

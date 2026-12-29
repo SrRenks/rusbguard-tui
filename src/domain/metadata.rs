@@ -127,6 +127,7 @@ pub struct DeviceMetadata {
     pub interfaces: Vec<InterfaceMetadata>,
     pub runtime_power: Option<RuntimePowerMetadata>,
     pub kernel_authorized: Option<bool>,
+    pub removable: Option<String>,
     pub note: Option<String>,
 }
 

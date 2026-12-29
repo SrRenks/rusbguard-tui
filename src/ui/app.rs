@@ -7,6 +7,7 @@ use crate::domain::ReadOnlyState;
 use crate::domain::action_guard::{DeviceAction, MutationHold, OfferId};
 use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
+use crate::domain::placement::{DevicePlacement, classify_device};
 use crate::domain::topology::Topology;
 use crate::ui::modal::{HelpModal, Modal};
 use crate::ui::session::{SessionEnvironment, UsbGuardCli};
@@ -207,6 +208,11 @@ impl App {
 
     pub fn state_mut(&mut self) -> &mut ReadOnlyState {
         &mut self.state
+    }
+
+    pub fn placement_for_device(&self, device: &DeviceRecord) -> DevicePlacement {
+        let devices: Vec<&DeviceRecord> = self.state.devices().collect();
+        classify_device(device, &devices)
     }
 
     pub fn replace_state(&mut self, state: ReadOnlyState) {

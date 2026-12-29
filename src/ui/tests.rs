@@ -13,8 +13,8 @@ use crate::ui::app::App;
 use crate::ui::render;
 use crate::ui::session::UsbGuardCli;
 use crate::ui::test_support::{
-    candidate_state, device_offer, hold, ready_state, report, rule_offer, session_rule_state,
-    topology_state,
+    candidate_state, device_offer, hold, placement_state, ready_state, report, rule_offer,
+    session_rule_state, topology_state,
 };
 
 fn press(app: &mut App, code: KeyCode) {
@@ -500,4 +500,27 @@ fn reveal_indicator_survives_notices_and_applies_to_events_and_diagnostics() {
     let diagnostics = render_text(&app, 140, 36);
     assert!(diagnostics.contains("ERR-REVEAL-SECRET"));
     assert!(diagnostics.contains("REVEALED for this view"));
+}
+
+#[test]
+fn devices_table_and_details_show_placement_evidence() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let table = render_text(&app, 150, 40);
+    assert!(table.contains("Where"), "{table}");
+    assert!(table.contains("internal"));
+    assert!(table.contains("external"));
+    assert!(table.contains("ext hub"));
+    assert!(table.contains("root hub"));
+    press(&mut app, KeyCode::Char('t'));
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Char('i'));
+    let details = render_text(&app, 150, 60);
+    assert!(details.contains("Placement: internal device on a direct port"));
+    assert!(details.contains("USBGuard connect type hardwired"));
+    assert!(details.contains("sysfs removable fixed"));
+    press(&mut app, KeyCode::Down);
+    let details = render_text(&app, 150, 60);
+    assert!(details.contains("Placement: external device on a direct port"));
+    assert!(details.contains("USBGuard connect type hotplug"));
 }
