@@ -131,6 +131,11 @@ Inspector details always show the full placement summary and evidence
 (`USBGuard connect type`, `sysfs removable`, direct versus hub/dock path).
 This metadata is display-only and never changes authorization decisions.
 
+Devices are ordered with external devices at the top and internal devices at
+the bottom. Unknown exposure sits between them, and root hubs are last in the
+flat list. In the tree view sibling hubs and devices follow the same ordering,
+while root hubs remain the top-level hierarchy roots.
+
 ## Search
 
 Press `/` on any tab to open search. Typing filters live across Devices,

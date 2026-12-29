@@ -58,22 +58,32 @@ impl App {
     }
 
     pub fn visible_device_indices(&self) -> Vec<usize> {
-        let query = normalized(&self.search_query);
-        let mut result = Vec::new();
-        for (index, device) in self.state.devices().enumerate() {
-            if matches_query(query.as_deref(), &self.device_fields(device)) {
-                result.push(index);
-            }
-        }
-        result
+        let visible_ids: Vec<_> = self
+            .visible_devices()
+            .into_iter()
+            .map(|device| device.id)
+            .collect();
+        let state_ids: Vec<_> = self.state.devices().map(|device| device.id).collect();
+        visible_ids
+            .into_iter()
+            .filter_map(|id| state_ids.iter().position(|candidate| *candidate == id))
+            .collect()
     }
 
     pub fn visible_devices(&self) -> Vec<&DeviceRecord> {
         let query = normalized(&self.search_query);
-        self.state
+        let mut devices: Vec<&DeviceRecord> = self
+            .state
             .devices()
             .filter(|device| matches_query(query.as_deref(), &self.device_fields(device)))
-            .collect()
+            .collect();
+        devices.sort_by_key(|device| {
+            (
+                self.placement_for_device(device).sort_rank(),
+                device.id.get(),
+            )
+        });
+        devices
     }
 
     pub fn selected_visible_device_index(&self) -> Option<usize> {

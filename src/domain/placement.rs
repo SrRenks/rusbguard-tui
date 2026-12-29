@@ -85,6 +85,18 @@ impl DevicePlacement {
         }
         parts.join("; ")
     }
+
+    pub fn sort_rank(&self) -> u8 {
+        match (self.exposure, self.via_hub_or_dock) {
+            (PlacementExposure::External, false) => 0,
+            (PlacementExposure::External, true) => 1,
+            (PlacementExposure::Unknown, false) => 2,
+            (PlacementExposure::Unknown, true) => 3,
+            (PlacementExposure::Internal, true) => 4,
+            (PlacementExposure::Internal, false) => 5,
+            (PlacementExposure::RootHub, _) => 6,
+        }
+    }
 }
 
 pub fn classify_device(device: &DeviceRecord, devices: &[&DeviceRecord]) -> DevicePlacement {
