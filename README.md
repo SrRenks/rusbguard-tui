@@ -110,7 +110,7 @@ The repository contains `packaging/PKGBUILD`. See
 deterministic source archive, checksum verification and build/install commands.
 The package installs `/usr/bin/rusbguard-tui`, the README and license. It has no
 install script and does not change USBGuard, Polkit, D-Bus, udev or systemd
-configuration. The AUR package is not published yet.
+configuration. See the [AUR section](#aur) for publication status.
 
 ### From source
 
@@ -122,6 +122,47 @@ $ sudo install -Dm0755 target/release/rusbguard-tui /usr/local/bin/rusbguard-tui
 ```
 
 Run as a normal desktop user, not with `sudo`.
+
+## Updating
+
+Each release is published on the
+[GitHub releases page](https://github.com/SrRenks/rusbguard-tui/releases).
+`rusbguard-tui` is not in the official Arch repositories or the AUR yet, so
+`pacman -Syu` will not upgrade it.
+
+Download the release package (`*.pkg.tar.zst`) and `SHA256SUMS` for the desired
+release, then verify and upgrade:
+
+```sh
+$ VERSION=<release-version>
+$ BASE="https://github.com/SrRenks/rusbguard-tui/releases/download/v${VERSION}"
+$ curl -LO "$BASE/rusbguard-tui-${VERSION}-1-x86_64.pkg.tar.zst"
+$ curl -LO "$BASE/SHA256SUMS"
+$ grep "rusbguard-tui-${VERSION}-1-x86_64.pkg.tar.zst" SHA256SUMS | sha256sum -c -
+$ sudo pacman -U "./rusbguard-tui-${VERSION}-1-x86_64.pkg.tar.zst"
+$ rusbguard-tui --version
+```
+
+Set `VERSION` to the release number without the leading `v` (for example, a
+release tagged `vX.Y.Z` uses `X.Y.Z`). `pacman -U` replaces the existing
+package cleanly. No USBGuard, Polkit, D-Bus, udev or systemd configuration is
+modified.
+
+For a source build, fetch the release tag, build and install:
+
+```sh
+$ git fetch --tags
+$ git switch --detach <release-tag>
+$ cargo build --release --locked
+$ sudo install -Dm0755 target/release/rusbguard-tui /usr/local/bin/rusbguard-tui
+```
+
+## AUR
+
+`rusbguard-tui` is not published on the AUR yet. New AUR account registrations
+are currently closed following the AUR malware incident; publication is planned
+when registrations reopen. The package name will be `rusbguard-tui`. Until
+then, use the verified GitHub release package or build from source.
 
 ## Usage
 
@@ -263,7 +304,8 @@ than a separate root file.
 Release history lives in [CHANGELOG.md](CHANGELOG.md). Permanent device actions
 remain disabled for automatic execution; the manual warning and TTY Polkit
 fallback are covered by automated tests, with real TTY/VM validation tracked in
-[validation](docs/validation.md). The AUR package is not published yet.
+[validation](docs/validation.md). See the AUR section above for publication
+status.
 
 ## License
 
