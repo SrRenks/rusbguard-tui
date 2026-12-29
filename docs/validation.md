@@ -3,7 +3,7 @@ title: "Validation"
 description: "Automated checks, validation evidence and unverified scenarios"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-28"
+last_updated: "2026-12-29"
 review_cycle: "quarterly"
 audience: "reviewers, operators"
 tags: ["validation", "testing"]
