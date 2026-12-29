@@ -5,7 +5,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::ui::app::App;
-use crate::ui::modal::{HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal};
+use crate::ui::modal::{
+    HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal, SearchModal,
+};
 use crate::ui::privacy::MASK;
 use crate::ui::text::sanitize;
 use crate::ui::theme::Theme;
@@ -22,7 +24,33 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::Hold(hold) => render_hold(frame, app, hold, area),
         Modal::Help(help) => render_help(frame, area, help.scroll),
         Modal::PermanentWarning(warning) => render_permanent_warning(frame, app, warning, area),
+        Modal::Search(search) => render_search(frame, app, search, area),
     }
+}
+
+fn render_search(frame: &mut Frame, app: &App, modal: &SearchModal, area: Rect) {
+    let query = if app.search_query().is_empty() {
+        "<type to filter>_".to_owned()
+    } else {
+        format!("{}_", sanitize(app.search_query(), 120))
+    };
+    let lines = vec![
+        Line::from("Search filters Devices, Events, Rules and Diagnostics."),
+        Line::from(vec![
+            Span::styled("Query: ", app.theme().field_label()),
+            Span::styled(query, app.theme().focus()),
+        ]),
+        Line::from(format!(
+            "Active tab: {} | Enter apply | Esc cancel | Backspace edit | Ctrl+U clear",
+            app.tab().title()
+        )),
+    ];
+    let footer = vec![
+        Line::from("Enter: apply search | Esc: cancel and restore previous query"),
+        Line::from("Type to filter live; search text is read-only and never sent to the backend."),
+    ];
+    let _ = modal;
+    render_panel(frame, area, " Search ", lines, footer, 0);
 }
 
 fn render_permanent_warning(
@@ -122,6 +150,9 @@ fn help_lines() -> Vec<Line<'static>> {
         Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
         Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
         Line::from("h: review mutation hold. ?: help."),
+        Line::from(
+            "Slash (/): search Devices, Events, Rules and Diagnostics. Esc clears an active search.",
+        ),
         Line::from(
             "Confirmation: Cancel/Close is focused first; arrows or Tab/Shift+Tab move focus; Enter activates; Esc cancels.",
         ),

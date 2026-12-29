@@ -24,6 +24,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Guarded temporary allow and block | Implemented with confirmation, preflight, reconciliation and hold |
 | Devices tree view | Implemented and enabled by default; hubs, docks and downstream devices appear as a hierarchy |
 | Device placement | Implemented in Devices table and Inspector: internal, external, hub/dock and unknown with evidence |
+| Global search | Implemented with `/` across Devices, Events, Rules and Diagnostics |
 | Devices flat list | Implemented via `t` toggle |
 | Session-only rule removal | Implemented; existing daemon rules remain protected |
 | Permanent device actions | Automatic mutation disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md); Shift+A/B shows a read-only warning and version-gated CLI command |
@@ -32,7 +33,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |
-| Validation | 240 automated tests plus retained 0.2.0 VM and host evidence |
+| Validation | 246 automated tests plus retained 0.2.0 VM and host evidence |
 
 ## Deferred and blocked
 
@@ -44,7 +45,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Non-USB dock functions | DisplayPort Alt Mode and similar functions are outside USBGuard device authorization. |
 | Real TTY/VM validation of default automatic TTY fallback | The default is `auto`; unit and PTY tests cover lifecycle, while physical TTY/VM validation remains in the validation page. |
 | Config-file themes or keymaps | Not needed for current operation; no configuration file is written. |
-| Command palette, search and filter | Deferred extended UX work. |
+| Command palette | Deferred extended UX work; search and filtering are implemented. |
 | AUR publication | Pending reopening of AUR account registrations after the AUR malware incident and owner approval. |
 
 ---

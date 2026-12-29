@@ -8,6 +8,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Device placement information in Devices and Inspector details: internal, external, hub/dock and unknown classification with connect-type, sysfs removable and port-path evidence.
+- Global `/` search filtering Devices (tree and list), Events, Rules and Diagnostics, with privacy-aware matching and selection skipping hidden rows.
 
 ### Changed
 

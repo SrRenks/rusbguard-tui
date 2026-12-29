@@ -76,6 +76,10 @@ until acknowledged.
 ### Operations and terminal UX
 
 - Four tabs: Devices, Events, Rules, Diagnostics (`1` to `4`, `Tab` cycle).
+- `/` opens a global search that filters Devices, Events, Rules and
+  Diagnostics. Type to filter live; Enter applies, Esc cancels or clears,
+  Backspace edits, Ctrl+U clears. Tree search keeps matching devices and their
+  ancestors; masked sensitive values are not searchable until revealed.
 - Event history reports signal gaps and dropped rows.
 - Diagnostics reports Polkit guidance, display variables, TTY, SSH, tmux,
   `TERM` and `pkttyagent` availability without claiming an agent is running.
@@ -181,6 +185,7 @@ then, use the verified GitHub release package or build from source.
 | `Enter`, `i` | Toggle device details or inspector |
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
+| `/` | Open search; filters Devices, Events, Rules and Diagnostics |
 | `x` | Rules: request removal of a session-added rule |
 | `v` | Toggle sensitive-value reveal for the active view |
 | `h` | Review an active mutation hold |
@@ -255,7 +260,7 @@ information.
 | [Getting started](docs/getting-started.md) | Build, install, first run, controls, Polkit, privacy |
 | [Architecture](docs/architecture.md) | Layers, D-Bus data flow, Devices tree/list, guarded mutation flow |
 | [Security model](docs/security.md) | Invariants, authorization, privacy, terminal safety, limits |
-| [Validation](docs/validation.md) | Automated checks, 240 tests, VM/host evidence, unverified cases |
+| [Validation](docs/validation.md) | Automated checks, 246 tests, VM/host evidence, unverified cases |
 | [Validation checklist](docs/validation-checklist.md) | Pre-completion checks for contributors |
 | [Packaging and release](docs/packaging.md) | Deterministic archive, Arch package, release procedure |
 | [Benchmarks](docs/benchmarks.md) | Startup, memory, CPU and size measurements |
@@ -276,7 +281,7 @@ $ cargo build --release --locked
 $ cargo build --release --locked --target x86_64-unknown-linux-musl
 ```
 
-Current suite: 240 executing tests plus 3 ignored PTY helper entry points. D-Bus
+Current suite: 246 executing tests plus 3 ignored PTY helper entry points. D-Bus
 contract tests start a private `dbus-daemon`; PTY tests require `/dev/ptmx`.
 `.github/workflows/ci.yml` runs the Rust checks on Rust 1.89.0.
 

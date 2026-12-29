@@ -1,16 +1,22 @@
 use std::time::Instant;
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::domain::action_guard::MutationHold;
 use crate::ui::modal::{
     HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
-    PermanentWarningModal, offer_context,
+    PermanentWarningModal, SearchModal, offer_context,
 };
 
 use super::{App, UiAction};
 
 pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
+    if matches!(app.modal, Some(Modal::Search(_))) {
+        let Some(Modal::Search(modal)) = app.modal.take() else {
+            return UiAction::None;
+        };
+        return handle_search_modal(app, modal, key);
+    }
     if key.code == KeyCode::Char('v') {
         app.toggle_reveal();
         return UiAction::None;
@@ -23,6 +29,7 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::Outcome(modal) => handle_outcome_modal(app, modal, key),
         Modal::Hold(modal) => handle_hold_modal(app, modal, key),
         Modal::PermanentWarning(modal) => handle_permanent_warning_modal(app, modal, key),
+        Modal::Search(_) => UiAction::None,
         Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
@@ -40,6 +47,45 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
                 UiAction::None
             }
         },
+    }
+}
+
+fn handle_search_modal(app: &mut App, modal: SearchModal, key: KeyEvent) -> UiAction {
+    match key.code {
+        KeyCode::Esc => {
+            app.set_search_query(modal.previous);
+            UiAction::None
+        }
+        KeyCode::Enter => UiAction::None,
+        KeyCode::Backspace => {
+            let mut query = app.search_query().to_owned();
+            query.pop();
+            app.set_search_query(query);
+            app.modal = Some(Modal::Search(modal));
+            UiAction::None
+        }
+        KeyCode::Char('u' | 'U') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+            app.set_search_query(String::new());
+            app.modal = Some(Modal::Search(modal));
+            UiAction::None
+        }
+        KeyCode::Char(character)
+            if !key.modifiers.contains(KeyModifiers::CONTROL)
+                && !key.modifiers.contains(KeyModifiers::ALT)
+                && !character.is_control() =>
+        {
+            let mut query = app.search_query().to_owned();
+            if query.chars().count() < 120 {
+                query.push(character);
+            }
+            app.set_search_query(query);
+            app.modal = Some(Modal::Search(modal));
+            UiAction::None
+        }
+        _ => {
+            app.modal = Some(Modal::Search(modal));
+            UiAction::None
+        }
     }
 }
 

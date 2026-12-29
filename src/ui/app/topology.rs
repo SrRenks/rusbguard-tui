@@ -29,9 +29,9 @@ impl App {
 
     pub fn topology_selected_index(&self) -> Option<usize> {
         let selected = self.topology_selected.as_deref()?;
-        self.topology_visible()
+        self.visible_paths()
             .iter()
-            .position(|entry| entry.node.path == selected)
+            .position(|path| path == selected)
     }
 
     pub fn topology_select_next(&mut self) {
@@ -63,12 +63,18 @@ impl App {
         if !node.has_children() {
             return;
         }
-        if self.topology_collapsed.contains(&node.path) {
+        if !self.search_active() && self.topology_collapsed.contains(&node.path) {
             self.topology_collapsed.remove(&node.path);
             return;
         }
-        if let Some(first_child) = node.children.first() {
-            self.set_topology_selection(&first_child.path);
+        let visible = self.visible_paths();
+        let Some(current) = visible.iter().position(|path| path == &node.path) else {
+            return;
+        };
+        if let Some(next) = visible.get(current + 1)
+            && parent_port(next).as_deref() == Some(node.path.as_str())
+        {
+            self.set_topology_selection(next);
         }
     }
 
@@ -76,18 +82,25 @@ impl App {
         let Some(node) = self.topology_selected_node().cloned() else {
             return;
         };
-        if node.has_children() && !self.topology_collapsed.contains(&node.path) {
+        if !self.search_active()
+            && node.has_children()
+            && !self.topology_collapsed.contains(&node.path)
+        {
             self.topology_collapsed.insert(node.path);
             return;
         }
-        if let Some(parent) = parent_port(&node.path)
-            && self.topology.find_node(&parent).is_some()
-        {
-            self.set_topology_selection(&parent);
+        if let Some(parent) = parent_port(&node.path) {
+            let visible = self.visible_paths();
+            if visible.iter().any(|path| path == &parent) {
+                self.set_topology_selection(&parent);
+            }
         }
     }
 
     pub fn topology_toggle_fold(&mut self) {
+        if self.search_active() {
+            return;
+        }
         let Some(node) = self.topology_selected_node().cloned() else {
             return;
         };
@@ -124,12 +137,16 @@ impl App {
     }
 
     fn first_visible_selection(&self) -> Option<String> {
-        let visible = self.topology_visible();
+        let visible = self.visible_paths();
         visible
             .iter()
-            .find(|entry| entry.node.is_actionable())
-            .or_else(|| visible.first())
-            .map(|entry| entry.node.path.clone())
+            .find_map(|path| {
+                self.topology
+                    .find_node(path)
+                    .filter(|node| node.is_actionable())
+                    .map(|_| path.clone())
+            })
+            .or_else(|| visible.first().cloned())
     }
 
     pub(super) fn sync_tree_selection_to_list_selected(&mut self) {
@@ -190,11 +207,34 @@ impl App {
         self.notice = None;
     }
 
-    fn visible_paths(&self) -> Vec<String> {
-        self.topology_visible()
-            .into_iter()
-            .map(|entry| entry.node.path.clone())
-            .collect()
+    pub(super) fn visible_paths(&self) -> Vec<String> {
+        if self.search_active() {
+            self.topology
+                .roots
+                .iter()
+                .flat_map(|node| self.filtered_paths(node))
+                .collect()
+        } else {
+            self.topology_visible()
+                .into_iter()
+                .map(|entry| entry.node.path.clone())
+                .collect()
+        }
+    }
+
+    fn filtered_paths(&self, node: &TopologyNode) -> Vec<String> {
+        let children: Vec<String> = node
+            .children
+            .iter()
+            .flat_map(|child| self.filtered_paths(child))
+            .collect();
+        if self.topology_node_search_matches(node) || !children.is_empty() {
+            let mut paths = vec![node.path.clone()];
+            paths.extend(children);
+            paths
+        } else {
+            Vec::new()
+        }
     }
 
     fn selected_visible_index(&self, visible: &[String]) -> Option<usize> {

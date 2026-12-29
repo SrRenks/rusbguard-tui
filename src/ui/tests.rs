@@ -5,7 +5,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
 use crate::domain::action_guard::{DeviceAction, MutationOutcome};
-use crate::domain::backend::BackendEvent;
+use crate::domain::backend::{BackendEvent, RawRule};
 use crate::domain::backend::{MutationFailure, MutationUncertainty};
 use crate::domain::engine::EngineError;
 use crate::domain::identity::DeviceId;
@@ -93,6 +93,101 @@ fn new_device_animation_uses_style_only_and_expires() {
     let settled = render_text(&app, 140, 40);
     assert!(!app.has_active_animation());
     assert!(!settled.contains("* "), "{settled}");
+}
+
+#[test]
+fn devices_table_and_details_show_placement_evidence() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let table = render_text(&app, 150, 40);
+    assert!(table.contains("Where"), "{table}");
+    assert!(table.contains("internal"));
+    assert!(table.contains("external"));
+    assert!(table.contains("ext hub"));
+    assert!(table.contains("root hub"));
+    press(&mut app, KeyCode::Char('t'));
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Char('i'));
+    let details = render_text(&app, 150, 60);
+    assert!(details.contains("Placement: internal device on a direct port"));
+    assert!(details.contains("USBGuard connect type hardwired"));
+    assert!(details.contains("sysfs removable fixed"));
+    press(&mut app, KeyCode::Down);
+    let details = render_text(&app, 150, 60);
+    assert!(details.contains("Placement: external device on a direct port"));
+    assert!(details.contains("USBGuard connect type hotplug"));
+}
+
+#[test]
+fn search_filters_devices_tree_and_restores_on_escape() {
+    let mut app = App::new();
+    app.replace_state(topology_state());
+    press(&mut app, KeyCode::Char('/'));
+    assert_eq!(
+        app.modal().map(crate::ui::modal::Modal::kind),
+        Some("search")
+    );
+    for character in "Keyboard".chars() {
+        press(&mut app, KeyCode::Char(character));
+    }
+    assert_eq!(app.visible_devices().len(), 1);
+    press(&mut app, KeyCode::Enter);
+    assert!(app.modal().is_none());
+    assert!(app.search_active());
+    assert_eq!(app.topology_selected_path(), Some("1-2.1.2"));
+    let text = render_text(&app, 190, 40);
+    assert!(text.contains("search \"Keyboard\""));
+    assert!(text.contains("Synthetic USB Keyboard"));
+    assert!(text.contains("Synthetic USB Hub"), "{text}");
+    assert!(!text.contains("Synthetic USB Receiver"));
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.search_active());
+    let restored = render_text(&app, 190, 40);
+    assert!(restored.contains("Synthetic USB Receiver"));
+}
+
+#[test]
+fn search_filters_events_rules_diagnostics_and_respects_masking() {
+    let mut state = ready_state();
+    state.record_event(BackendEvent::ExceptionMessage {
+        context: "searchable exception".to_owned(),
+        object: "object".to_owned(),
+        reason: "reason".to_owned(),
+    });
+    state.replace_rules(vec![RawRule {
+        id: crate::domain::identity::RuleId::new(3),
+        text: "reject name \"Keyboard\" serial \"RULE-SERIAL-SECRET\"".to_owned(),
+    }]);
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    press(&mut app, KeyCode::Char('/'));
+    for character in "exception".chars() {
+        press(&mut app, KeyCode::Char(character));
+    }
+    press(&mut app, KeyCode::Enter);
+    let events = render_text(&app, 130, 30);
+    assert!(events.contains("exception"));
+    assert!(events.contains("Events (1/1)"));
+    press(&mut app, KeyCode::Esc);
+    app.set_search_query("RULE-SERIAL-SECRET".to_owned());
+    press(&mut app, KeyCode::Char('3'));
+    let masked = render_text(&app, 130, 30);
+    assert!(masked.contains("No rules match search."));
+    press(&mut app, KeyCode::Char('v'));
+    let revealed = render_text(&app, 130, 30);
+    assert!(revealed.contains("RULE-SERIAL-SECRET"));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('4'));
+    press(&mut app, KeyCode::Char('/'));
+    for character in "Polkit".chars() {
+        press(&mut app, KeyCode::Char(character));
+    }
+    press(&mut app, KeyCode::Enter);
+    let diagnostics = render_text(&app, 130, 40);
+    assert!(diagnostics.contains("Authorization:"));
+    assert!(diagnostics.contains("Polkit guidance:"));
+    assert!(!diagnostics.contains("Backend:"));
 }
 
 #[test]
@@ -503,24 +598,47 @@ fn reveal_indicator_survives_notices_and_applies_to_events_and_diagnostics() {
 }
 
 #[test]
-fn devices_table_and_details_show_placement_evidence() {
+fn events_navigation_follows_newest_first_display_order() {
+    let mut state = ready_state();
+    for index in 0..2 {
+        state.record_event(BackendEvent::ExceptionMessage {
+            context: format!("event {index}"),
+            object: "object".to_owned(),
+            reason: "reason".to_owned(),
+        });
+    }
     let mut app = App::new();
-    app.replace_state(placement_state());
-    let table = render_text(&app, 150, 40);
-    assert!(table.contains("Where"), "{table}");
-    assert!(table.contains("internal"));
-    assert!(table.contains("external"));
-    assert!(table.contains("ext hub"));
-    assert!(table.contains("root hub"));
-    press(&mut app, KeyCode::Char('t'));
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    let newest = app.selected_event_sequence().expect("selected event");
     press(&mut app, KeyCode::Down);
-    press(&mut app, KeyCode::Char('i'));
-    let details = render_text(&app, 150, 60);
-    assert!(details.contains("Placement: internal device on a direct port"));
-    assert!(details.contains("USBGuard connect type hardwired"));
-    assert!(details.contains("sysfs removable fixed"));
-    press(&mut app, KeyCode::Down);
-    let details = render_text(&app, 150, 60);
-    assert!(details.contains("Placement: external device on a direct port"));
-    assert!(details.contains("USBGuard connect type hotplug"));
+    let older = app.selected_event_sequence().expect("selected event");
+    assert!(older < newest);
+    press(&mut app, KeyCode::Up);
+    assert_eq!(app.selected_event_sequence(), Some(newest));
+}
+
+#[test]
+fn clearing_search_restores_tree_selection_and_filtered_keys_stay_visible() {
+    let mut app = App::new();
+    app.replace_state(topology_state());
+    app.set_search_query("zzzz-no-match".to_owned());
+    assert_eq!(app.topology_selected_path(), None);
+    let empty = render_text(&app, 150, 35);
+    assert!(empty.contains("No devices match search"));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.topology_selected_path().is_some());
+
+    app.set_search_query("Keyboard".to_owned());
+    assert_eq!(app.topology_selected_path(), Some("1-2.1.2"));
+    press(&mut app, KeyCode::Left);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1"));
+    press(&mut app, KeyCode::Right);
+    assert_eq!(app.topology_selected_path(), Some("1-2.1.2"));
+    let collapsed = app.topology_collapsed().clone();
+    press(&mut app, KeyCode::Char(' '));
+    assert_eq!(app.topology_collapsed(), &collapsed);
+    press(&mut app, KeyCode::Esc);
+    assert_eq!(app.topology_collapsed(), &collapsed);
+    assert!(app.topology_selected_path().is_some());
 }

@@ -231,11 +231,25 @@ pub enum Modal {
     Hold(HoldModal),
     Help(HelpModal),
     PermanentWarning(PermanentWarningModal),
+    Search(SearchModal),
 }
 
 #[derive(Debug, Default)]
 pub struct HelpModal {
     pub scroll: u16,
+}
+
+#[derive(Debug)]
+pub struct SearchModal {
+    pub previous: String,
+}
+
+impl SearchModal {
+    pub fn new(previous: impl Into<String>) -> Self {
+        Self {
+            previous: previous.into(),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -297,6 +311,7 @@ impl Modal {
             Modal::Hold(_) => "hold",
             Modal::Help(_) => "help",
             Modal::PermanentWarning(_) => "permanent_warning",
+            Modal::Search(_) => "search",
         }
     }
 
@@ -307,6 +322,7 @@ impl Modal {
             Modal::Hold(modal) => modal.scroll_by(delta),
             Modal::Help(modal) => modal.scroll_by(delta),
             Modal::PermanentWarning(modal) => modal.scroll_by(delta),
+            Modal::Search(_) => {}
         }
     }
 }

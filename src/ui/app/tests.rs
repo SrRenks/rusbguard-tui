@@ -5,8 +5,8 @@ use crate::domain::identity::RuleId;
 use crate::ui::modal::{HoldFocus, Modal, OfferFocus, OutcomeFocus};
 use crate::ui::session::UsbGuardCli;
 use crate::ui::test_support::{
-    candidate_state, device_offer, device_offer_for, hold, ready_state, report, rule_offer,
-    session_rule_state, topology_state, unknown_state,
+    candidate_state, device_offer, device_offer_for, hold, placement_state, ready_state, report,
+    rule_offer, session_rule_state, topology_state, unknown_state,
 };
 
 fn key(code: KeyCode) -> KeyEvent {
@@ -71,6 +71,47 @@ fn new_devices_after_initial_snapshot_pulse_then_expire() {
     assert_eq!(
         app.device_animation_frame(crate::domain::identity::DeviceId::new(2)),
         None
+    );
+}
+
+#[test]
+fn search_live_filters_and_cancel_restores_previous_query() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    app.set_search_query("camera".to_owned());
+    assert_eq!(app.visible_devices().len(), 1);
+    assert_eq!(
+        app.visible_devices()[0].id,
+        crate::domain::identity::DeviceId::new(2)
+    );
+    press(&mut app, KeyCode::Char('/'));
+    press(&mut app, KeyCode::Char('x'));
+    assert_eq!(app.search_query(), "camerax");
+    assert!(app.visible_devices().is_empty());
+    press(&mut app, KeyCode::Esc);
+    assert_eq!(app.search_query(), "camera");
+    assert!(app.modal().is_none());
+    assert_eq!(app.visible_devices().len(), 1);
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.search_active());
+    assert_eq!(app.visible_devices().len(), 5);
+}
+
+#[test]
+fn search_navigation_skips_hidden_devices_in_list_view() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    press(&mut app, KeyCode::Char('t'));
+    app.set_search_query("stick".to_owned());
+    assert_eq!(app.visible_devices().len(), 1);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Up);
+    assert_eq!(
+        app.state()
+            .devices()
+            .nth(app.selected_device())
+            .map(|device| device.id),
+        Some(crate::domain::identity::DeviceId::new(3))
     );
 }
 

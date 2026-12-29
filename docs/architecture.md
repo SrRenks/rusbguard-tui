@@ -25,7 +25,7 @@ client or systemd mutation path.
 | D-Bus backend | USBGuard proxies, signal stream, owner watch, mutation calls | `src/backend/dbus.rs`, `src/backend/sysfs.rs` |
 | Domain | Device and rule parsing, metadata, placement classification, topology model, reject analysis, action guard, engine, state | `src/domain/` |
 | Worker | Owns backend and engine on a dedicated runtime; serializes reads and mutation commands | `src/worker.rs`, `src/worker/` |
-| UI | App state, key handling, theme, privacy masking, session diagnostics, manual warning and views | `src/ui/` |
+| UI | App state, key handling, search filtering, theme, privacy masking, session diagnostics, manual warning and views | `src/ui/` |
 | Runtime | Entry point, headless probe, terminal loop, signal watcher, termios suspend/resume guard and temporary TTY agent | `src/main.rs`, `src/runtime.rs`, `src/terminal.rs`, `src/tty_agent.rs` |
 
 ## Data flow
@@ -89,6 +89,12 @@ External parent hubs/docks make descendants external; missing evidence stays
 Unknown. Placement is display-only and never enters guard, preflight or
 reject-analysis decisions. The Devices table shows a `Where` column on wide
 tables, and Inspector details show the summary and evidence.
+
+Search is UI-only state in `ui::app::search`; `/` opens a modal input and
+filters the current tab's displayed fields while typing. Tree search keeps
+matching nodes and ancestors; list, Events and Rules navigation skips hidden
+rows. Rule and Events matching uses masked display text unless reveal is
+active. Search never sends a worker command or changes authorization state.
 
 ## Guarded mutations
 

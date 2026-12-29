@@ -111,6 +111,7 @@ pub struct App {
     usbguard_cli: Option<UsbGuardCli>,
     animations: BTreeMap<DeviceId, Instant>,
     now: Instant,
+    search_query: String,
 }
 
 impl std::fmt::Debug for App {
@@ -162,6 +163,7 @@ impl App {
             usbguard_cli: None,
             animations: BTreeMap::new(),
             now: Instant::now(),
+            search_query: String::new(),
         }
     }
 
@@ -200,6 +202,7 @@ impl App {
             DeviceView::Tree => self.sync_tree_selection_to_list_selected(),
             DeviceView::List => self.sync_list_selection_to_tree_selected(),
         }
+        self.reconcile_search_selection();
     }
 
     pub fn state(&self) -> &ReadOnlyState {
@@ -239,6 +242,7 @@ impl App {
             .rules()
             .get(self.rule_selected)
             .map(|rule| rule.id);
+        let event_sequence = self.selected_event_sequence();
         self.state = state;
         let devices: Vec<DeviceRecord> = self.state.devices().cloned().collect();
         self.topology = Topology::build(&devices);
@@ -252,6 +256,17 @@ impl App {
             && let Some(position) = self.state.rules().iter().position(|rule| rule.id == id)
         {
             self.rule_selected = position;
+        }
+        if let Some(sequence) = event_sequence
+            && let Some(position) = self
+                .state
+                .events()
+                .iter()
+                .position(|event| event.sequence == sequence)
+        {
+            self.event_selected = position;
+        } else if !self.state.events().is_empty() {
+            self.event_selected = self.state.events().len() - 1;
         }
         let present_devices: BTreeSet<_> = self.state.devices().map(|device| device.id).collect();
         self.animations.retain(|device_id, started| {
@@ -277,6 +292,7 @@ impl App {
             }
         }
         self.clamp_selection();
+        self.reconcile_search_selection();
         self.invalidate_offer_if_state_changed();
     }
 
@@ -350,6 +366,7 @@ impl App {
         self.show_inspector = false;
         self.notice = None;
         self.clamp_selection();
+        self.reconcile_search_selection();
         if tab == Tab::Devices && self.device_view == DeviceView::Tree {
             self.ensure_topology_selection();
         }
@@ -368,9 +385,18 @@ impl App {
     pub fn select_next(&mut self) {
         match self.tab {
             Tab::Devices if self.device_view == DeviceView::Tree => self.topology_select_next(),
-            Tab::Devices => self.device_selected = self.device_selected.saturating_add(1),
-            Tab::Events => self.event_selected = self.event_selected.saturating_add(1),
-            Tab::Rules => self.rule_selected = self.rule_selected.saturating_add(1),
+            Tab::Devices => {
+                let visible = self.visible_device_indices();
+                self.device_selected = search::step_index(&visible, self.device_selected, 1);
+            }
+            Tab::Events => {
+                let visible: Vec<usize> = self.visible_event_indices().into_iter().rev().collect();
+                self.event_selected = search::step_index(&visible, self.event_selected, 1);
+            }
+            Tab::Rules => {
+                let visible = self.visible_rule_indices();
+                self.rule_selected = search::step_index(&visible, self.rule_selected, 1);
+            }
             Tab::Diagnostics => {}
         }
         self.clamp_selection();
@@ -379,9 +405,18 @@ impl App {
     pub fn select_previous(&mut self) {
         match self.tab {
             Tab::Devices if self.device_view == DeviceView::Tree => self.topology_select_previous(),
-            Tab::Devices => self.device_selected = self.device_selected.saturating_sub(1),
-            Tab::Events => self.event_selected = self.event_selected.saturating_sub(1),
-            Tab::Rules => self.rule_selected = self.rule_selected.saturating_sub(1),
+            Tab::Devices => {
+                let visible = self.visible_device_indices();
+                self.device_selected = search::step_index(&visible, self.device_selected, -1);
+            }
+            Tab::Events => {
+                let visible: Vec<usize> = self.visible_event_indices().into_iter().rev().collect();
+                self.event_selected = search::step_index(&visible, self.event_selected, -1);
+            }
+            Tab::Rules => {
+                let visible = self.visible_rule_indices();
+                self.rule_selected = search::step_index(&visible, self.rule_selected, -1);
+            }
             Tab::Diagnostics => {}
         }
     }
@@ -401,6 +436,10 @@ impl App {
             }
             KeyCode::Char('v') => {
                 self.toggle_reveal();
+                UiAction::None
+            }
+            KeyCode::Char('/') => {
+                self.open_search();
                 UiAction::None
             }
             KeyCode::Char('i') => {
@@ -470,6 +509,10 @@ impl App {
                 self.scroll_inspector(5);
                 UiAction::None
             }
+            KeyCode::Esc if self.search_active() => {
+                self.clear_search();
+                UiAction::None
+            }
             KeyCode::Esc => {
                 self.show_inspector = false;
                 self.inspector_scroll = 0;
@@ -531,7 +574,7 @@ impl App {
         match &self.modal {
             Some(Modal::Offer(_) | Modal::Hold(_)) => true,
             Some(Modal::Outcome(_)) => self.hold.is_some(),
-            Some(Modal::Help(_) | Modal::PermanentWarning(_)) => false,
+            Some(Modal::Help(_) | Modal::PermanentWarning(_) | Modal::Search(_)) => false,
             None => self.tab == Tab::Diagnostics,
         }
     }
@@ -556,6 +599,7 @@ impl App {
 
     fn toggle_reveal(&mut self) {
         self.reveal_sensitive = !self.reveal_sensitive;
+        self.reconcile_search_selection();
         self.notice = Some(if self.reveal_sensitive {
             "Sensitive values revealed for this view; press v to hide.".to_owned()
         } else {
@@ -607,6 +651,7 @@ fn clamp(index: usize, len: usize) -> usize {
 mod actions;
 mod events;
 mod keys;
+mod search;
 #[cfg(test)]
 mod tests;
 mod topology;

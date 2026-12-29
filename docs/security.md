@@ -43,6 +43,8 @@ operations that cannot meet its provenance and reconciliation guarantees.
 - Device placement is a display-only heuristic based on USBGuard connect type,
   sysfs `removable` and port path. It can report internal, external, hub/dock or
   unknown, and is never used for authorization or rule matching.
+- Search and filtering operate only on displayed or masked text; hidden
+  sensitive values are not matched until reveal is active.
 
 ## Authorization
 
