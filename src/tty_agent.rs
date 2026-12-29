@@ -287,7 +287,7 @@ mod tests {
     fn spawn_waits_for_registration_and_binds_the_exact_process_subject() {
         let script = TempScript::new(
             "pkttyagent",
-            "#!/bin/sh\n\
+            "#!/bin/bash\n\
              [ \"$1\" = \"--notify-fd\" ] || exit 111\n\
              [ \"$3\" = \"--process\" ] || exit 112\n\
              [ \"$#\" -eq 4 ] || exit 113\n\
