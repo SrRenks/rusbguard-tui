@@ -44,7 +44,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Real TTY/VM validation of default automatic TTY fallback | The default is `auto`; unit and PTY tests cover lifecycle, while physical TTY/VM validation remains in the validation page. |
 | Config-file themes or keymaps | Not needed for current operation; no configuration file is written. |
 | Command palette, search and filter | Deferred extended UX work. |
-| AUR publication | Pending account registration and owner approval. |
+| AUR publication | Pending reopening of AUR account registrations after the AUR malware incident and owner approval. |
 
 ---
 

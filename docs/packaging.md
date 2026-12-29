@@ -85,12 +85,14 @@ Publication requires explicit owner approval.
 1. Confirm the release commit, clean working tree, tests and archive checksum.
 2. Push `main`, create and push tag `v0.4.0`, and create the GitHub release with
    the exact verified archive.
-3. For the AUR, after account registration and separate approval, copy
-   `PKGBUILD` into the AUR repository, generate `.SRCINFO` with
-   `makepkg --printsrcinfo`, commit and push.
+3. For the AUR, once new account registrations reopen after the AUR malware
+   incident and separate owner approval is given, copy `PKGBUILD` into the AUR
+   repository, generate `.SRCINFO` with `makepkg --printsrcinfo`, commit and
+   push.
 
 The repository is at <https://github.com/SrRenks/rusbguard-tui>. The AUR package
-is not published yet.
+is not published yet; registrations are closed following the AUR malware
+incident and publication is planned when they reopen.
 
 ---
 
