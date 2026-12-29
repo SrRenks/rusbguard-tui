@@ -136,6 +136,17 @@ the bottom. Unknown exposure sits between them, and root hubs are last in the
 flat list. In the tree view sibling hubs and devices follow the same ordering,
 while root hubs remain the top-level hierarchy roots.
 
+## Terminal orientation
+
+The Devices view adjusts to the terminal shape:
+
+- Landscape with at least 100 columns: table/tree on the left and the Inspector
+  on the right.
+- Vertical (`height > width`) with at least 24 rows: table/tree on top and the
+  Inspector below (58%/42% height split).
+- Narrower layouts: full-width table/tree; press `i` for full-screen Inspector.
+- `i` always opens the full-screen Inspector; `Esc` returns.
+
 ## Search
 
 Press `/` on any tab to open search. Typing filters live across Devices,

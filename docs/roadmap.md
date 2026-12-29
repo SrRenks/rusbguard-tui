@@ -25,6 +25,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Devices tree view | Implemented and enabled by default; hubs, docks and downstream devices appear as a hierarchy |
 | Device placement | Implemented in Devices table and Inspector: internal, external, hub/dock and unknown with evidence |
 | Device placement order | Implemented: external first, internal last, unknown between and root hub last in flat list; tree siblings ordered |
+| Responsive Devices layout | Implemented: landscape side split, vertical bottom Inspector, narrow table-only |
 | Global search | Implemented with `/` across Devices, Events, Rules and Diagnostics |
 | Devices flat list | Implemented via `t` toggle |
 | Session-only rule removal | Implemented; existing daemon rules remain protected |
@@ -34,7 +35,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |
-| Validation | 247 automated tests plus retained 0.2.0 VM and host evidence |
+| Validation | 248 automated tests plus retained 0.2.0 VM and host evidence |
 
 ## Deferred and blocked
 

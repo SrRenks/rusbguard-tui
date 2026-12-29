@@ -646,6 +646,54 @@ fn clearing_search_restores_tree_selection_and_filtered_keys_stay_visible() {
 }
 
 #[test]
+fn vertical_terminal_moves_device_info_below_devices() {
+    use crate::ui::views::devices::{DevicesLayout, choose_layout};
+    use ratatui::layout::Rect;
+
+    assert_eq!(
+        choose_layout(Rect::new(0, 0, 50, 90), false),
+        DevicesLayout::SplitVertical
+    );
+    assert_eq!(
+        choose_layout(Rect::new(0, 0, 160, 40), false),
+        DevicesLayout::SplitHorizontal
+    );
+    assert_eq!(
+        choose_layout(Rect::new(0, 0, 60, 16), false),
+        DevicesLayout::TableOnly
+    );
+    assert_eq!(
+        choose_layout(Rect::new(0, 0, 60, 16), true),
+        DevicesLayout::FullInspector
+    );
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let portrait = render_text(&app, 70, 100);
+    let table_line = portrait
+        .lines()
+        .position(|line| line.contains("Devices ("))
+        .expect("devices panel");
+    let inspector_line = portrait
+        .lines()
+        .position(|line| line.contains("Inspector"))
+        .expect("inspector panel");
+    assert!(inspector_line > table_line, "{portrait}");
+    let landscape = render_text(&app, 150, 40);
+    let inspector_line = landscape
+        .lines()
+        .position(|line| line.contains("Inspector"))
+        .expect("inspector panel");
+    assert!(
+        landscape
+            .lines()
+            .nth(inspector_line)
+            .unwrap()
+            .contains("Devices ("),
+        "{landscape}"
+    );
+}
+
+#[test]
 fn devices_default_order_puts_external_top_and_internal_bottom() {
     let mut app = App::new();
     app.replace_state(placement_state());

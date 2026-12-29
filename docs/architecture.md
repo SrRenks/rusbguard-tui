@@ -96,8 +96,11 @@ matching nodes and ancestors; list, Events and Rules navigation skips hidden
 rows. Rule and Events matching uses masked display text unless reveal is
 active. Search never sends a worker command or changes authorization state.
 
-Flat lists sort by placement rank; tree collection sorts siblings by the same
-rank while preserving root hubs as hierarchy roots.
+The Devices view chooses its layout from the available rectangle: full-screen
+Inspector on request, vertical stacking when `height > width` and at least 24
+rows, horizontal side-by-side splitting at 100+ columns, or table-only on
+narrow layouts. Flat lists sort by placement rank; tree collection sorts
+siblings by the same rank while preserving root hubs as hierarchy roots.
 
 ## Guarded mutations
 

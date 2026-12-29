@@ -12,19 +12,45 @@ use crate::ui::views::topology::{self, TopologyLayout};
 use crate::ui::views::{device_details, panel, reject_note, status_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
-    if app.show_inspector() {
-        render_inspector(frame, app, area);
-        return;
+    match choose_layout(area, app.show_inspector()) {
+        DevicesLayout::FullInspector => render_inspector(frame, app, area),
+        DevicesLayout::SplitHorizontal => {
+            let chunks = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(62), Constraint::Percentage(38)])
+                .split(area);
+            render_table(frame, app, chunks[0]);
+            render_inspector(frame, app, chunks[1]);
+        }
+        DevicesLayout::SplitVertical => {
+            let chunks = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Percentage(58), Constraint::Percentage(42)])
+                .split(area);
+            render_table(frame, app, chunks[0]);
+            render_inspector(frame, app, chunks[1]);
+        }
+        DevicesLayout::TableOnly => render_table(frame, app, area),
     }
-    if area.width >= 100 {
-        let chunks = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(62), Constraint::Percentage(38)])
-            .split(area);
-        render_table(frame, app, chunks[0]);
-        render_inspector(frame, app, chunks[1]);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DevicesLayout {
+    FullInspector,
+    SplitHorizontal,
+    SplitVertical,
+    TableOnly,
+}
+
+pub fn choose_layout(area: Rect, show_inspector: bool) -> DevicesLayout {
+    if show_inspector {
+        DevicesLayout::FullInspector
+    } else if area.height > area.width && area.height >= 24 {
+        DevicesLayout::SplitVertical
+    } else if area.width >= 100 {
+        DevicesLayout::SplitHorizontal
     } else {
-        render_table(frame, app, area);
+        DevicesLayout::TableOnly
     }
 }
 
