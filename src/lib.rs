@@ -11,5 +11,6 @@ pub mod domain;
 pub mod security;
 pub mod signal_guard;
 pub mod terminal_guard;
+pub mod tty_agent;
 pub mod ui;
 pub mod worker;

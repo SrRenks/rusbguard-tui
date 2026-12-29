@@ -1,8 +1,12 @@
 use std::time::Instant;
 
+use crate::domain::action_guard::DeviceAction;
 use crate::domain::action_guard::MutationHold;
+use crate::domain::device::{AuthorizationTarget, DeviceRecord};
 use crate::domain::engine::{EngineError, OfferSubject, OfferView, OperationReport};
+use crate::domain::identity::DeviceId;
 use crate::domain::state::ReadOnlyState;
+use crate::ui::session::UsbGuardCli;
 use crate::ui::text::sanitize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -226,11 +230,53 @@ pub enum Modal {
     Outcome(OutcomeModal),
     Hold(HoldModal),
     Help(HelpModal),
+    PermanentWarning(PermanentWarningModal),
 }
 
 #[derive(Debug, Default)]
 pub struct HelpModal {
     pub scroll: u16,
+}
+
+#[derive(Debug)]
+pub struct PermanentWarningModal {
+    pub device_id: DeviceId,
+    pub action: DeviceAction,
+    pub device_label: String,
+    pub vid_pid: Option<String>,
+    pub current_target: Option<AuthorizationTarget>,
+    pub cli: UsbGuardCli,
+    pub command: Option<String>,
+    pub scroll: u16,
+}
+
+impl PermanentWarningModal {
+    pub fn new(device: &DeviceRecord, action: DeviceAction, cli: UsbGuardCli) -> Self {
+        let command_name = match action {
+            DeviceAction::Allow => Some("allow-device"),
+            DeviceAction::Block => Some("block-device"),
+            DeviceAction::Reject => None,
+        };
+        let command = if cli.is_verified() {
+            command_name.map(|name| format!("usbguard {name} -p {}", device.id.get()))
+        } else {
+            None
+        };
+        Self {
+            device_id: device.id,
+            action,
+            device_label: device.display_label(),
+            vid_pid: device.fingerprint.vid_pid.clone(),
+            current_target: device.target,
+            cli,
+            command,
+            scroll: 0,
+        }
+    }
+
+    pub fn scroll_by(&mut self, delta: i16) {
+        self.scroll = adjust_scroll(self.scroll, delta);
+    }
 }
 
 impl HelpModal {
@@ -250,6 +296,7 @@ impl Modal {
             Modal::Outcome(_) => "outcome",
             Modal::Hold(_) => "hold",
             Modal::Help(_) => "help",
+            Modal::PermanentWarning(_) => "permanent_warning",
         }
     }
 
@@ -259,6 +306,7 @@ impl Modal {
             Modal::Outcome(modal) => modal.scroll_by(delta),
             Modal::Hold(modal) => modal.scroll_by(delta),
             Modal::Help(modal) => modal.scroll_by(delta),
+            Modal::PermanentWarning(modal) => modal.scroll_by(delta),
         }
     }
 }

@@ -1,8 +1,11 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::device::{AuthorizationTarget, DeviceRecord};
+use crate::domain::identity::DeviceId;
+use crate::domain::topology::TopologyOrigin;
 use crate::ui::app::{App, DeviceView};
 use crate::ui::text::sanitize;
 use crate::ui::views::topology::{self, TopologyLayout};
@@ -30,6 +33,7 @@ struct DeviceRow {
     target: Option<AuthorizationTarget>,
     vid_pid: String,
     device: String,
+    device_style: Style,
     port: String,
     reject: String,
 }
@@ -87,7 +91,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             Constraint::Length(9),
             Constraint::Min(13),
             Constraint::Length(6),
-            Constraint::Length(10),
+            Constraint::Length(9),
         ],
     )
     .header(header)
@@ -108,13 +112,14 @@ fn table_row(app: &App, row: DeviceRow) -> Row<'static> {
         Cell::from(row.id),
         Cell::from(status).style(style),
         Cell::from(row.vid_pid),
-        Cell::from(row.device),
+        Cell::from(row.device).style(row.device_style),
         Cell::from(row.port),
         Cell::from(row.reject),
     ])
 }
 
 fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
+    let device_style = animation_style(app, Some(device.id)).unwrap_or_else(|| app.theme().base());
     DeviceRow {
         id: device.id.to_string(),
         target: device.target,
@@ -125,6 +130,7 @@ fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
             .map(|value| sanitize(value, 12))
             .unwrap_or_else(|| "?".to_owned()),
         device: sanitize(&device.display_name(), 48),
+        device_style,
         port: device
             .fingerprint
             .via_port
@@ -138,18 +144,22 @@ fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
 fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) -> DeviceRow {
     let node = entry.node;
     let label = sanitize(&node.label, 48);
+    let hub_marker = topology::node_marker(node.kind);
+    let device_style = animation_style(app, node.device_id).unwrap_or_else(|| {
+        if node.origin == TopologyOrigin::Placeholder {
+            app.theme().muted()
+        } else {
+            app.theme().base()
+        }
+    });
     let device = match layout {
-        TopologyLayout::Tree => format!("{}{}", entry.prefix, label),
+        TopologyLayout::Tree => format!("{}{hub_marker}{label}", entry.prefix),
         TopologyLayout::PathTable => {
-            let marker = if entry.has_children {
-                if entry.expanded { "▾ " } else { "▸ " }
-            } else {
-                ""
-            };
+            let fold = topology::fold_marker(entry.has_children, entry.expanded);
             if node.path.starts_with('~') {
-                format!("{marker}{label}")
+                format!("{fold}{hub_marker}{label}")
             } else {
-                format!("{marker}{} {label}", sanitize(&node.path, 40))
+                format!("{fold}{hub_marker}{} {label}", sanitize(&node.path, 40))
             }
         }
     };
@@ -165,6 +175,7 @@ fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) ->
             .map(|value| sanitize(value, 12))
             .unwrap_or_else(|| "?".to_owned()),
         device,
+        device_style,
         port: if node.path.starts_with('~') {
             "-".to_owned()
         } else {
@@ -175,6 +186,16 @@ fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) ->
             .map(|id| reject_note(app.state(), id).to_owned())
             .unwrap_or_else(|| "-".to_owned()),
     }
+}
+
+fn animation_style(app: &App, device_id: Option<DeviceId>) -> Option<Style> {
+    let frame = device_id.and_then(|id| app.device_animation_frame(id))?;
+    let style = if frame % 2 == 0 {
+        app.theme().accent()
+    } else {
+        app.theme().muted()
+    };
+    Some(style.add_modifier(Modifier::BOLD))
 }
 
 fn render_inspector(frame: &mut Frame, app: &App, area: Rect) {

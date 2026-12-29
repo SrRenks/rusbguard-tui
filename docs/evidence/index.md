@@ -3,7 +3,7 @@ title: "Evidence"
 description: "Retained validation, benchmark and VM evidence for rusbguard-tui"
 status: "Published"
 owner: "SrRenks"
-last_updated: "2026-12-28"
+last_updated: "2026-12-29"
 review_cycle: "quarterly"
 audience: "reviewers, operators"
 tags: ["evidence", "validation"]
@@ -18,15 +18,15 @@ reference material: the current validation results are summarized in
 [validation](../validation.md), while the VM, host, package and benchmark
 records here were collected during the 0.2.0 release. The current automated
 validation log is in
-[`release/0.3.0/validation.log`](release/0.3.0/validation.log); historical
-release logs are grouped under `release/0.2.0/`.
+[`release/0.4.0/validation.log`](release/0.4.0/validation.log); historical
+release logs are grouped by version under `release/`.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | [`benchmarks/`](benchmarks/) | Benchmark script, JSON samples, artifact metadata and startup notes |
-| [`release/`](release/) | Validation logs grouped by release: 0.2.0 host/package records and 0.3.0 automated validation |
+| [`release/`](release/) | Validation logs grouped by release: 0.2.0 host/package records, 0.3.0 and 0.4.0 automated validation |
 | [`vm/alpine/`](vm/alpine/) | Alpine 3.23 VM harness for privacy, Polkit, signals, reconnect, timeout and reject scenarios |
 | [`vm/arch/`](vm/arch/) | Arch Linux VM harness for systemd-logind local tty sessions and default Polkit policy |
 | [`vm/permanent/`](vm/permanent/) | Arch VM harness and audit probe for permanent `applyDevicePolicy` tests |

@@ -154,12 +154,14 @@ fn status_line(app: &App) -> Line<'static> {
 fn context_keys(app: &App) -> Line<'static> {
     let keys = match app.tab() {
         Tab::Devices if app.show_inspector() => {
-            "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | ? help"
+            "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | Shift+A/B manual permanent | ? help"
         }
         Tab::Devices if app.device_view() == DeviceView::Tree => {
-            "a/b allow/block | Enter/i details | t list | Left/Right/Space fold | ? help"
+            "a/b allow/block | Shift+A/B manual permanent | Enter/i details | t list | Left/Right/Space fold | ? help"
         }
-        Tab::Devices => "a allow | b block | Enter/i details | t tree | v reveal | ? help",
+        Tab::Devices => {
+            "a allow | b block | Shift+A/B manual permanent | Enter/i details | t tree | v reveal | ? help"
+        }
         Tab::Events => "PgUp/PgDn scroll | v reveal | ? help",
         Tab::Rules => "x remove | v reveal | ? help",
         Tab::Diagnostics => "v reveal | ? help",

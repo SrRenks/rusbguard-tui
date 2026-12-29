@@ -45,6 +45,10 @@ const UI_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/ui/views/modal/offer.rs"),
     ),
     (
+        "ui/views/modal/permanent.rs",
+        include_str!("../src/ui/views/modal/permanent.rs"),
+    ),
+    (
         "ui/views/modal/result.rs",
         include_str!("../src/ui/views/modal/result.rs"),
     ),

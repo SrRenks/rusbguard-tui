@@ -449,3 +449,93 @@ fn tui_starts_and_quits_in_tty_like_and_graphical_like_environments() {
         assert_termios_restored(pty.slave, &original);
     }
 }
+
+#[test]
+#[ignore]
+fn pty_suspend_helper() {
+    if std::env::var("RUSBGUARD_TUI_SUSPEND_HELPER").is_err() {
+        return;
+    }
+    use ratatui::Terminal;
+    use ratatui::backend::CrosstermBackend;
+    use std::io::Write;
+    let mut guard = rusbguard_tui::terminal_guard::TerminalGuard::enter().expect("terminal guard");
+    let backend = CrosstermBackend::new(std::io::stdout());
+    let mut terminal = Terminal::new(backend).expect("terminal");
+    terminal
+        .draw(|frame| {
+            frame.render_widget(
+                ratatui::widgets::Paragraph::new("BEFORE-SUSPEND"),
+                frame.area(),
+            );
+        })
+        .expect("first draw");
+    let _ = std::io::stdout().flush();
+    sleep(Duration::from_millis(150));
+    guard.suspend().expect("suspend terminal");
+    println!("AFTER-SUSPEND-MARKER");
+    let _ = std::io::stdout().flush();
+    sleep(Duration::from_millis(250));
+    guard.resume().expect("resume terminal");
+    let size = terminal.size().expect("terminal size");
+    terminal
+        .resize(ratatui::layout::Rect::new(0, 0, size.width, size.height))
+        .expect("reset terminal screen");
+    terminal
+        .draw(|frame| {
+            frame.render_widget(
+                ratatui::widgets::Paragraph::new("AFTER-RESUME"),
+                frame.area(),
+            );
+        })
+        .expect("second draw");
+    let _ = std::io::stdout().flush();
+    sleep(Duration::from_millis(150));
+    guard.restore();
+    std::process::exit(0);
+}
+
+fn collect_until(pty: &Pty, marker: &[u8], timeout: Duration) -> Vec<u8> {
+    let deadline = Instant::now() + timeout;
+    let mut collected = Vec::new();
+    while Instant::now() < deadline {
+        collected.extend(read_available(pty.master));
+        if collected
+            .windows(marker.len())
+            .any(|window| window == marker)
+        {
+            return collected;
+        }
+        sleep(Duration::from_millis(20));
+    }
+    panic!("marker not observed within {timeout:?}; bytes={collected:?}");
+}
+
+#[test]
+fn terminal_guard_suspend_resume_restores_terminal_and_reenters_tui() {
+    let pty = open_pty(30, 100);
+    let original = save_termios(pty.slave);
+    let mut command = Command::new(std::env::current_exe().expect("current exe"));
+    command
+        .arg("--exact")
+        .arg("pty_suspend_helper")
+        .arg("--ignored")
+        .arg("--nocapture")
+        .env("RUSBGUARD_TUI_SUSPEND_HELPER", "1");
+    attach_pty(&mut command, &pty);
+    let mut child = command.spawn().expect("spawn suspend helper");
+    let before = collect_until(&pty, b"AFTER-SUSPEND-MARKER", Duration::from_secs(5));
+    assert!(
+        before.windows(8).any(|window| window == b"\x1b[?1049l"),
+        "helper did not leave alternate screen for suspended prompt"
+    );
+    assert_termios_restored(pty.slave, &original);
+    let status = wait_exit(&mut child, Duration::from_secs(5));
+    assert!(status.success(), "suspend helper exited with {status}");
+    let tail = read_available(pty.master);
+    assert!(
+        tail.windows(8).any(|window| window == b"\x1b[?1049h"),
+        "helper did not re-enter alternate screen after resume"
+    );
+    assert_termios_restored(pty.slave, &original);
+}

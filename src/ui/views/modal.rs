@@ -5,13 +5,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::ui::app::App;
-use crate::ui::modal::{HoldModal, Modal, OfferModal, OutcomeModal};
+use crate::ui::modal::{HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal};
 use crate::ui::privacy::MASK;
 use crate::ui::text::sanitize;
 use crate::ui::theme::Theme;
 use crate::ui::views::panel;
 
 mod offer;
+mod permanent;
 mod result;
 
 pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
@@ -20,7 +21,26 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::Outcome(outcome) => render_outcome(frame, app, outcome, area),
         Modal::Hold(hold) => render_hold(frame, app, hold, area),
         Modal::Help(help) => render_help(frame, area, help.scroll),
+        Modal::PermanentWarning(warning) => render_permanent_warning(frame, app, warning, area),
     }
+}
+
+fn render_permanent_warning(
+    frame: &mut Frame,
+    app: &App,
+    modal: &PermanentWarningModal,
+    area: Rect,
+) {
+    let lines = permanent::warning_lines(app, modal);
+    let footer = permanent::warning_footer(app);
+    render_panel(
+        frame,
+        area,
+        " Permanent policy change warning ",
+        lines,
+        footer,
+        modal.scroll,
+    );
 }
 
 fn render_offer(frame: &mut Frame, app: &App, modal: &OfferModal, area: Rect) {
@@ -122,6 +142,9 @@ fn help_lines() -> Vec<Line<'static>> {
         ),
         Line::from("Rule removal also requires typing the exact rule ID before Confirm."),
         Line::from("Permanent device actions are disabled because persistence cannot be verified."),
+        Line::from(
+            "Shift+A or Shift+B opens the manual permanent-policy warning and exact USBGuard CLI command; it never sends a mutation.",
+        ),
         Line::from("All mutations flow through the engine, guard, preflight and reconciliation."),
     ]
 }

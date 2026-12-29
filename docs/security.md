@@ -18,11 +18,18 @@ operations that cannot meet its provenance and reconciliation guarantees.
 
 ## Invariants
 
-- D-Bus is the only backend transport. The application does not invoke the
-  `usbguard` CLI, `sudo`, `pkexec`, a native IPC socket or systemd.
+- D-Bus is the only mutation backend transport. The application does not invoke
+  the `usbguard` CLI for mutations, `sudo`, `pkexec`, `run0`, a native IPC
+  socket or systemd. ADR-0004 documents the read-only `usbguard --version`
+  check for the manual warning and the temporary TTY agent.
 - The binary refuses effective UID 0 before terminal or D-Bus use.
 - The application does not edit USBGuard, Polkit, D-Bus, udev, systemd or ACL
-  configuration, and it does not manage authentication agents.
+  configuration. It does not manage desktop authentication agents.
+- Auto authorization uses an existing desktop or external session agent when
+  available. On a local TTY it starts a temporary `pkttyagent` bound to the exact
+  application process only for one confirmed temporary mutation without
+  `DISPLAY`/`WAYLAND_DISPLAY`, after suspending the TUI. The child is reaped,
+  parent-death cleanup is enabled, and the application never reads credentials.
 - Every mutation passes through a fresh read, single-use offer, explicit
   default-Cancel confirmation, fresh preflight, one backend call and
   reconciliation. There is no automatic retry.
@@ -38,10 +45,16 @@ operations that cannot meet its provenance and reconciliation guarantees.
 
 Reads use the default USBGuard policy for an active local session. Mutation
 methods use `NO_AUTO_START` and `ALLOW_INTERACTIVE_AUTH`, so Polkit can prompt
-through an external agent. Permission failures distinguish authorization or
-missing-agent failure from backend or device failure. If no agent is available
-in a TTY or SSH session, the operator can run `pkttyagent --process $(pgrep -x
-rusbguard-tui)` in another terminal.
+through a desktop, external or temporary TTY agent. Permission failures
+distinguish authorization or missing-agent failure from backend or device
+failure. If no agent is available in a TTY or SSH session, the operator can run
+`pkttyagent --process $(pgrep -x rusbguard-tui) --fallback` in another terminal.
+Auto mode binds the temporary agent to the exact application process and omits
+`--fallback`, so the prompt appears in the terminal where the user is typing
+instead of being routed to a graphical session agent. The terminal prints
+password instructions before the prompt. Auto mode fails closed before dispatch
+if the agent cannot start or register, and it keeps the single-dispatch,
+timeout and hold rules.
 
 Permanent device allow and block are disabled in the domain, backend, UI and
 help. USBGuard 1.1.4 permanent calls upsert existing rules, can leave in-memory
@@ -49,6 +62,9 @@ policy mutations after save failures, depend on daemon configuration not visible
 over D-Bus and can complete after a client timeout. Existing daemon rules have
 unknown provenance and cannot be removed. See
 [permanent actions decision](decisions/0002-permanent-device-actions-disabled.md).
+The Shift+A/Shift+B warning is read-only: it runs only `usbguard --version` to
+verify CLI 1.1.4, withholds the command on mismatch or failure, and never
+executes the displayed `allow-device -p` or `block-device -p` command.
 
 ## Privacy
 
@@ -69,7 +85,11 @@ Variable text is sanitized before rendering. The terminal guard restores raw
 mode, alternate screen, cursor visibility and termios after normal exit, errors,
 resize, panic and external SIGTERM, SIGHUP or SIGINT. SIGKILL, SIGSTOP,
 SIGQUIT and fatal faults cannot be caught, and blocked output can prevent final
-cleanup.
+cleanup. During TTY auth fallback the guard suspends the alternate
+screen and raw mode, restores normal terminal attributes for the agent prompt,
+and re-enters a cleared full-screen redraw after the agent is stopped and
+reaped. Signals during the suspended prompt stop the agent and restore the
+terminal before exit.
 
 Modal focus starts on Cancel or Close. Rule removal requires typing the exact
 rule ID before Confirm is enabled. Quit is blocked while a mutation is in flight
@@ -96,6 +116,7 @@ agents, aarch64 and future USBGuard versions remain unverified. See
 ## See also
 
 - [Permanent actions decision](decisions/0002-permanent-device-actions-disabled.md)
+- [TTY fallback and manual warning](decisions/0004-tty-polkit-fallback-and-manual-permanent-warning.md)
 - [Architecture](architecture.md)
 - [Validation](validation.md)
 

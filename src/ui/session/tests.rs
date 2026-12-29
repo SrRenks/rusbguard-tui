@@ -4,6 +4,17 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::*;
 
+#[test]
+fn parses_usbguard_cli_version_and_classifies_verified_version() {
+    let output = "usbguard 1.1.4 compiled with:\n  Linux audit support: enabled\n";
+    assert_eq!(parse_usbguard_cli_version(output).as_deref(), Some("1.1.4"));
+    assert!(UsbGuardCli::from_version("1.1.4").is_verified());
+    assert!(!UsbGuardCli::from_version("1.1.3").is_verified());
+    assert!(!UsbGuardCli::unavailable("missing").is_verified());
+    assert_eq!(parse_usbguard_cli_version("garbage\n"), None);
+    assert_eq!(parse_usbguard_cli_version("usbguard\n"), None);
+}
+
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 struct TempDir(PathBuf);
@@ -81,4 +92,11 @@ fn finds_only_executable_pkttyagent_in_path_order() {
     );
     assert!(env.polkit_guidance().contains("pkttyagent --process"));
     assert!(env.polkit_guidance().contains("--fallback"));
+    assert!(env.auto_tty_agent_allowed(true, true, true));
+    assert!(!env.auto_tty_agent_allowed(false, true, true));
+    let graphical = SessionEnvironment::detect_from(
+        &vars(&[("DISPLAY", ":0"), ("TERM", "xterm-256color")]),
+        [first.0.clone(), second.0.clone()],
+    );
+    assert!(!graphical.auto_tty_agent_allowed(true, true, true));
 }

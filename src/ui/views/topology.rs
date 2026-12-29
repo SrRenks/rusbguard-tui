@@ -1,10 +1,11 @@
 use std::collections::BTreeSet;
 
 use crate::domain::topology::TopologyNode;
+use crate::domain::topology::TopologyNodeKind;
 use crate::ui::app::App;
 
 const MAX_TREE_DEPTH: usize = 4;
-const TREE_INDENT_WIDTH: u16 = 2;
+const TREE_INDENT_WIDTH: u16 = 3;
 const TREE_MIN_LABEL_WIDTH: u16 = 24;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,13 +65,25 @@ fn collect<'a>(
 fn guide_prefix(guides: &[bool], is_last: bool, has_children: bool, expanded: bool) -> String {
     let mut prefix = String::new();
     for &ancestor_is_last in guides {
-        prefix.push_str(if ancestor_is_last { "    " } else { "│   " });
+        prefix.push_str(if ancestor_is_last { "   " } else { "│  " });
     }
-    prefix.push_str(if is_last { "└── " } else { "├── " });
+    prefix.push_str(if is_last { "└─ " } else { "├─ " });
     if has_children {
-        prefix.push_str(if expanded { "▾ " } else { "▸ " });
+        prefix.push_str(if expanded { "▼ " } else { "► " });
     }
     prefix
+}
+
+pub fn node_marker(kind: TopologyNodeKind) -> &'static str {
+    if kind.is_hub() { "■ " } else { "" }
+}
+
+pub fn fold_marker(has_children: bool, expanded: bool) -> &'static str {
+    match (has_children, expanded) {
+        (false, _) => "",
+        (true, true) => "▼ ",
+        (true, false) => "► ",
+    }
 }
 
 #[cfg(test)]
@@ -88,8 +101,16 @@ mod tests {
 
     #[test]
     fn guide_prefix_uses_tree_connectors_and_fold_markers() {
-        assert_eq!(guide_prefix(&[], false, true, true), "├── ▾ ");
-        assert_eq!(guide_prefix(&[false], true, false, false), "│   └── ");
-        assert_eq!(guide_prefix(&[true], false, true, false), "    ├── ▸ ");
+        assert_eq!(guide_prefix(&[], false, true, true), "├─ ▼ ");
+        assert_eq!(guide_prefix(&[false], true, false, false), "│  └─ ");
+        assert_eq!(guide_prefix(&[true], false, true, false), "   ├─ ► ");
+        assert_eq!(node_marker(TopologyNodeKind::RootHub), "■ ");
+        assert_eq!(node_marker(TopologyNodeKind::Hub), "■ ");
+        assert_eq!(node_marker(TopologyNodeKind::Device), "");
+        assert_eq!(node_marker(TopologyNodeKind::Composite), "");
+        assert_eq!(node_marker(TopologyNodeKind::Unverified), "");
+        assert_eq!(fold_marker(true, true), "▼ ");
+        assert_eq!(fold_marker(true, false), "► ");
+        assert_eq!(fold_marker(false, true), "");
     }
 }

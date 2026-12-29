@@ -2,7 +2,8 @@ use super::*;
 use crate::domain::action_guard::{GuardError, MutationOutcome, OfferId};
 use crate::domain::engine::{EngineError, OfferSubject};
 use crate::domain::identity::RuleId;
-use crate::ui::modal::{HoldFocus, OfferFocus, OutcomeFocus};
+use crate::ui::modal::{HoldFocus, Modal, OfferFocus, OutcomeFocus};
+use crate::ui::session::UsbGuardCli;
 use crate::ui::test_support::{
     candidate_state, device_offer, device_offer_for, hold, ready_state, report, rule_offer,
     session_rule_state, topology_state, unknown_state,
@@ -14,6 +15,77 @@ fn key(code: KeyCode) -> KeyEvent {
 
 fn press(app: &mut App, code: KeyCode) -> UiAction {
     app.handle_key(key(code))
+}
+
+#[test]
+fn shift_a_and_b_open_manual_permanent_warning_without_mutation_action() {
+    let mut app = App::new().with_usbguard_cli(UsbGuardCli::from_version("1.1.4"));
+    app.replace_state(ready_state());
+    let action = app.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::SHIFT));
+    assert_eq!(action, UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("permanent_warning"));
+    assert!(!app.operation_pending());
+    assert!(!app.awaiting_offer());
+    match app.modal().expect("warning modal") {
+        Modal::PermanentWarning(modal) => {
+            assert_eq!(modal.action, DeviceAction::Allow);
+            assert_eq!(modal.device_id, crate::domain::identity::DeviceId::new(1));
+            assert_eq!(modal.command.as_deref(), Some("usbguard allow-device -p 1"));
+        }
+        _ => panic!("expected permanent warning"),
+    }
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::None);
+    assert!(app.modal().is_none());
+
+    let mut app = App::new().with_usbguard_cli(UsbGuardCli::from_version("1.1.4"));
+    app.replace_state(ready_state());
+    assert_eq!(press(&mut app, KeyCode::Char('B')), UiAction::None);
+    match app.modal().expect("warning modal") {
+        Modal::PermanentWarning(modal) => {
+            assert_eq!(modal.action, DeviceAction::Block);
+            assert_eq!(modal.command.as_deref(), Some("usbguard block-device -p 1"));
+        }
+        _ => panic!("expected permanent warning"),
+    }
+}
+
+#[test]
+fn new_devices_after_initial_snapshot_pulse_then_expire() {
+    let t0 = Instant::now();
+    let mut app = App::new();
+    app.replace_state_at(ready_state(), t0);
+    assert!(!app.has_active_animation());
+    app.replace_state_at(topology_state(), t0 + Duration::from_millis(100));
+    assert!(app.has_active_animation());
+    assert_eq!(
+        app.device_animation_frame(crate::domain::identity::DeviceId::new(2)),
+        Some(0)
+    );
+    app.poll_timeouts(t0 + Duration::from_millis(250));
+    assert_eq!(
+        app.device_animation_frame(crate::domain::identity::DeviceId::new(2)),
+        Some(1)
+    );
+    assert!(app.poll_timeouts(t0 + Duration::from_millis(2000)));
+    assert!(!app.has_active_animation());
+    assert_eq!(
+        app.device_animation_frame(crate::domain::identity::DeviceId::new(2)),
+        None
+    );
+}
+
+#[test]
+fn permanent_warning_withholds_command_for_unverified_cli_version() {
+    let mut app = App::new().with_usbguard_cli(UsbGuardCli::from_version("1.1.3"));
+    app.replace_state(ready_state());
+    assert_eq!(press(&mut app, KeyCode::Char('A')), UiAction::None);
+    match app.modal().expect("warning modal") {
+        Modal::PermanentWarning(modal) => {
+            assert!(modal.command.is_none());
+            assert!(modal.cli.summary().contains("verified only for 1.1.4"));
+        }
+        _ => panic!("expected permanent warning"),
+    }
 }
 
 #[test]

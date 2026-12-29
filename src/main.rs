@@ -4,6 +4,7 @@ mod terminal;
 use std::process::ExitCode;
 
 use rusbguard_tui::security;
+use rusbguard_tui::tty_agent::AuthAgentMode;
 use rusbguard_tui::ui::ColorPolicy;
 use rusbguard_tui::ui::text::sanitize;
 
@@ -13,7 +14,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let raw_arguments: Vec<String> = std::env::args().skip(1).collect();
-    let (color_policy, arguments) = match parse_color_arguments(&raw_arguments) {
+    let options = match parse_arguments(&raw_arguments) {
         Ok(parsed) => parsed,
         Err(error) => {
             eprintln!("rusbguard-tui: {error}");
@@ -21,7 +22,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match arguments.first().map(String::as_str) {
+    match options.arguments.first().map(String::as_str) {
         Some("--version") => {
             println!("rusbguard-tui {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -42,7 +43,7 @@ fn main() -> ExitCode {
             print_help();
             ExitCode::FAILURE
         }
-        None => match terminal::run(color_policy) {
+        None => match terminal::run(options.color_policy, options.auth_agent) {
             Ok(terminal::RunOutcome::Completed) => ExitCode::SUCCESS,
             Ok(terminal::RunOutcome::Signal(signal)) => ExitCode::from(signal.exit_code()),
             Err(error) => {
@@ -65,17 +66,32 @@ fn print_help() {
          Color:\n\
            --color <auto|never|always|16|256|truecolor>\n\
            Also honors NO_COLOR and RUSBGUARD_TUI_COLOR.\n\n\
+         Polkit agent:\n\
+           --auth-agent <external|auto>\n\
+           auto (default): use the session agent, or on a local TTY without\n\
+           DISPLAY/WAYLAND_DISPLAY start a temporary pkttyagent for one\n\
+           confirmed mutation and restore the TUI.\n\
+           external: always rely on an existing desktop or external agent.\n\n\
          Run as a non-root user. Refuses effective UID 0. Requires the\n\
          org.usbguard1 D-Bus service and Polkit authorization for mutations.\n\
          Temporary allow/block requires explicit confirmation. Permanent\n\
-         device actions and existing-rule removal are disabled.",
+         device actions are manual only: Shift+A/Shift+B shows a warning\n\
+         and exact USBGuard CLI command. Existing-rule removal is limited\n\
+         to session-added rules.",
         env!("CARGO_PKG_VERSION")
     );
 }
 
-fn parse_color_arguments(args: &[String]) -> Result<(ColorPolicy, Vec<String>), String> {
-    let mut policy = ColorPolicy::from_env()?;
-    let mut remaining = Vec::new();
+struct ParsedArguments {
+    color_policy: ColorPolicy,
+    auth_agent: AuthAgentMode,
+    arguments: Vec<String>,
+}
+
+fn parse_arguments(args: &[String]) -> Result<ParsedArguments, String> {
+    let mut color_policy = ColorPolicy::from_env()?;
+    let mut auth_agent = AuthAgentMode::default();
+    let mut arguments = Vec::new();
     let mut index = 0;
     while index < args.len() {
         let argument = &args[index];
@@ -84,15 +100,27 @@ fn parse_color_arguments(args: &[String]) -> Result<(ColorPolicy, Vec<String>), 
             let value = args
                 .get(index)
                 .ok_or_else(|| "--color requires a mode value".to_owned())?;
-            policy = ColorPolicy::parse(value)?;
+            color_policy = ColorPolicy::parse(value)?;
         } else if let Some(value) = argument.strip_prefix("--color=") {
-            policy = ColorPolicy::parse(value)?;
+            color_policy = ColorPolicy::parse(value)?;
+        } else if argument == "--auth-agent" {
+            index += 1;
+            let value = args
+                .get(index)
+                .ok_or_else(|| "--auth-agent requires a mode value".to_owned())?;
+            auth_agent = AuthAgentMode::parse(value)?;
+        } else if let Some(value) = argument.strip_prefix("--auth-agent=") {
+            auth_agent = AuthAgentMode::parse(value)?;
         } else {
-            remaining.push(argument.clone());
+            arguments.push(argument.clone());
         }
         index += 1;
     }
-    Ok((policy, remaining))
+    Ok(ParsedArguments {
+        color_policy,
+        auth_agent,
+        arguments,
+    })
 }
 
 #[cfg(test)]
@@ -102,14 +130,27 @@ mod tests {
     #[test]
     fn color_arguments_are_parsed_without_consuming_commands() {
         let args = vec!["--color=never".to_owned(), "--probe".to_owned()];
-        let (policy, remaining) = parse_color_arguments(&args).expect("valid color arguments");
-        assert_eq!(policy, ColorPolicy::Never);
-        assert_eq!(remaining, vec!["--probe".to_owned()]);
-        let (policy, remaining) = parse_color_arguments(&["--color".to_owned(), "256".to_owned()])
+        let options = parse_arguments(&args).expect("valid color arguments");
+        assert_eq!(options.color_policy, ColorPolicy::Never);
+        assert_eq!(options.arguments, vec!["--probe".to_owned()]);
+        let options = parse_arguments(&["--color".to_owned(), "256".to_owned()])
             .expect("separate color value");
-        assert_eq!(policy, ColorPolicy::Ansi256);
-        assert!(remaining.is_empty());
-        assert!(parse_color_arguments(&["--color=invalid".to_owned()]).is_err());
-        assert!(parse_color_arguments(&["--color".to_owned()]).is_err());
+        assert_eq!(options.color_policy, ColorPolicy::Ansi256);
+        assert!(options.arguments.is_empty());
+        assert!(parse_arguments(&["--color=invalid".to_owned()]).is_err());
+        assert!(parse_arguments(&["--color".to_owned()]).is_err());
+    }
+
+    #[test]
+    fn auth_agent_defaults_to_auto_and_parses_both_modes() {
+        let options = parse_arguments(&[]).expect("default arguments");
+        assert_eq!(options.auth_agent, AuthAgentMode::Auto);
+        let options = parse_arguments(&["--auth-agent=auto".to_owned()]).expect("auto flag");
+        assert_eq!(options.auth_agent, AuthAgentMode::Auto);
+        let options = parse_arguments(&["--auth-agent".to_owned(), "external".to_owned()])
+            .expect("external flag");
+        assert_eq!(options.auth_agent, AuthAgentMode::External);
+        assert!(parse_arguments(&["--auth-agent=invalid".to_owned()]).is_err());
+        assert!(parse_arguments(&["--auth-agent".to_owned()]).is_err());
     }
 }
