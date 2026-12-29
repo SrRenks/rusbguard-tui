@@ -106,13 +106,15 @@ fn devices_table_and_details_show_placement_evidence() {
     assert!(table.contains("ext hub"));
     assert!(table.contains("root hub"));
     press(&mut app, KeyCode::Char('t'));
-    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Up);
     press(&mut app, KeyCode::Char('i'));
     let details = render_text(&app, 150, 60);
     assert!(details.contains("Placement: internal device on a direct port"));
     assert!(details.contains("USBGuard connect type hardwired"));
     assert!(details.contains("sysfs removable fixed"));
-    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Up);
+    press(&mut app, KeyCode::Up);
+    press(&mut app, KeyCode::Up);
     let details = render_text(&app, 150, 60);
     assert!(details.contains("Placement: external device on a direct port"));
     assert!(details.contains("USBGuard connect type hotplug"));
@@ -536,7 +538,7 @@ fn selection_is_preserved_when_earlier_devices_are_inserted() {
     let mut app = App::new();
     app.replace_state(ready_state());
     press(&mut app, KeyCode::Char('t'));
-    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Up);
     assert_eq!(app.selected_device(), 1);
     let mut expanded = ready_state();
     expanded.replace_devices(vec![
@@ -641,4 +643,43 @@ fn clearing_search_restores_tree_selection_and_filtered_keys_stay_visible() {
     press(&mut app, KeyCode::Esc);
     assert_eq!(app.topology_collapsed(), &collapsed);
     assert!(app.topology_selected_path().is_some());
+}
+
+#[test]
+fn devices_default_order_puts_external_top_and_internal_bottom() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let ordered: Vec<DeviceId> = app
+        .visible_devices()
+        .iter()
+        .map(|device| device.id)
+        .collect();
+    assert_eq!(
+        ordered,
+        vec![
+            DeviceId::new(3),
+            DeviceId::new(5),
+            DeviceId::new(4),
+            DeviceId::new(2),
+            DeviceId::new(1)
+        ]
+    );
+    press(&mut app, KeyCode::Char('t'));
+    let text = render_text(&app, 160, 45);
+    let row_position = |needle: &str| {
+        text.lines()
+            .position(|line| {
+                line.contains(needle) && (line.contains("allow") || line.contains("block"))
+            })
+            .unwrap_or_else(|| panic!("row not found: {needle}\n{text}"))
+    };
+    let stick = row_position("USB Stick");
+    let dock = row_position("USB Dock");
+    let child = row_position("Dock Keyboard");
+    let camera = row_position("Integrated Camera");
+    let root = row_position("Root Hub");
+    assert!(stick < child, "{text}");
+    assert!(child < dock, "{text}");
+    assert!(dock < camera, "{text}");
+    assert!(camera < root, "{text}");
 }

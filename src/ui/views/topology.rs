@@ -45,7 +45,8 @@ pub fn tree_rows(app: &App) -> Vec<TreeRow<'_>> {
         return rows;
     }
     let mut guides = Vec::new();
-    collect(&app.topology().roots, collapsed, &mut guides, &mut rows);
+    let roots: Vec<&TopologyNode> = app.topology().roots.iter().collect();
+    collect(app, &roots, collapsed, &mut guides, &mut rows);
     rows
 }
 
@@ -66,11 +67,12 @@ fn collect_filtered<'a>(
     let total = nodes.len();
     for (index, node) in nodes.iter().enumerate() {
         let node: &'a TopologyNode = node;
-        let children: Vec<&'a TopologyNode> = node
+        let mut children: Vec<&'a TopologyNode> = node
             .children
             .iter()
             .filter(|child| subtree_matches(app, child))
             .collect();
+        sort_nodes(app, &mut children);
         let has_children = !children.is_empty();
         let is_last = index + 1 == total;
         rows.push(TreeRow {
@@ -88,13 +90,16 @@ fn collect_filtered<'a>(
 }
 
 fn collect<'a>(
-    nodes: &'a [TopologyNode],
+    app: &App,
+    nodes: &[&'a TopologyNode],
     collapsed: &BTreeSet<String>,
     guides: &mut Vec<bool>,
     rows: &mut Vec<TreeRow<'a>>,
 ) {
+    let total = nodes.len();
     for (index, node) in nodes.iter().enumerate() {
-        let is_last = index + 1 == nodes.len();
+        let node: &'a TopologyNode = node;
+        let is_last = index + 1 == total;
         let has_children = node.has_children();
         let expanded = has_children && !collapsed.contains(&node.path);
         rows.push(TreeRow {
@@ -105,10 +110,29 @@ fn collect<'a>(
         });
         if expanded {
             guides.push(is_last);
-            collect(&node.children, collapsed, guides, rows);
+            let mut children: Vec<&'a TopologyNode> = node.children.iter().collect();
+            sort_nodes(app, &mut children);
+            collect(app, &children, collapsed, guides, rows);
             guides.pop();
         }
     }
+}
+
+fn sort_nodes(app: &App, nodes: &mut [&TopologyNode]) {
+    nodes.sort_by_key(|node| node_sort_rank(app, node));
+}
+
+fn node_sort_rank(app: &App, node: &TopologyNode) -> u8 {
+    let own = node
+        .device_id
+        .and_then(|id| app.state().device(id))
+        .map(|device| app.placement_for_device(device).sort_rank())
+        .unwrap_or_else(|| if node.kind.is_hub() { 3 } else { 2 });
+    node.children
+        .iter()
+        .map(|child| node_sort_rank(app, child))
+        .min()
+        .map_or(own, |child_rank| own.min(child_rank))
 }
 
 fn guide_prefix(guides: &[bool], is_last: bool, has_children: bool, expanded: bool) -> String {

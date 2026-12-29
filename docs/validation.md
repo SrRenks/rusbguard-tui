@@ -31,11 +31,11 @@ $ cargo metadata --locked --offline
 $ git diff --check
 ```
 
-Current suite: 246 executing tests plus 3 ignored PTY helper entry points.
+Current suite: 247 executing tests plus 3 ignored PTY helper entry points.
 
 | Area | Count | Coverage |
 | --- | --- | --- |
-| Library unit tests | 209 | Domain, placement, topology, engine, worker, UI state, search, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal and device animation |
+| Library unit tests | 210 | Domain, placement, topology, engine, worker, UI state, search, ordering, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal and device animation |
 | Binary unit tests | 5 | CLI flags and terminal behavior |
 | Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
 | Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |
@@ -65,6 +65,8 @@ release are retained under [evidence](evidence/index.md):
   full-screen redraw. Placement tests cover internal, external, hub/dock
   inheritance, missing ports and conflicting evidence; UI tests cover placement
   table/details and search filtering on every tab with privacy masking.
+  Events navigation order, filtered tree keys, clearing search selection and
+  external-first device ordering are covered by UI tests.
   Events navigation order, filtered tree keys and clearing search selection are
   covered by UI tests.
 

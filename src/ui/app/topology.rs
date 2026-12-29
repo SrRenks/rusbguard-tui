@@ -208,33 +208,10 @@ impl App {
     }
 
     pub(super) fn visible_paths(&self) -> Vec<String> {
-        if self.search_active() {
-            self.topology
-                .roots
-                .iter()
-                .flat_map(|node| self.filtered_paths(node))
-                .collect()
-        } else {
-            self.topology_visible()
-                .into_iter()
-                .map(|entry| entry.node.path.clone())
-                .collect()
-        }
-    }
-
-    fn filtered_paths(&self, node: &TopologyNode) -> Vec<String> {
-        let children: Vec<String> = node
-            .children
-            .iter()
-            .flat_map(|child| self.filtered_paths(child))
-            .collect();
-        if self.topology_node_search_matches(node) || !children.is_empty() {
-            let mut paths = vec![node.path.clone()];
-            paths.extend(children);
-            paths
-        } else {
-            Vec::new()
-        }
+        crate::ui::views::topology::tree_rows(self)
+            .into_iter()
+            .map(|row| row.node.path.clone())
+            .collect()
     }
 
     fn selected_visible_index(&self, visible: &[String]) -> Option<usize> {

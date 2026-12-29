@@ -49,6 +49,9 @@ until acknowledged.
   direct ports, external devices, and devices through a hub or dock, using
   USBGuard connect type, sysfs `removable`, and port-path evidence. Unknown
   evidence stays `unknown`.
+- Devices are ordered external first and internal last by default; unknown
+  exposure sits between them and root hubs come last in the flat list. Tree
+  siblings use the same ordering while root hubs stay as hierarchy roots.
 - Hub warnings explain downstream USBGuard devices; actions apply to the
   selected USB device only and are never recursive.
 - Read-only sysfs metadata is used after port path and VID:PID validation;
@@ -260,7 +263,7 @@ information.
 | [Getting started](docs/getting-started.md) | Build, install, first run, controls, Polkit, privacy |
 | [Architecture](docs/architecture.md) | Layers, D-Bus data flow, Devices tree/list, guarded mutation flow |
 | [Security model](docs/security.md) | Invariants, authorization, privacy, terminal safety, limits |
-| [Validation](docs/validation.md) | Automated checks, 246 tests, VM/host evidence, unverified cases |
+| [Validation](docs/validation.md) | Automated checks, 247 tests, VM/host evidence, unverified cases |
 | [Validation checklist](docs/validation-checklist.md) | Pre-completion checks for contributors |
 | [Packaging and release](docs/packaging.md) | Deterministic archive, Arch package, release procedure |
 | [Benchmarks](docs/benchmarks.md) | Startup, memory, CPU and size measurements |
@@ -281,7 +284,7 @@ $ cargo build --release --locked
 $ cargo build --release --locked --target x86_64-unknown-linux-musl
 ```
 
-Current suite: 246 executing tests plus 3 ignored PTY helper entry points. D-Bus
+Current suite: 247 executing tests plus 3 ignored PTY helper entry points. D-Bus
 contract tests start a private `dbus-daemon`; PTY tests require `/dev/ptmx`.
 `.github/workflows/ci.yml` runs the Rust checks on Rust 1.89.0.
 

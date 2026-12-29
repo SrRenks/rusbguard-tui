@@ -96,6 +96,9 @@ matching nodes and ancestors; list, Events and Rules navigation skips hidden
 rows. Rule and Events matching uses masked display text unless reveal is
 active. Search never sends a worker command or changes authorization state.
 
+Flat lists sort by placement rank; tree collection sorts siblings by the same
+rank while preserving root hubs as hierarchy roots.
+
 ## Guarded mutations
 
 Every temporary allow or block follows the same path:
