@@ -63,10 +63,11 @@ table, keeping its ID, status color, VID:PID, port, reject and details fields.
 Select a row to inspect it in the details pane, press `t` for the flat device
 list, and press `t` again to return to the tree.
 
-Tree and path views use ASCII connectors (`|-`, `` `- ``, `|`), `[+]`/`[-]`
+Tree views use box-drawing connectors (`├──`, `└──`, `│`) with `[+]`/`[-]`
 fold markers and a muted `[hub]` tag for hubs and docks. Row selection uses
 `>`. Newly plugged devices pulse their label style for about 1.8 seconds so
-arrivals are easy to notice. Placeholder rows are muted.
+arrivals are easy to notice. Placeholder rows are muted. Deep or narrow
+layouts use the compact path table.
 
 ## Controls
 

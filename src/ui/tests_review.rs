@@ -65,8 +65,8 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     assert!(text.contains("Status"));
     assert!(text.contains("VID:PID"));
     assert!(text.contains("Reject"));
-    assert!(text.contains("|- "), "{text}");
-    assert!(text.contains("`- "), "{text}");
+    assert!(text.contains("├── "), "{text}");
+    assert!(text.contains("└── "), "{text}");
     assert!(text.contains("[hub]"), "{text}");
     assert!(!text.contains("■"));
     assert!(!text.contains("▼"));
@@ -75,7 +75,7 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     assert!(!text.contains("♦"));
     assert!(!text.contains("•"));
     assert!(!text.contains("○"));
-    assert!(text.contains("|  "), "{text}");
+    assert!(text.contains("│   "), "{text}");
     assert!(text.contains("Synthetic USB Hub"));
     assert!(text.contains("composite device"));
     assert!(text.contains("Synthetic Receiver Vendor"));
@@ -161,8 +161,8 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert_eq!(app.device_view(), DeviceView::Tree);
     let tree = render_text(&app, 120, 30);
     assert!(tree.contains("Devices (6) | tree"));
-    assert!(tree.contains("|- "));
-    assert!(tree.contains("`- "));
+    assert!(tree.contains("├── "));
+    assert!(tree.contains("└── "));
     assert!(tree.contains("ID"));
     assert!(tree.contains("Reject"));
     assert!(tree.contains("Synthetic Hub"), "{tree}");
@@ -173,7 +173,7 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert!(list.contains("ID"));
     assert!(list.contains("Reject"));
     assert!(!list.contains("Devices (6) | tree"));
-    assert!(!list.contains("|- "));
+    assert!(!list.contains("├── "));
     press(&mut app, KeyCode::Char('t'));
     assert_eq!(app.device_view(), DeviceView::Tree);
     let back = render_text(&app, 120, 30);

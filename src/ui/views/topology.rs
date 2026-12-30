@@ -5,7 +5,7 @@ use crate::domain::topology::TopologyNodeKind;
 use crate::ui::app::App;
 
 const MAX_TREE_DEPTH: usize = 4;
-const TREE_INDENT_WIDTH: u16 = 3;
+const TREE_INDENT_WIDTH: u16 = 4;
 const TREE_MIN_LABEL_WIDTH: u16 = 24;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,9 +125,9 @@ fn collect<'a>(
 fn guide_prefix(guides: &[bool], is_last: bool, has_children: bool, expanded: bool) -> String {
     let mut prefix = String::new();
     for &ancestor_is_last in guides {
-        prefix.push_str(if ancestor_is_last { "   " } else { "|  " });
+        prefix.push_str(if ancestor_is_last { "    " } else { "│   " });
     }
-    prefix.push_str(if is_last { "`- " } else { "|- " });
+    prefix.push_str(if is_last { "└── " } else { "├── " });
     if has_children {
         prefix.push_str(if expanded { "[-] " } else { "[+] " });
     }
@@ -165,9 +165,9 @@ mod tests {
 
     #[test]
     fn guide_prefix_uses_tree_connectors_and_fold_markers() {
-        assert_eq!(guide_prefix(&[], false, true, true), "|- [-] ");
-        assert_eq!(guide_prefix(&[false], true, false, false), "|  `- ");
-        assert_eq!(guide_prefix(&[true], false, true, false), "   |- [+] ");
+        assert_eq!(guide_prefix(&[], false, true, true), "├── [-] ");
+        assert_eq!(guide_prefix(&[false], true, false, false), "│   └── ");
+        assert_eq!(guide_prefix(&[true], false, true, false), "    ├── [+] ");
         assert_eq!(node_tag(TopologyNodeKind::RootHub), "");
         assert_eq!(node_tag(TopologyNodeKind::Hub), " [hub]");
         assert_eq!(node_tag(TopologyNodeKind::Device), "");

@@ -9,6 +9,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Search now renders as an inline footer bar while the active view stays visible and updates live as you type.
 - Placement colors use higher-contrast bold Green for `E` external and bold Magenta for `I` internal; unknown is bold Yellow and root hub stays muted.
+- Topology views use box-drawing tree connectors (`├──`, `└──`, `│`) with `[+]`/`[-]` folds, `[hub]` tags and `>` selection.
 
 ## [0.6.0] - 2026-12-30
 
