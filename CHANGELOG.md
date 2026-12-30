@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Expanded the semantic color hierarchy across Device details, Events, Rules and Diagnostics: cyan field labels and bold cyan section/table headers, default text for info content, green for allow/fresh/insert/session values, yellow for unknown/pending/stale/removal/temporary values, red for block/reject/errors/revealed data, magenta for internal placement, and dim text for masked, missing or secondary values.
+
 ## [0.7.2] - 2026-12-30
 
 ### Changed

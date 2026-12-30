@@ -2,9 +2,11 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Rect};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
+use crate::domain::rule::RulePersistence;
 use crate::ui::app::App;
 use crate::ui::privacy::masked_text;
 use crate::ui::text::sanitize;
+use crate::ui::theme::Theme;
 use crate::ui::views::{panel, policy_target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -51,32 +53,48 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     }
 
     let compact = area.width < 60;
+    let theme = app.theme();
+    let reveal = app.reveal_sensitive();
     let rows = rules.iter().map(|rule| {
         let target = rule.target.map(policy_target_text).unwrap_or("unknown");
+        let target_style = theme.policy_target(rule.target);
         let persistence = rule.persistence.as_str();
+        let persistence_style = persistence_style(theme, rule.persistence);
         let provenance = if rule.is_session_added() {
             "session"
         } else {
             "unknown"
         };
-        let rule_text = if app.reveal_sensitive() {
+        let provenance_style = if rule.is_session_added() {
+            theme.accent()
+        } else {
+            theme.muted()
+        };
+        let rule_text = if reveal {
             sanitize(&rule.raw_text, 180)
         } else {
             masked_text(&rule.raw_text, 180)
         };
+        let rule_style = if rule.parse_error.is_some() {
+            theme.warning()
+        } else if reveal {
+            theme.base()
+        } else {
+            theme.muted()
+        };
         if compact {
             Row::new(vec![
-                Cell::from(rule.id.to_string()),
-                Cell::from(target),
-                Cell::from(rule_text),
+                Cell::from(rule.id.to_string()).style(theme.muted()),
+                Cell::from(target).style(target_style),
+                Cell::from(rule_text).style(rule_style),
             ])
         } else {
             Row::new(vec![
-                Cell::from(rule.id.to_string()),
-                Cell::from(target),
-                Cell::from(persistence),
-                Cell::from(provenance),
-                Cell::from(rule_text),
+                Cell::from(rule.id.to_string()).style(theme.muted()),
+                Cell::from(target).style(target_style),
+                Cell::from(persistence).style(persistence_style),
+                Cell::from(provenance).style(provenance_style),
+                Cell::from(rule_text).style(rule_style),
             ])
         }
     });
@@ -109,4 +127,12 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(app.selected_visible_rule_index());
     frame.render_stateful_widget(table, area, &mut state);
+}
+
+fn persistence_style(theme: Theme, persistence: RulePersistence) -> ratatui::style::Style {
+    match persistence {
+        RulePersistence::Temporary => theme.warning(),
+        RulePersistence::Permanent => theme.success(),
+        RulePersistence::Unknown => theme.muted(),
+    }
 }

@@ -10,6 +10,7 @@ use ratatui::style::{Color, Modifier, Style};
 
 use crate::domain::device::AuthorizationTarget;
 use crate::domain::placement::PlacementExposure;
+use crate::domain::rule_syntax::PolicyTarget;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColorMode {
@@ -103,11 +104,24 @@ impl Theme {
     }
 
     pub const fn heading(self) -> Style {
-        Style::new().add_modifier(Modifier::BOLD)
+        self.strong_semantic(Color::Cyan)
     }
 
     pub const fn field_label(self) -> Style {
-        Style::new().add_modifier(Modifier::DIM)
+        self.label()
+    }
+
+    pub const fn label(self) -> Style {
+        match self.mode {
+            ColorMode::None => Style::new().add_modifier(Modifier::DIM),
+            ColorMode::Ansi16 | ColorMode::Ansi256 | ColorMode::TrueColor => {
+                Style::new().fg(Color::Cyan)
+            }
+        }
+    }
+
+    pub const fn section(self) -> Style {
+        self.strong_semantic(Color::Cyan)
     }
 
     pub fn selection(self) -> Style {
@@ -143,6 +157,23 @@ impl Theme {
         }
     }
 
+    pub const fn policy_target(self, target: Option<PolicyTarget>) -> Style {
+        match target {
+            Some(PolicyTarget::Allow) => self.success(),
+            Some(PolicyTarget::Block | PolicyTarget::Reject) => self.danger(),
+            Some(PolicyTarget::Match | PolicyTarget::Device) => self.accent(),
+            None => self.warning(),
+        }
+    }
+
+    pub const fn freshness(self, fresh: bool) -> Style {
+        if fresh {
+            self.success()
+        } else {
+            self.warning()
+        }
+    }
+
     pub const fn placement(self, exposure: PlacementExposure) -> Style {
         match exposure {
             PlacementExposure::External => self.strong_semantic(Color::Green),
@@ -153,7 +184,7 @@ impl Theme {
     }
 
     pub const fn help_section(self) -> Style {
-        self.strong_semantic(Color::Cyan)
+        self.section()
     }
 
     pub const fn help_key(self) -> Style {
