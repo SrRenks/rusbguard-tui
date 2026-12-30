@@ -116,17 +116,27 @@ fn no_color_theme_uses_modifiers_only_and_semantic_color_uses_ansi_names() {
     assert!(!matches!(ansi.success().fg, Some(Color::Rgb(_, _, _))));
     assert_eq!(
         ansi.placement(PlacementExposure::External).fg,
-        Some(Color::Cyan)
+        Some(Color::Green)
     );
     assert_eq!(
         ansi.placement(PlacementExposure::Internal).fg,
-        Some(Color::Blue)
+        Some(Color::Magenta)
     );
     assert_eq!(
         ansi.placement(PlacementExposure::Unknown).fg,
         Some(Color::Yellow)
     );
     assert!(ansi.placement(PlacementExposure::RootHub).fg.is_none());
+    assert!(
+        ansi.placement(PlacementExposure::External)
+            .add_modifier
+            .contains(Modifier::BOLD)
+    );
+    assert!(
+        ansi.placement(PlacementExposure::Internal)
+            .add_modifier
+            .contains(Modifier::BOLD)
+    );
     assert!(
         none.placement(PlacementExposure::External)
             .add_modifier
