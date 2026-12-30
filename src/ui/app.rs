@@ -12,6 +12,7 @@ use crate::domain::topology::Topology;
 use crate::ui::filter::DeviceFilterState;
 use crate::ui::modal::{HelpModal, Modal};
 use crate::ui::session::{SessionEnvironment, UsbGuardCli};
+use crate::ui::tab_filter::{EventFilterState, RuleFilterState};
 use crate::ui::theme::Theme;
 
 pub(crate) const DEVICE_ANIMATION_DURATION: Duration = Duration::from_millis(1800);
@@ -114,6 +115,8 @@ pub struct App {
     now: Instant,
     search_query: String,
     device_filter: DeviceFilterState,
+    event_filter: EventFilterState,
+    rule_filter: RuleFilterState,
 }
 
 impl std::fmt::Debug for App {
@@ -167,6 +170,8 @@ impl App {
             now: Instant::now(),
             search_query: String::new(),
             device_filter: DeviceFilterState::default(),
+            event_filter: EventFilterState::default(),
+            rule_filter: RuleFilterState::default(),
         }
     }
 
@@ -449,6 +454,14 @@ impl App {
                 self.open_device_filter();
                 UiAction::None
             }
+            KeyCode::Char('f') if self.tab == Tab::Events => {
+                self.open_event_filter();
+                UiAction::None
+            }
+            KeyCode::Char('f') if self.tab == Tab::Rules => {
+                self.open_rule_filter();
+                UiAction::None
+            }
             KeyCode::Char('o') if self.tab == Tab::Devices => {
                 self.toggle_placement_order();
                 UiAction::None
@@ -532,6 +545,14 @@ impl App {
                 self.clear_device_filters();
                 UiAction::None
             }
+            KeyCode::Esc if self.tab == Tab::Events && self.event_filters_active() => {
+                self.clear_event_filters();
+                UiAction::None
+            }
+            KeyCode::Esc if self.tab == Tab::Rules && self.rule_filters_active() => {
+                self.clear_rule_filters();
+                UiAction::None
+            }
             KeyCode::Esc => {
                 self.show_inspector = false;
                 self.inspector_scroll = 0;
@@ -597,7 +618,9 @@ impl App {
                 Modal::Help(_)
                 | Modal::PermanentWarning(_)
                 | Modal::Search(_)
-                | Modal::DeviceFilter(_),
+                | Modal::DeviceFilter(_)
+                | Modal::EventFilter(_)
+                | Modal::RuleFilter(_),
             ) => false,
             None => self.tab == Tab::Diagnostics,
         }
@@ -677,6 +700,7 @@ mod device_filter;
 mod events;
 mod keys;
 mod search;
+mod tab_filters;
 #[cfg(test)]
 mod tests;
 mod topology;

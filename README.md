@@ -95,6 +95,9 @@ until acknowledged.
   columns. `o` toggles external-first/internal-first placement order and `c`
   cycles Auto/Compact/Wide columns. Filters combine with `/` search, and tree
   context ancestors are dimmed.
+- Events and Rules column filters: `f` on Events filters kind, target, device
+  presence and rule presence; `f` on Rules filters target, persistence,
+  provenance and parse status. Both show live match counts and clear with Esc.
 - Event history reports signal gaps and dropped rows.
 - Diagnostics reports Polkit guidance, display variables, TTY, SSH, tmux,
   `TERM` and `pkttyagent` availability without claiming an agent is running.
@@ -203,7 +206,7 @@ then, use the verified GitHub release package or build from source.
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
 | `/` | Open search; filters Devices, Events, Rules and Diagnostics |
-| `f` | Devices: open column filter modal (filters, sort, direction, columns) |
+| `f` | Devices/Events/Rules: open the column filter modal for the active tab |
 | `o` | Devices: toggle external-first/internal-first placement order |
 | `c` | Devices: cycle Auto/Compact/Wide column presets |
 | `x` | Rules: request removal of a session-added rule |

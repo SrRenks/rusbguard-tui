@@ -8,6 +8,7 @@ use crate::domain::identity::DeviceId;
 use crate::domain::state::ReadOnlyState;
 use crate::ui::filter::DeviceFilterModal;
 use crate::ui::session::UsbGuardCli;
+use crate::ui::tab_filter::{EventFilterState, RuleFilterState};
 use crate::ui::text::sanitize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,6 +235,8 @@ pub enum Modal {
     PermanentWarning(PermanentWarningModal),
     Search(SearchModal),
     DeviceFilter(DeviceFilterModal),
+    EventFilter(EventFilterModal),
+    RuleFilter(RuleFilterModal),
 }
 
 #[derive(Debug, Default)]
@@ -244,6 +247,54 @@ pub struct HelpModal {
 #[derive(Debug)]
 pub struct SearchModal {
     pub previous: String,
+}
+
+#[derive(Debug)]
+pub struct EventFilterModal {
+    pub draft: EventFilterState,
+    pub row: usize,
+}
+
+impl EventFilterModal {
+    pub fn new(draft: EventFilterState) -> Self {
+        Self { draft, row: 0 }
+    }
+
+    pub fn move_row(&mut self, delta: isize) {
+        self.row = (self.row as isize + delta).rem_euclid(EventFilterState::ROWS as isize) as usize;
+    }
+
+    pub fn cycle_value(&mut self, delta: isize) {
+        self.draft.cycle_row(self.row, delta);
+    }
+
+    pub fn clear(&mut self) {
+        self.draft.clear_all();
+    }
+}
+
+#[derive(Debug)]
+pub struct RuleFilterModal {
+    pub draft: RuleFilterState,
+    pub row: usize,
+}
+
+impl RuleFilterModal {
+    pub fn new(draft: RuleFilterState) -> Self {
+        Self { draft, row: 0 }
+    }
+
+    pub fn move_row(&mut self, delta: isize) {
+        self.row = (self.row as isize + delta).rem_euclid(RuleFilterState::ROWS as isize) as usize;
+    }
+
+    pub fn cycle_value(&mut self, delta: isize) {
+        self.draft.cycle_row(self.row, delta);
+    }
+
+    pub fn clear(&mut self) {
+        self.draft.clear_all();
+    }
 }
 
 impl SearchModal {
@@ -315,6 +366,8 @@ impl Modal {
             Modal::PermanentWarning(_) => "permanent_warning",
             Modal::Search(_) => "search",
             Modal::DeviceFilter(_) => "device_filter",
+            Modal::EventFilter(_) => "event_filter",
+            Modal::RuleFilter(_) => "rule_filter",
         }
     }
 
@@ -327,6 +380,8 @@ impl Modal {
             Modal::PermanentWarning(modal) => modal.scroll_by(delta),
             Modal::Search(_) => {}
             Modal::DeviceFilter(_) => {}
+            Modal::EventFilter(_) => {}
+            Modal::RuleFilter(_) => {}
         }
     }
 }

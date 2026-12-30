@@ -15,12 +15,18 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         String::new()
     };
-    let title = if app.search_active() {
+    let filter_suffix = app
+        .rule_filter_summary()
+        .map(|summary| format!(" | {summary}"))
+        .unwrap_or_default();
+    let filtering = app.search_active() || app.rule_filters_active();
+    let title = if filtering {
         format!(
-            " Rules ({}/{}){} | existing persistence: unknown ",
+            " Rules ({}/{}){}{} | existing persistence: unknown ",
             rules.len(),
             state.rules().len(),
-            search_suffix
+            search_suffix,
+            filter_suffix
         )
     } else {
         format!(
@@ -31,6 +37,8 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     if rules.is_empty() {
         let message = if app.search_active() {
             "No rules match search."
+        } else if app.rule_filters_active() {
+            "No rules match the active filter."
         } else if state.rules_are_fresh() {
             "No policy rules reported."
         } else {

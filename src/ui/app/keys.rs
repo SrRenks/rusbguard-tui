@@ -4,6 +4,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::domain::action_guard::MutationHold;
 use crate::ui::filter::DeviceFilterModal;
+use crate::ui::modal::{EventFilterModal, RuleFilterModal};
 use crate::ui::modal::{
     HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
     PermanentWarningModal, SearchModal, offer_context,
@@ -32,6 +33,8 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::PermanentWarning(modal) => handle_permanent_warning_modal(app, modal, key),
         Modal::Search(_) => UiAction::None,
         Modal::DeviceFilter(modal) => handle_device_filter_modal(app, modal, key),
+        Modal::EventFilter(modal) => handle_event_filter_modal(app, modal, key),
+        Modal::RuleFilter(modal) => handle_rule_filter_modal(app, modal, key),
         Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
@@ -90,6 +93,88 @@ fn handle_device_filter_modal(
         }
         _ => {
             app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+    }
+}
+
+fn handle_event_filter_modal(
+    app: &mut App,
+    mut modal: EventFilterModal,
+    key: KeyEvent,
+) -> UiAction {
+    match key.code {
+        KeyCode::Esc => UiAction::None,
+        KeyCode::Enter => {
+            app.set_event_filter(modal.draft);
+            UiAction::None
+        }
+        KeyCode::Up | KeyCode::Char('k') => {
+            modal.move_row(-1);
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            modal.move_row(1);
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Left | KeyCode::Char('h') => {
+            modal.cycle_value(-1);
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Char('l') => {
+            modal.cycle_value(1);
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Char('c' | 'C') => {
+            modal.clear();
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+        _ => {
+            app.modal = Some(Modal::EventFilter(modal));
+            UiAction::None
+        }
+    }
+}
+
+fn handle_rule_filter_modal(app: &mut App, mut modal: RuleFilterModal, key: KeyEvent) -> UiAction {
+    match key.code {
+        KeyCode::Esc => UiAction::None,
+        KeyCode::Enter => {
+            app.set_rule_filter(modal.draft);
+            UiAction::None
+        }
+        KeyCode::Up | KeyCode::Char('k') => {
+            modal.move_row(-1);
+            app.modal = Some(Modal::RuleFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            modal.move_row(1);
+            app.modal = Some(Modal::RuleFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Left | KeyCode::Char('h') => {
+            modal.cycle_value(-1);
+            app.modal = Some(Modal::RuleFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Char('l') => {
+            modal.cycle_value(1);
+            app.modal = Some(Modal::RuleFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Char('c' | 'C') => {
+            modal.clear();
+            app.modal = Some(Modal::RuleFilter(modal));
+            UiAction::None
+        }
+        _ => {
+            app.modal = Some(Modal::RuleFilter(modal));
             UiAction::None
         }
     }

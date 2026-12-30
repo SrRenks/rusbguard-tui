@@ -6,6 +6,7 @@ use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::ui::app::App;
 use crate::ui::filter::DeviceFilterModal;
+use crate::ui::modal::{EventFilterModal, RuleFilterModal};
 use crate::ui::modal::{
     HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal, SearchModal,
 };
@@ -18,6 +19,7 @@ mod device_filter;
 mod offer;
 mod permanent;
 mod result;
+mod tab_filter;
 
 pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
     match modal {
@@ -28,7 +30,21 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::PermanentWarning(warning) => render_permanent_warning(frame, app, warning, area),
         Modal::Search(search) => render_search(frame, app, search, area),
         Modal::DeviceFilter(filter) => render_device_filter(frame, app, filter, area),
+        Modal::EventFilter(filter) => render_event_filter(frame, app, filter, area),
+        Modal::RuleFilter(filter) => render_rule_filter(frame, app, filter, area),
     }
+}
+
+fn render_event_filter(frame: &mut Frame, app: &App, modal: &EventFilterModal, area: Rect) {
+    let lines = tab_filter::event_filter_lines(app, modal);
+    let footer = tab_filter::filter_footer("Event");
+    render_panel(frame, area, " Filter Events ", lines, footer, 0);
+}
+
+fn render_rule_filter(frame: &mut Frame, app: &App, modal: &RuleFilterModal, area: Rect) {
+    let lines = tab_filter::rule_filter_lines(app, modal);
+    let footer = tab_filter::filter_footer("Rule");
+    render_panel(frame, area, " Filter Rules ", lines, footer, 0);
 }
 
 fn render_device_filter(frame: &mut Frame, app: &App, modal: &DeviceFilterModal, area: Rect) {
@@ -161,6 +177,9 @@ fn help_lines() -> Vec<Line<'static>> {
         Line::from("Place column: E external | I internal | R root hub | ? unknown."),
         Line::from(
             "Devices: f filter modal, o toggle E/I order, c cycle Auto/Compact/Wide columns.",
+        ),
+        Line::from(
+            "Events: f filter by kind, target, device presence and rule presence. Rules: f filter by target, persistence, provenance and parse status.",
         ),
         Line::from("h: review mutation hold. ?: help."),
         Line::from(

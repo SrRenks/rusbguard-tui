@@ -3,7 +3,7 @@
 use crate::domain::device::AuthorizationTarget;
 use crate::domain::placement::PlacementExposure;
 
-fn cycle_values<T: Copy + PartialEq>(values: &[T], current: T, delta: isize) -> T {
+pub(crate) fn cycle_values<T: Copy + PartialEq>(values: &[T], current: T, delta: isize) -> T {
     let Some(position) = values.iter().position(|value| *value == current) else {
         return values[0];
     };

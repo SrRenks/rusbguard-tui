@@ -28,6 +28,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Device filters and sorting | Implemented: `f` column filters, sort fields, direction, live counts, `o` order toggle and `c` column presets |
 | Responsive Devices layout | Implemented: landscape side split, vertical bottom Inspector, narrow table-only |
 | Global search | Implemented with `/` across Devices, Events, Rules and Diagnostics |
+| Events and Rules filters | Implemented on `f` with live match counts and column-based values |
 | Devices flat list | Implemented via `t` toggle |
 | Session-only rule removal | Implemented; existing daemon rules remain protected |
 | Permanent device actions | Automatic mutation disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md); Shift+A/B shows a read-only warning and version-gated CLI command |

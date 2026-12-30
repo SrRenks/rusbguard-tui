@@ -109,6 +109,11 @@ context are marked and rendered muted. Sorting applies to flat lists and tree
 siblings. These controls are UI-only and never send commands or alter
 authorization.
 
+`ui::tab_filter` holds Events and Rules column filter state with their modal
+types in `ui::modal`. Events filter by kind, target, device presence and rule
+presence; Rules filter by target, persistence, provenance and parse status.
+Filters combine with `/` search and only affect visible rows and selection.
+
 ## Guarded mutations
 
 Every temporary allow or block follows the same path:

@@ -172,8 +172,8 @@ fn context_keys(app: &App) -> Line<'static> {
             Tab::Devices => {
                 "a allow | b block | Shift+A/B manual permanent | Enter/i details | t tree | v reveal | / search | f filter | o order | c columns | ? help"
             }
-            Tab::Events => "PgUp/PgDn scroll | v reveal | / search | ? help",
-            Tab::Rules => "x remove | v reveal | / search | ? help",
+            Tab::Events => "PgUp/PgDn scroll | v reveal | / search | f filter | ? help",
+            Tab::Rules => "x remove | v reveal | / search | f filter | ? help",
             Tab::Diagnostics => "v reveal | / search | ? help",
         }
     };
