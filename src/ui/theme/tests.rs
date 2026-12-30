@@ -100,6 +100,10 @@ fn no_color_theme_uses_modifiers_only_and_semantic_color_uses_ansi_names() {
         none.warning(),
         none.danger(),
         none.target(Some(AuthorizationTarget::Allow)),
+        none.heading(),
+        none.section(),
+        none.freshness(true),
+        none.freshness(false),
     ] {
         assert!(style.fg.is_none());
         assert!(style.bg.is_none());
@@ -111,6 +115,31 @@ fn no_color_theme_uses_modifiers_only_and_semantic_color_uses_ansi_names() {
     assert_eq!(ansi.warning().fg, Some(Color::Yellow));
     assert_eq!(ansi.danger().fg, Some(Color::Red));
     assert_eq!(ansi.accent().fg, Some(Color::Cyan));
+    assert_eq!(ansi.heading().fg, Some(Color::Cyan));
+    assert!(ansi.heading().add_modifier.contains(Modifier::BOLD));
+    assert_eq!(ansi.section().fg, Some(Color::Cyan));
+    assert_eq!(ansi.field_label().fg, Some(Color::Cyan));
+    assert_eq!(ansi.label().fg, Some(Color::Cyan));
+    assert_eq!(ansi.freshness(true).fg, Some(Color::Green));
+    assert_eq!(ansi.freshness(false).fg, Some(Color::Yellow));
+    assert_eq!(
+        ansi.policy_target(Some(crate::domain::rule_syntax::PolicyTarget::Allow))
+            .fg,
+        Some(Color::Green)
+    );
+    assert_eq!(
+        ansi.policy_target(Some(crate::domain::rule_syntax::PolicyTarget::Reject))
+            .fg,
+        Some(Color::Red)
+    );
+    assert_eq!(
+        ansi.policy_target(Some(crate::domain::rule_syntax::PolicyTarget::Match))
+            .fg,
+        Some(Color::Cyan)
+    );
+    assert_eq!(ansi.policy_target(None).fg, Some(Color::Yellow));
+    assert_eq!(none.field_label().fg, None);
+    assert!(none.field_label().add_modifier.contains(Modifier::DIM));
     assert!(ansi.selection().fg.is_none());
     assert!(ansi.selection().add_modifier.contains(Modifier::REVERSED));
     assert!(!matches!(ansi.success().fg, Some(Color::Rgb(_, _, _))));

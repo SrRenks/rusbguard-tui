@@ -1,11 +1,14 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::text::Line;
+use ratatui::style::Style;
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Paragraph, Row, Table, TableState};
 
 use crate::domain::EventRecord;
+use crate::domain::state::EventKind;
 use crate::ui::app::App;
 use crate::ui::privacy::display_text;
+use crate::ui::theme::Theme;
 use crate::ui::views::{panel, target_text};
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -72,6 +75,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
 
     let reveal = app.reveal_sensitive();
     let compact = area.width < 60;
+    let theme = app.theme();
     let rows = events.iter().map(|event| {
         let device = match (event.device_id, &event.device_label) {
             (Some(id), Some(label)) => {
@@ -80,11 +84,16 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             (Some(id), None) => format!("#{id}"),
             (None, _) => "-".to_owned(),
         };
-        let change = change_text(event);
+        let change = change_line(theme, event);
         let rule_id = event
             .rule_id
             .map(|id| id.to_string())
             .unwrap_or_else(|| "-".to_owned());
+        let rule_style = if event.rule_id.is_some() {
+            theme.accent()
+        } else {
+            theme.muted()
+        };
         let detail = event
             .detail
             .as_deref()
@@ -92,18 +101,18 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             .unwrap_or_default();
         if compact {
             Row::new(vec![
-                Cell::from(event.kind.as_str()),
+                Cell::from(event.kind.as_str()).style(event_kind_style(theme, event.kind)),
                 Cell::from(device),
                 Cell::from(change),
             ])
         } else {
             Row::new(vec![
-                Cell::from(event.sequence.to_string()),
-                Cell::from(event.kind.as_str()),
+                Cell::from(event.sequence.to_string()).style(theme.muted()),
+                Cell::from(event.kind.as_str()).style(event_kind_style(theme, event.kind)),
                 Cell::from(device),
                 Cell::from(change),
-                Cell::from(rule_id),
-                Cell::from(detail),
+                Cell::from(rule_id).style(rule_style),
+                Cell::from(detail).style(theme.muted()),
             ])
         }
     });
@@ -142,13 +151,51 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_stateful_widget(table, table_area, &mut state);
 }
 
-pub(crate) fn change_text(event: &EventRecord) -> String {
+pub(crate) fn change_line(theme: Theme, event: &EventRecord) -> Line<'static> {
+    let mut spans = Vec::new();
     match (event.old_target, event.new_target) {
         (Some(old), Some(new)) => {
-            format!("{} -> {}", target_text(Some(old)), target_text(Some(new)))
+            spans.push(Span::styled(
+                target_text(Some(old)).to_owned(),
+                theme.target(Some(old)),
+            ));
+            spans.push(Span::styled(" -> ", theme.muted()));
+            spans.push(Span::styled(
+                target_text(Some(new)).to_owned(),
+                theme.target(Some(new)),
+            ));
         }
-        (None, Some(new)) => format!("-> {}", target_text(Some(new))),
-        (Some(old), None) => format!("{} ->", target_text(Some(old))),
-        (None, None) => "-".to_owned(),
+        (None, Some(new)) => {
+            spans.push(Span::styled("-> ", theme.muted()));
+            spans.push(Span::styled(
+                target_text(Some(new)).to_owned(),
+                theme.target(Some(new)),
+            ));
+        }
+        (Some(old), None) => {
+            spans.push(Span::styled(
+                target_text(Some(old)).to_owned(),
+                theme.target(Some(old)),
+            ));
+            spans.push(Span::styled(" ->", theme.muted()));
+        }
+        (None, None) => spans.push(Span::styled("-", theme.muted())),
+    }
+    Line::from(spans)
+}
+
+pub(crate) fn event_kind_style(theme: Theme, kind: EventKind) -> Style {
+    match kind {
+        EventKind::Present => theme.muted(),
+        EventKind::Insert | EventKind::PolicyApplied => theme.success(),
+        EventKind::Update | EventKind::PolicyChanged | EventKind::ParameterChanged => {
+            theme.accent()
+        }
+        EventKind::Remove => theme.warning(),
+        EventKind::Exception
+        | EventKind::SubscriptionLost
+        | EventKind::ProtocolError
+        | EventKind::ServiceOwnerChanged
+        | EventKind::SignalGap => theme.danger(),
     }
 }

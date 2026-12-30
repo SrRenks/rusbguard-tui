@@ -128,6 +128,9 @@ until acknowledged.
   placement alongside identity and target details.
 - Semantic terminal colors with `NO_COLOR`, ANSI, 256 and truecolor detection;
   `--color` and `RUSBGUARD_TUI_COLOR` overrides; focus does not rely on color.
+  Cyan labels/headers, default info values, green success/allow/fresh, yellow
+  warning/unknown/pending, red danger/block/reject/errors and dim masked or
+  missing values apply across Device details, Events, Rules and Diagnostics.
 - Event-driven redraws with one-second refresh only for clock-bearing views.
 - Terminal state is restored on normal exit, errors, resize, panic and external
   SIGTERM, SIGHUP or SIGINT.

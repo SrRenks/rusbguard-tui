@@ -1,12 +1,15 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
+use crate::domain::rule_syntax::PolicyTarget;
 use crate::domain::state::ConnectionStatus;
 use crate::ui::app::App;
 use crate::ui::privacy::display_text;
 use crate::ui::text::{format_age, sanitize};
+use crate::ui::theme::Theme;
 use crate::ui::views::panel;
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -33,6 +36,16 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             )
         }
     };
+    let reject_style = match state.reject_analysis() {
+        None => theme_for(app).warning(),
+        Some(analysis)
+            if !analysis.failed_rule_ids.is_empty()
+                || !analysis.unparseable_rule_ids.is_empty() =>
+        {
+            theme_for(app).warning()
+        }
+        Some(_) => theme_for(app).success(),
+    };
     let hold = match app.hold() {
         Some(hold) => format!(
             "active operation #{} (reconciled: {})",
@@ -40,6 +53,16 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             hold.is_reconciled()
         ),
         None => "none".to_owned(),
+    };
+    let hold_style = match app.hold() {
+        None => theme_for(app).muted(),
+        Some(hold) if hold.is_reconciled() => theme_for(app).warning(),
+        Some(_) => theme_for(app).danger(),
+    };
+    let operation_style = if app.operation_pending() || app.awaiting_offer() {
+        theme_for(app).warning()
+    } else {
+        theme_for(app).success()
     };
     let operation = if app.operation_pending() {
         "mutation in progress; outcome pending"
@@ -49,6 +72,26 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         "idle"
     };
     let theme = app.theme();
+    let connection_style = match state.status() {
+        ConnectionStatus::Connected => theme.success(),
+        ConnectionStatus::Connecting => theme.warning(),
+        ConnectionStatus::Disconnected => theme.danger(),
+    };
+    let implicit_target_style = theme.policy_target(
+        state
+            .implicit_policy_target()
+            .and_then(PolicyTarget::from_word),
+    );
+    let sensitive_style = if app.reveal_sensitive() {
+        theme.danger()
+    } else {
+        theme.muted()
+    };
+    let last_error_style = if state.last_error().is_some() {
+        theme.danger()
+    } else {
+        theme.muted()
+    };
     let mut lines = vec![
         line(
             theme,
@@ -56,7 +99,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             "Guarded temporary mutations enabled; permanent device actions are manual warning and CLI commands; rule creation disabled",
         ),
         line(theme, "Backend", "D-Bus org.usbguard1 via zbus"),
-        line(theme, "Connection", connection),
+        line_styled(theme, "Connection", connection, connection_style),
         line(
             theme,
             "Authorization",
@@ -66,7 +109,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         line(theme, "Session transport", app.session().transport_summary()),
         line(theme, "pkttyagent", app.session().pkttyagent_summary()),
         line(theme, "Polkit guidance", app.session().polkit_guidance()),
-        line(
+        line_styled(
             theme,
             "Devices fresh",
             if state.devices_are_fresh() {
@@ -74,13 +117,15 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             } else {
                 "no"
             },
+            theme.freshness(state.devices_are_fresh()),
         ),
-        line(
+        line_styled(
             theme,
             "Rules fresh",
             if state.rules_are_fresh() { "yes" } else { "no" },
+            theme.freshness(state.rules_are_fresh()),
         ),
-        line(
+        line_styled(
             theme,
             "Parameter fresh",
             if state.parameter_is_fresh() {
@@ -88,8 +133,9 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             } else {
                 "no"
             },
+            theme.freshness(state.parameter_is_fresh()),
         ),
-        line(
+        line_styled(
             theme,
             "Reject settled",
             if state.reject_analysis_is_settled() {
@@ -97,14 +143,21 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             } else {
                 "no"
             },
+            theme.freshness(state.reject_analysis_is_settled()),
         ),
-        line(
+        line_styled(
             theme,
             "Last device sync",
             format_age(state.last_device_sync()),
+            theme.muted(),
         ),
-        line(theme, "Last rule sync", format_age(state.last_rule_sync())),
-        line(
+        line_styled(
+            theme,
+            "Last rule sync",
+            format_age(state.last_rule_sync()),
+            theme.muted(),
+        ),
+        line_styled(
             theme,
             "Counts",
             format!(
@@ -114,11 +167,12 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 state.events().len(),
                 state.events_dropped()
             ),
+            theme.accent(),
         ),
-        line(theme, "Reject analysis", reject_summary),
-        line(theme, "Operation state", operation),
-        line(theme, "Mutation hold", hold),
-        line(
+        line_styled(theme, "Reject analysis", reject_summary, reject_style),
+        line_styled(theme, "Operation state", operation, operation_style),
+        line_styled(theme, "Mutation hold", hold, hold_style),
+        line_styled(
             theme,
             "Sensitive data",
             if app.reveal_sensitive() {
@@ -126,32 +180,37 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             } else {
                 "masked by default"
             },
+            sensitive_style,
         ),
-        line(
+        line_styled(
             theme,
             "ImplicitPolicyTarget",
             state
                 .implicit_policy_target()
                 .map(|value| sanitize(value, 80))
                 .unwrap_or_else(|| "unavailable".to_owned()),
+            implicit_target_style,
         ),
-        line(
+        line_styled(
             theme,
             "Last error",
             state
                 .last_error()
                 .map(|error| display_text(error, 300, app.reveal_sensitive()))
                 .unwrap_or_else(|| "none".to_owned()),
+            last_error_style,
         ),
-        line(
+        line_styled(
             theme,
             "Policy persistence",
             "existing rules and rule removal are Unknown; no persistence is inferred",
+            theme.warning(),
         ),
-        line(
+        line_styled(
             theme,
             "Phase 2 scope",
             "temporary allow/block only; existing daemon rules are not removable",
+            theme.muted(),
         ),
     ];
     let title = if app.search_active() {
@@ -191,9 +250,22 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     );
 }
 
-fn line<'a>(theme: crate::ui::theme::Theme, label: &'a str, value: impl Into<String>) -> Line<'a> {
+fn theme_for(app: &App) -> Theme {
+    app.theme()
+}
+
+fn line<'a>(theme: Theme, label: &'a str, value: impl Into<String>) -> Line<'a> {
+    line_styled(theme, label, value, theme.base())
+}
+
+fn line_styled<'a>(
+    theme: Theme,
+    label: &'a str,
+    value: impl Into<String>,
+    style: Style,
+) -> Line<'a> {
     Line::from(vec![
         Span::styled(format!("{label}: "), theme.field_label()),
-        Span::raw(value.into()),
+        Span::styled(value.into(), style),
     ])
 }

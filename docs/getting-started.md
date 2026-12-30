@@ -165,6 +165,26 @@ never changes authorization decisions.
 Inspector details include the latest session events for the selected device
 (up to four), with masked event detail unless reveal is active.
 
+## Color hierarchy
+
+The theme follows common terminal dashboard conventions (labels and
+headers cyan, content in the terminal default foreground, status colors for
+meaning, secondary data dim):
+
+| Role | Color | Used for |
+| --- | --- | --- |
+| Section and table headers | bold cyan | Inspector sections, table headers, Help headings |
+| Field labels | cyan | `Label:` prefixes in details, diagnostics and filter modals |
+| Info content | terminal default | names, paths, metadata, rule text when revealed |
+| Positive / allowed / fresh | green | allow target, yes/fresh states, insert and policy-applied events, session provenance |
+| Caution / unknown / pending | yellow | unknown targets, stale data, pending operations, removals, temporary rules, disabled permanent actions |
+| Danger / block / error | red | block/reject targets, connection errors, reveal-active warnings, failed event kinds |
+| Internal placement | bold magenta | internal `I` placement |
+| Secondary / masked / missing | dim | masked identifiers, unavailable/empty/not-provided values, timestamps, explanatory notes |
+
+Color never carries meaning alone: labels keep their text, targets keep their
+words, and `NO_COLOR` preserves hierarchy with bold and dim modifiers.
+
 Devices are ordered with external devices at the top and internal devices at
 the bottom. Unknown exposure sits between them, and root hubs are last in the
 flat list. In the tree view sibling hubs and devices follow the same ordering,

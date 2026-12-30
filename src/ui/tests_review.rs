@@ -2,15 +2,19 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
+use std::collections::BTreeMap;
 
 use crate::domain::action_guard::DeviceAction;
-use crate::domain::backend::{RawDevice, RawRule};
-use crate::domain::identity::{ConnectionGeneration, DeviceId};
+use crate::domain::backend::{BackendEvent, RawDevice, RawRule};
+use crate::domain::device::AuthorizationTarget;
+use crate::domain::identity::{ConnectionGeneration, DeviceId, RuleId};
 use crate::domain::metadata::{DeviceMetadata, MetadataSource};
 use crate::domain::state::ReadOnlyState;
 use crate::ui::app::{App, DeviceView};
 use crate::ui::render;
-use crate::ui::test_support::{deep_topology_state, device_offer_for, topology_state};
+use crate::ui::test_support::{
+    deep_topology_state, device_offer_for, placement_state, ready_state, topology_state,
+};
 use crate::ui::theme::{ColorMode, Theme};
 
 fn press(app: &mut App, code: KeyCode) {
@@ -44,6 +48,45 @@ fn cell_colors(app: &App, width: u16, height: u16) -> Vec<(Color, Color)> {
         }
     }
     colors
+}
+
+fn color_at(app: &App, width: u16, height: u16, needle: &str) -> Color {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| render(frame, app)).unwrap();
+    let buffer = terminal.backend().buffer();
+    for y in 0..buffer.area.height {
+        let row: String = (0..buffer.area.width)
+            .map(|x| buffer.cell((x, y)).map(|cell| cell.symbol()).unwrap_or(" "))
+            .collect();
+        if let Some(byte_index) = row.find(needle) {
+            let x = row[..byte_index].chars().count() as u16;
+            return buffer
+                .cell((x, y))
+                .map(|cell| cell.fg)
+                .unwrap_or(Color::Reset);
+        }
+    }
+    panic!("text {needle:?} not found in rendered frame");
+}
+
+fn color_in_line(app: &App, width: u16, height: u16, line_needle: &str, needle: &str) -> Color {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| render(frame, app)).unwrap();
+    let buffer = terminal.backend().buffer();
+    for y in 0..buffer.area.height {
+        let row: String = (0..buffer.area.width)
+            .map(|x| buffer.cell((x, y)).map(|cell| cell.symbol()).unwrap_or(" "))
+            .collect();
+        if row.contains(line_needle) {
+            let byte_index = row.find(needle).expect("needle in line");
+            let x = row[..byte_index].chars().count() as u16;
+            return buffer
+                .cell((x, y))
+                .map(|cell| cell.fg)
+                .unwrap_or(Color::Reset);
+        }
+    }
+    panic!("line {line_needle:?} not found in rendered frame");
 }
 
 fn topology_app_with_selection(downs: usize) -> App {
@@ -291,6 +334,74 @@ fn no_color_and_ansi_themes_use_terminal_defaults_and_never_rgb() {
                 && !matches!(bg, Color::Rgb(_, _, _) | Color::Indexed(_))
         ),
         "ANSI16 theme emitted indexed/RGB colors"
+    );
+}
+
+#[test]
+fn semantic_colors_apply_to_details_events_rules_and_diagnostics() {
+    let mut app = App::with_theme(Theme::from_mode(ColorMode::Ansi16));
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('i'));
+    let details = render_text(&app, 120, 50);
+    assert!(details.contains("USBGuard target"));
+    assert_eq!(color_at(&app, 120, 50, "USBGuard target"), Color::Cyan);
+    assert_eq!(color_at(&app, 120, 50, "allow —"), Color::Green);
+    assert_eq!(color_at(&app, 120, 50, "Source:"), Color::Cyan);
+
+    let mut event_state = ready_state();
+    event_state.record_event(BackendEvent::DevicePolicyChanged {
+        id: DeviceId::new(1),
+        target_old: AuthorizationTarget::Allow,
+        target_new: AuthorizationTarget::Block,
+        device_rule: "block id 1d6b:0002".to_owned(),
+        rule_id: RuleId::new(3),
+        attributes: BTreeMap::new(),
+    });
+    let mut events_app = App::with_theme(Theme::from_mode(ColorMode::Ansi16));
+    events_app.replace_state(event_state);
+    press(&mut events_app, KeyCode::Char('2'));
+    let events = render_text(&events_app, 120, 30);
+    assert!(events.contains("policy-changed"));
+    assert_eq!(
+        color_at(&events_app, 120, 30, "policy-changed"),
+        Color::Cyan
+    );
+    assert_eq!(color_at(&events_app, 120, 30, "allow ->"), Color::Green);
+    assert_eq!(color_at(&events_app, 120, 30, "block"), Color::Red);
+
+    let mut rules_app = App::with_theme(Theme::from_mode(ColorMode::Ansi16));
+    rules_app.replace_state(ready_state());
+    press(&mut rules_app, KeyCode::Char('3'));
+    let rules = render_text(&rules_app, 120, 30);
+    assert!(rules.contains("reject"));
+    assert_eq!(color_at(&rules_app, 120, 30, "reject"), Color::Red);
+
+    let mut diagnostics_app = App::with_theme(Theme::from_mode(ColorMode::Ansi16));
+    diagnostics_app.replace_state(placement_state());
+    press(&mut diagnostics_app, KeyCode::Char('4'));
+    let diagnostics = render_text(&diagnostics_app, 140, 70);
+    assert!(diagnostics.contains("Connection: connected"));
+    assert_eq!(
+        color_at(&diagnostics_app, 140, 70, "Connection:"),
+        Color::Cyan
+    );
+    assert_eq!(
+        color_in_line(
+            &diagnostics_app,
+            140,
+            70,
+            "Connection: connected",
+            "connected"
+        ),
+        Color::Green
+    );
+    assert_eq!(
+        color_at(&diagnostics_app, 140, 70, "Devices fresh:"),
+        Color::Cyan
+    );
+    assert_eq!(
+        color_in_line(&diagnostics_app, 140, 70, "Devices fresh: yes", "yes"),
+        Color::Green
     );
 }
 

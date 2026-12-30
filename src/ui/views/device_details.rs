@@ -1,6 +1,6 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
@@ -11,7 +11,8 @@ use crate::domain::topology::{TopologyNode, TopologyNodeKind, TopologyOrigin};
 use crate::ui::app::App;
 use crate::ui::privacy::{MASK, display_text, masked_text};
 use crate::ui::text::sanitize;
-use crate::ui::views::{events::change_text, panel, reject_detail};
+use crate::ui::views::events::{change_line, event_kind_style};
+use crate::ui::views::{panel, reject_detail};
 
 pub fn render(
     frame: &mut Frame,
@@ -62,7 +63,7 @@ fn device_lines(
     device: &DeviceRecord,
     node: Option<&TopologyNode>,
 ) -> Vec<Line<'static>> {
-    let mut lines = vec![heading("Identity".to_owned())];
+    let mut lines = vec![heading(app, "Identity".to_owned())];
     if app.reveal_sensitive() {
         lines.push(Line::from(Span::styled(
             "SENSITIVE VALUES REVEALED for this view (v to hide).",
@@ -70,37 +71,46 @@ fn device_lines(
         )));
     }
     lines.extend([
-        field("Source", "USBGuard D-Bus device rule".to_owned()),
-        field("Session ID", device.id.to_string()),
-        field("USBGuard target", target_status(device.target)),
-        field(
+        field(app, "Source", "USBGuard D-Bus device rule".to_owned()),
+        field(app, "Session ID", device.id.to_string()),
+        field_styled(
+            app,
+            "USBGuard target",
+            target_status(device.target),
+            app.theme().target(device.target),
+        ),
+        field_styled(
+            app,
             "Permanent actions",
             "disabled: persistence unverifiable; Shift+A/B shows manual warning".to_owned(),
+            app.theme().warning(),
         ),
     ]);
     lines.extend(identity_lines(app, device));
     lines.extend(connection_lines(app, device, node));
     lines.extend(interface_lines(app, device));
-    lines.extend(power_lines(device));
+    lines.extend(power_lines(app, device));
     lines.extend(policy_lines(app, device));
     lines.extend(recent_events_lines(app, device.id));
-    lines.push(Line::from(
+    lines.push(Line::from(Span::styled(
         "Interfaces belong to this USB device; allow/block applies to the whole device. Interfaces have no separate action.",
-    ));
+        app.theme().muted(),
+    )));
     if let Some(error) = &device.parse_error {
         lines.push(Line::from(Span::styled(
             format!("Parse issue: {}", masked_text(error, 120)),
             app.theme().warning(),
         )));
     }
-    lines.push(Line::from(
+    lines.push(Line::from(Span::styled(
         "Session ID is not a persistent identity; serial, hashes and raw rules are masked by default. Metadata is read-only and never used for authorization.",
-    ));
+        app.theme().muted(),
+    )));
     lines
 }
 
 fn recent_events_lines(app: &App, device_id: DeviceId) -> Vec<Line<'static>> {
-    let mut lines = vec![heading("Recent events".to_owned())];
+    let mut lines = vec![heading(app, "Recent events".to_owned())];
     let events: Vec<&EventRecord> = app
         .state()
         .events()
@@ -110,25 +120,38 @@ fn recent_events_lines(app: &App, device_id: DeviceId) -> Vec<Line<'static>> {
         .take(4)
         .collect();
     if events.is_empty() {
-        lines.push(Line::from("No events for this device in this session."));
+        lines.push(Line::from(Span::styled(
+            "No events for this device in this session.",
+            app.theme().muted(),
+        )));
         return lines;
     }
     let reveal = app.reveal_sensitive();
+    let theme = app.theme();
     for event in events {
-        let mut parts = vec![
-            format!("#{} {}", event.sequence, event.kind.as_str()),
-            change_text(event),
+        let mut spans = vec![
+            Span::styled(format!("#{} ", event.sequence), theme.muted()),
+            Span::styled(
+                event.kind.as_str().to_owned(),
+                event_kind_style(theme, event.kind),
+            ),
+            Span::styled(" | ", theme.muted()),
         ];
+        spans.extend(change_line(theme, event).spans);
         if let Some(rule_id) = event.rule_id {
-            parts.push(format!("rule #{rule_id}"));
+            spans.push(Span::styled(" | ", theme.muted()));
+            spans.push(Span::styled(format!("rule #{rule_id}"), theme.accent()));
         }
         if let Some(detail) = event.detail.as_deref() {
             let detail = display_text(detail, 80, reveal);
             if !detail.trim().is_empty() {
-                parts.push(detail);
+                spans.push(Span::styled(" | ", theme.muted()));
+                spans.push(Span::styled(detail, theme.muted()));
             }
         }
-        lines.push(Line::from(format!("  {}", parts.join(" | "))));
+        let mut indented = vec![Span::raw("  ")];
+        indented.extend(spans);
+        lines.push(Line::from(indented));
     }
     lines
 }
@@ -139,17 +162,24 @@ fn identity_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
     let reveal = app.reveal_sensitive();
     let name = sanitize(&device.display_name(), 120);
     vec![
-        field("Name", name),
+        field(app, "Name", name),
         field(
+            app,
             "Manufacturer",
             metadata_value(metadata.and_then(|value| value.manufacturer.as_deref())),
         ),
         field(
+            app,
             "Product",
             metadata_value(metadata.and_then(|value| value.product.as_deref())),
         ),
-        field("VID:PID", optional_usbguard(fingerprint.vid_pid.as_deref())),
         field(
+            app,
+            "VID:PID",
+            optional_usbguard(fingerprint.vid_pid.as_deref()),
+        ),
+        field(
+            app,
             "Device class",
             metadata
                 .and_then(|value| value.device_class.as_ref())
@@ -157,6 +187,7 @@ fn identity_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
                 .unwrap_or_else(|| "unavailable".to_owned()),
         ),
         field(
+            app,
             "USB speed",
             metadata
                 .and_then(|value| value.speed.as_deref())
@@ -170,11 +201,13 @@ fn identity_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
                 .unwrap_or_else(|| "unavailable".to_owned()),
         ),
         field(
+            app,
             "Serial",
             secret_value(fingerprint.serial.as_deref(), reveal),
         ),
-        field("Hash", hash_value(device, reveal)),
+        field(app, "Hash", hash_value(device, reveal)),
         field(
+            app,
             "Parent hash",
             secret_value(fingerprint.parent_hash.as_deref(), reveal),
         ),
@@ -199,27 +232,45 @@ fn connection_lines(
         .and_then(|value| value.note.as_deref())
         .map(|note| format!(" ({})", sanitize(note, 140)))
         .unwrap_or_default();
+    let kernel_authorized = metadata.and_then(|value| value.kernel_authorized);
+    let kernel_authorized_value = kernel_authorized
+        .map(|value| if value { "yes" } else { "no" }.to_owned())
+        .unwrap_or_else(|| "unavailable".to_owned());
+    let kernel_authorized_style = match kernel_authorized {
+        Some(true) => app.theme().success(),
+        Some(false) => app.theme().warning(),
+        None => app.theme().muted(),
+    };
     let mut lines = vec![
-        heading("Topology and connection".to_owned()),
+        heading(app, "Topology and connection".to_owned()),
         field(
+            app,
             "Node type",
             node.map(node_type_text)
                 .unwrap_or_else(|| "not available".to_owned()),
         ),
         field(
+            app,
             "Port path",
             optional_usbguard(fingerprint.via_port.as_deref()),
         ),
-        field("Parent", parent_summary),
+        field(app, "Parent", parent_summary),
         field(
+            app,
             "Upstream port",
             node.and_then(|node| node.port.as_deref())
                 .map(|port| format!("port {port}"))
                 .unwrap_or_else(|| "root hub or unavailable".to_owned()),
         ),
-        field("Placement", placement.summary()),
-        field("Placement evidence", placement.evidence()),
+        field_styled(
+            app,
+            "Placement",
+            placement.summary(),
+            app.theme().placement(placement.exposure),
+        ),
+        field(app, "Placement evidence", placement.evidence()),
         field(
+            app,
             "Downstream",
             node.map(|node| {
                 if node.kind.is_hub() {
@@ -234,45 +285,48 @@ fn connection_lines(
             .unwrap_or_else(|| "unavailable".to_owned()),
         ),
         field(
+            app,
             "Connect type",
             optional_usbguard(fingerprint.connect_type.as_deref()),
         ),
-        field(
+        field_styled(
+            app,
             "Kernel authorized",
-            metadata
-                .and_then(|value| value.kernel_authorized)
-                .map(|value| if value { "yes" } else { "no" }.to_owned())
-                .unwrap_or_else(|| "unavailable".to_owned()),
+            kernel_authorized_value,
+            kernel_authorized_style,
         ),
-        field("Metadata source", format!("{source}{note}")),
+        field(app, "Metadata source", format!("{source}{note}")),
     ];
     if let Some(node) = node
         && let Some(note) = &node.note
         && metadata.and_then(|value| value.note.as_deref()) != Some(note.as_str())
     {
-        lines.push(field("Topology note", sanitize(note, 160)));
+        lines.push(field(app, "Topology note", sanitize(note, 160)));
     }
     lines
 }
 
 fn interface_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
-    let mut lines = vec![heading("Interfaces".to_owned())];
+    let mut lines = vec![heading(app, "Interfaces".to_owned())];
     let metadata = device.metadata.as_ref();
     let interfaces = metadata
         .map(|value| value.interfaces.as_slice())
         .unwrap_or(&[]);
     if interfaces.is_empty() {
-        lines.push(Line::from(
+        lines.push(Line::from(Span::styled(
             "Interface details unavailable from matched sysfs metadata.",
-        ));
+            app.theme().muted(),
+        )));
     } else {
         for interface in interfaces {
             let number = interface.number.as_deref().unwrap_or("?");
-            lines.push(Line::from(format!(
-                "  Interface {}: {}",
-                sanitize(number, 16),
-                sanitize(&interface.summary(), 160)
-            )));
+            lines.push(Line::from(vec![
+                Span::raw("  "),
+                Span::styled("Interface ", app.theme().field_label()),
+                Span::styled(sanitize(number, 16), app.theme().accent()),
+                Span::raw(": "),
+                Span::raw(sanitize(&interface.summary(), 160)),
+            ]));
         }
     }
     let selectors = if device.fingerprint.interfaces.is_empty() {
@@ -280,12 +334,15 @@ fn interface_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
     } else {
         sanitize(&device.fingerprint.interfaces.join(", "), 160)
     };
-    lines.push(field("USBGuard interface selectors", selectors));
-    lines.push(Line::from(if app.reveal_sensitive() {
-        "Reveal is active only for sensitive fields; interface descriptors are not secrets."
-    } else {
-        "Interface descriptors are hardware class codes, not secrets; serials and hashes remain masked."
-    }));
+    lines.push(field(app, "USBGuard interface selectors", selectors));
+    lines.push(Line::from(Span::styled(
+        if app.reveal_sensitive() {
+            "Reveal is active only for sensitive fields; interface descriptors are not secrets."
+        } else {
+            "Interface descriptors are hardware class codes, not secrets; serials and hashes remain masked."
+        },
+        app.theme().muted(),
+    )));
     lines
 }
 
@@ -296,25 +353,40 @@ fn policy_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
     } else {
         masked_text(&device.raw_rule, 260)
     };
+    let reject = reject_detail(app.state(), device.id);
+    let reject_style = if reject.starts_with("clear") {
+        app.theme().success()
+    } else if reject.starts_with("candidate") {
+        app.theme().warning()
+    } else {
+        app.theme().muted()
+    };
+    let rule_style = if reveal {
+        app.theme().base()
+    } else {
+        app.theme().muted()
+    };
     vec![
-        heading("USBGuard evaluation".to_owned()),
-        field("Reject check", reject_detail(app.state(), device.id)),
+        heading(app, "USBGuard evaluation".to_owned()),
+        field_styled(app, "Reject check", reject, reject_style),
         field(
+            app,
             "Matching policy rule",
             "not exposed by USBGuard D-Bus; target is the evaluated result".to_owned(),
         ),
-        field("Device rule", rule_text),
+        field_styled(app, "Device rule", rule_text, rule_style),
     ]
 }
 
-fn power_lines(device: &DeviceRecord) -> Vec<Line<'static>> {
+fn power_lines(app: &App, device: &DeviceRecord) -> Vec<Line<'static>> {
     let runtime = device
         .metadata
         .as_ref()
         .and_then(|value| value.runtime_power.as_ref());
     vec![
-        heading("Runtime power (read-only)".to_owned()),
+        heading(app, "Runtime power (read-only)".to_owned()),
         field(
+            app,
             "Runtime PM",
             runtime
                 .map(|value| sanitize(&value.summary(), 180))
@@ -333,12 +405,13 @@ fn node_lines(app: &App, node: &TopologyNode) -> Vec<Line<'static>> {
         )));
     }
     lines.extend([
-        heading("Topology entry".to_owned()),
-        field("Label", sanitize(&node.label, 120)),
-        field("Path", sanitize(&node.path, 64)),
-        field("Node type", node_type_text(node)),
-        field("Parent", parent),
+        heading(app, "Topology entry".to_owned()),
+        field(app, "Label", sanitize(&node.label, 120)),
+        field(app, "Path", sanitize(&node.path, 64)),
+        field(app, "Node type", node_type_text(node)),
+        field(app, "Parent", parent),
         field(
+            app,
             "Upstream port",
             node.port
                 .as_deref()
@@ -346,6 +419,7 @@ fn node_lines(app: &App, node: &TopologyNode) -> Vec<Line<'static>> {
                 .unwrap_or_else(|| "root hub or unavailable".to_owned()),
         ),
         field(
+            app,
             "Downstream",
             if node.kind.is_hub() {
                 format!(
@@ -356,40 +430,65 @@ fn node_lines(app: &App, node: &TopologyNode) -> Vec<Line<'static>> {
                 "none".to_owned()
             },
         ),
-        field("VID:PID", optional_usbguard(node.vid_pid.as_deref())),
+        field(app, "VID:PID", optional_usbguard(node.vid_pid.as_deref())),
     ]);
     if let Some(note) = &node.note {
-        lines.push(field("Note", sanitize(note, 180)));
+        lines.push(field(app, "Note", sanitize(note, 180)));
     }
-    lines.push(Line::from(
+    lines.push(Line::from(Span::styled(
         "Not a USBGuard device; no allow/block action is available here.",
-    ));
-    lines.push(Line::from(
+        app.theme().warning(),
+    )));
+    lines.push(Line::from(Span::styled(
         "Downstream devices remain individually selectable.",
-    ));
-    lines.push(Line::from(if app.reveal_sensitive() {
-        "Sensitive reveal is active; this placeholder carries no sensitive identifiers."
-    } else {
-        "Sensitive values are masked by default."
-    }));
+        app.theme().muted(),
+    )));
+    lines.push(Line::from(Span::styled(
+        if app.reveal_sensitive() {
+            "Sensitive reveal is active; this placeholder carries no sensitive identifiers."
+        } else {
+            "Sensitive values are masked by default."
+        },
+        app.theme().muted(),
+    )));
     lines
 }
 
-fn heading(text: String) -> Line<'static> {
-    Line::from(Span::styled(
-        text,
-        Style::new().add_modifier(Modifier::BOLD),
-    ))
+fn heading(app: &App, text: String) -> Line<'static> {
+    Line::from(Span::styled(text, app.theme().heading()))
 }
 
-fn field<'a>(label: &'a str, value: String) -> Line<'a> {
+fn field(app: &App, label: &str, value: String) -> Line<'static> {
+    let style = if is_secondary_value(&value) {
+        app.theme().muted()
+    } else {
+        app.theme().base()
+    };
+    field_styled(app, label, value, style)
+}
+
+fn field_styled(app: &App, label: &str, value: String, style: Style) -> Line<'static> {
     Line::from(vec![
-        Span::styled(
-            format!("{label}: "),
-            Style::new().add_modifier(Modifier::DIM),
-        ),
-        Span::raw(value),
+        Span::styled(format!("{label}: "), app.theme().field_label()),
+        Span::styled(value, style),
     ])
+}
+
+fn is_secondary_value(value: &str) -> bool {
+    let trimmed = value.trim();
+    trimmed.is_empty()
+        || matches!(
+            trimmed,
+            "not provided"
+                | "unavailable"
+                | "empty"
+                | "not available"
+                | "unknown"
+                | "none"
+                | "not evaluated"
+                | "-"
+        )
+        || value.contains(MASK)
 }
 
 fn target_status(target: Option<AuthorizationTarget>) -> String {

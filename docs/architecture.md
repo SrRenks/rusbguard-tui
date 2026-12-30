@@ -192,6 +192,12 @@ views, events, diagnostics, errors and modals. Reveal is temporary and resets on
 tab change. Domain debug output redacts sensitive fields. Theme selection uses
 terminal defaults and ANSI semantic colors with `NO_COLOR`, `--color` and
 `RUSBGUARD_TUI_COLOR` overrides; focus and status use non-color markers.
+Semantic roles keep labels and section/table headers cyan, info content in the
+terminal default foreground, positive/allow/fresh values green,
+warning/unknown/pending values yellow, block/reject/error/revealed values red,
+internal placement magenta, and masked/missing/secondary values dim. The same
+roles apply to Device details, Events, Rules, Diagnostics and Help so color
+hierarchy stays consistent across views.
 Session diagnostics report display variables, SSH, tmux, TERM and `pkttyagent`
 availability without starting an agent. `--auth-agent auto` is the default and
 is restricted to local TTY sessions with no display variables; desktop sessions
