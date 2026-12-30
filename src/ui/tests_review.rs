@@ -65,14 +65,17 @@ fn topology_view_shows_tree_metadata_and_masks_identifiers_by_default() {
     assert!(text.contains("Status"));
     assert!(text.contains("VID:PID"));
     assert!(text.contains("Reject"));
-    assert!(text.contains("├─"));
-    assert!(text.contains("└─"));
-    assert!(text.contains("■"));
+    assert!(text.contains("|- "), "{text}");
+    assert!(text.contains("`- "), "{text}");
+    assert!(text.contains("[hub]"), "{text}");
+    assert!(!text.contains("■"));
+    assert!(!text.contains("▼"));
+    assert!(!text.contains("►"));
     assert!(!text.contains("⌂"));
     assert!(!text.contains("♦"));
     assert!(!text.contains("•"));
     assert!(!text.contains("○"));
-    assert!(text.contains("│"));
+    assert!(text.contains("|  "), "{text}");
     assert!(text.contains("Synthetic USB Hub"));
     assert!(text.contains("composite device"));
     assert!(text.contains("Synthetic Receiver Vendor"));
@@ -158,8 +161,8 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert_eq!(app.device_view(), DeviceView::Tree);
     let tree = render_text(&app, 120, 30);
     assert!(tree.contains("Devices (6) | tree"));
-    assert!(tree.contains("├─"));
-    assert!(tree.contains("└─"));
+    assert!(tree.contains("|- "));
+    assert!(tree.contains("`- "));
     assert!(tree.contains("ID"));
     assert!(tree.contains("Reject"));
     assert!(tree.contains("Synthetic Hub"), "{tree}");
@@ -170,7 +173,7 @@ fn devices_tree_is_default_and_t_toggles_to_list_and_back() {
     assert!(list.contains("ID"));
     assert!(list.contains("Reject"));
     assert!(!list.contains("Devices (6) | tree"));
-    assert!(!list.contains("├─"));
+    assert!(!list.contains("|- "));
     press(&mut app, KeyCode::Char('t'));
     assert_eq!(app.device_view(), DeviceView::Tree);
     let back = render_text(&app, 120, 30);
@@ -220,15 +223,15 @@ fn modal_focus_marker_is_visible_without_color_and_arrows_update_it() {
         DeviceAction::Block,
     )));
     let before = render_text(&app, 100, 40);
-    assert!(before.contains("▶ [ Cancel ]"));
+    assert!(before.contains("> [ Cancel ]"));
     assert!(before.contains("Confirm"));
     press(&mut app, KeyCode::Right);
     let after = render_text(&app, 100, 40);
-    assert!(after.contains("▶ [ Confirm ]"));
+    assert!(after.contains("> [ Confirm ]"));
     assert!(after.contains("Left/Right or Tab focus"));
     press(&mut app, KeyCode::Left);
     let again = render_text(&app, 100, 40);
-    assert!(again.contains("▶ [ Cancel ]"));
+    assert!(again.contains("> [ Cancel ]"));
 }
 
 #[test]
@@ -259,7 +262,7 @@ fn no_color_and_ansi_themes_use_terminal_defaults_and_never_rgb() {
         DeviceAction::Block,
     )));
     let text = render_text(&no_color, 100, 40);
-    assert!(text.contains("▶ [ Cancel ]"));
+    assert!(text.contains("> [ Cancel ]"));
     assert!(text.contains("WARNING: this is a hub"));
     let no_color_styles = cell_colors(&no_color, 100, 40);
     assert!(

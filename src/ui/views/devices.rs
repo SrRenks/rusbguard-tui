@@ -164,7 +164,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         .header(header)
         .block(panel(title))
         .column_spacing(1)
-        .highlight_symbol("▶ ")
+        .highlight_symbol("> ")
         .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(selected);
     frame.render_stateful_widget(table, area, &mut state);
@@ -220,20 +220,20 @@ fn flat_row(app: &App, device: &DeviceRecord) -> DeviceRow {
 fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) -> DeviceRow {
     let node = entry.node;
     let label = sanitize(&node.label, 48);
-    let hub_marker = topology::node_marker(node.kind);
+    let node_tag = topology::node_tag(node.kind);
     let device_style = if entry.context || node.origin == TopologyOrigin::Placeholder {
         app.theme().muted()
     } else {
         animation_style(app, node.device_id).unwrap_or_else(|| app.theme().base())
     };
     let device = match layout {
-        TopologyLayout::Tree => format!("{}{hub_marker}{label}", entry.prefix),
+        TopologyLayout::Tree => format!("{}{label}{node_tag}", entry.prefix),
         TopologyLayout::PathTable => {
             let fold = topology::fold_marker(entry.has_children, entry.expanded);
             if node.path.starts_with('~') {
-                format!("{fold}{hub_marker}{label}")
+                format!("{fold}{label}{node_tag}")
             } else {
-                format!("{fold}{hub_marker}{} {label}", sanitize(&node.path, 40))
+                format!("{fold}{} {label}{node_tag}", sanitize(&node.path, 40))
             }
         }
     };
