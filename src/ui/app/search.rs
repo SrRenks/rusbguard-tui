@@ -93,11 +93,9 @@ impl App {
     }
 
     pub fn visible_event_indices(&self) -> Vec<usize> {
-        let query = normalized(&self.search_query);
-        let reveal = self.reveal_sensitive;
         let mut result = Vec::new();
         for (index, event) in self.state.events().iter().enumerate() {
-            if matches_query(query.as_deref(), &event_fields(event, reveal)) {
+            if self.event_search_matches(event) && self.event_filter_matches(event) {
                 result.push(index);
             }
         }
@@ -105,13 +103,17 @@ impl App {
     }
 
     pub fn visible_events(&self) -> Vec<&EventRecord> {
-        let query = normalized(&self.search_query);
-        let reveal = self.reveal_sensitive;
         self.state
             .events()
             .iter()
-            .filter(|event| matches_query(query.as_deref(), &event_fields(event, reveal)))
+            .filter(|event| self.event_search_matches(event) && self.event_filter_matches(event))
             .collect()
+    }
+
+    pub(super) fn event_search_matches(&self, event: &EventRecord) -> bool {
+        let query = normalized(&self.search_query);
+        let reveal = self.reveal_sensitive;
+        matches_query(query.as_deref(), &event_fields(event, reveal))
     }
 
     pub fn selected_event_sequence(&self) -> Option<u64> {
@@ -122,11 +124,9 @@ impl App {
     }
 
     pub fn visible_rule_indices(&self) -> Vec<usize> {
-        let query = normalized(&self.search_query);
-        let reveal = self.reveal_sensitive;
         let mut result = Vec::new();
         for (index, rule) in self.state.rules().iter().enumerate() {
-            if matches_query(query.as_deref(), &rule_fields(rule, reveal)) {
+            if self.rule_search_matches(rule) && self.rule_filter_matches(rule) {
                 result.push(index);
             }
         }
@@ -134,13 +134,17 @@ impl App {
     }
 
     pub fn visible_rules(&self) -> Vec<&RuleRecord> {
-        let query = normalized(&self.search_query);
-        let reveal = self.reveal_sensitive;
         self.state
             .rules()
             .iter()
-            .filter(|rule| matches_query(query.as_deref(), &rule_fields(rule, reveal)))
+            .filter(|rule| self.rule_search_matches(rule) && self.rule_filter_matches(rule))
             .collect()
+    }
+
+    pub(super) fn rule_search_matches(&self, rule: &RuleRecord) -> bool {
+        let query = normalized(&self.search_query);
+        let reveal = self.reveal_sensitive;
+        matches_query(query.as_deref(), &rule_fields(rule, reveal))
     }
 
     pub fn selected_visible_rule_index(&self) -> Option<usize> {
@@ -173,7 +177,9 @@ impl App {
     pub(super) fn reconcile_search_selection(&mut self) {
         let filtering = match self.tab {
             Tab::Devices => self.device_filtering_active(),
-            Tab::Events | Tab::Rules | Tab::Diagnostics => self.search_active(),
+            Tab::Events => self.search_active() || self.event_filters_active(),
+            Tab::Rules => self.search_active() || self.rule_filters_active(),
+            Tab::Diagnostics => self.search_active(),
         };
         if !filtering {
             self.clamp_selection();

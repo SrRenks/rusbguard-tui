@@ -1,15 +1,24 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use std::collections::BTreeMap;
 
 use crate::domain::action_guard::DeviceAction;
-use crate::domain::identity::DeviceId;
+use crate::domain::backend::BackendEvent;
+use crate::domain::device::AuthorizationTarget;
+use crate::domain::identity::{DeviceId, RuleId};
 use crate::ui::app::App;
 use crate::ui::filter::{
     AttachmentFilter, DeviceFilterState, DeviceSort, PlacementFilter, RejectFilter, SortDirection,
     StatusFilter,
 };
-use crate::ui::test_support::{candidate_state, device_offer_for, placement_state};
+use crate::ui::tab_filter::{
+    EventFilterState, EventTargetFilter, RuleFilterState, RulePersistenceFilter,
+    RuleProvenanceFilter, RuleTargetFilter,
+};
+use crate::ui::test_support::{
+    candidate_state, device_offer_for, placement_state, ready_state, session_rule_state,
+};
 use crate::ui::{render, session::UsbGuardCli, views::topology};
 
 fn press(app: &mut App, code: KeyCode) {
@@ -276,4 +285,116 @@ fn device_filter_status_and_reject_columns_and_modal_clear() {
     assert!(cleared.contains("Matches: 2 of 2 device(s)."), "{cleared}");
     press(&mut app, KeyCode::Esc);
     assert!(!app.device_filters_active());
+}
+
+#[test]
+fn event_filter_modal_filters_by_presence_and_esc_order() {
+    let mut state = ready_state();
+    state.record_event(BackendEvent::ExceptionMessage {
+        context: "test".to_owned(),
+        object: "object".to_owned(),
+        reason: "failure".to_owned(),
+    });
+    state.record_event(BackendEvent::DevicePolicyChanged {
+        id: DeviceId::new(1),
+        target_old: AuthorizationTarget::Allow,
+        target_new: AuthorizationTarget::Block,
+        device_rule: "block id 1d6b:0002".to_owned(),
+        rule_id: RuleId::new(3),
+        attributes: BTreeMap::new(),
+    });
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    press(&mut app, KeyCode::Char('f'));
+    assert_eq!(
+        app.modal().map(crate::ui::modal::Modal::kind),
+        Some("event_filter")
+    );
+    let modal = render_text(&app, 100, 30);
+    assert!(modal.contains("Filter Events"), "{modal}");
+    assert!(modal.contains("Matches: 2 of 2 event(s)."));
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Right);
+    let with_device = render_text(&app, 100, 30);
+    assert!(
+        with_device.contains("Matches: 1 of 2 event(s)."),
+        "{with_device}"
+    );
+    press(&mut app, KeyCode::Right);
+    let without_device = render_text(&app, 100, 30);
+    assert!(
+        without_device.contains("Matches: 1 of 2 event(s)."),
+        "{without_device}"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert!(app.event_filters_active());
+    let visible = app.visible_events();
+    assert_eq!(visible.len(), 1);
+    assert_eq!(visible[0].kind, crate::domain::state::EventKind::Exception);
+    let text = render_text(&app, 130, 30);
+    assert!(text.contains("Events (1/2)"), "{text}");
+    assert!(text.contains("Device Without"), "{text}");
+
+    app.set_event_filter(EventFilterState {
+        target: EventTargetFilter::Block,
+        ..EventFilterState::default()
+    });
+    assert_eq!(app.visible_events().len(), 1);
+    app.set_search_query("exception".to_owned());
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.search_active());
+    assert!(app.event_filters_active());
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.event_filters_active());
+    assert_eq!(app.visible_events().len(), 2);
+}
+
+#[test]
+fn rule_filter_modal_filters_columns_and_empty_state() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('3'));
+    press(&mut app, KeyCode::Char('f'));
+    assert_eq!(
+        app.modal().map(crate::ui::modal::Modal::kind),
+        Some("rule_filter")
+    );
+    let modal = render_text(&app, 100, 30);
+    assert!(modal.contains("Filter Rules"), "{modal}");
+    assert!(modal.contains("Matches: 1 of 1 rule(s)."));
+    press(&mut app, KeyCode::Right);
+    press(&mut app, KeyCode::Right);
+    press(&mut app, KeyCode::Right);
+    press(&mut app, KeyCode::Enter);
+    assert!(app.rule_filters_active());
+    assert_eq!(app.visible_rules().len(), 1);
+    let filtered = render_text(&app, 120, 30);
+    assert!(filtered.contains("Target reject"), "{filtered}");
+    assert!(filtered.contains("Rules (1/1)"), "{filtered}");
+
+    app.set_rule_filter(RuleFilterState {
+        target: RuleTargetFilter::Reject,
+        persistence: RulePersistenceFilter::Temporary,
+        ..RuleFilterState::default()
+    });
+    assert!(app.visible_rules().is_empty());
+    let empty = render_text(&app, 120, 30);
+    assert!(
+        empty.contains("No rules match the active filter."),
+        "{empty}"
+    );
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.rule_filters_active());
+    assert_eq!(app.visible_rules().len(), 1);
+
+    let mut state = session_rule_state();
+    state.set_reject_analysis(crate::ui::test_support::clear_analysis());
+    app.replace_state(state);
+    app.set_rule_filter(RuleFilterState {
+        provenance: RuleProvenanceFilter::Session,
+        ..RuleFilterState::default()
+    });
+    assert_eq!(app.visible_rules().len(), 1);
 }

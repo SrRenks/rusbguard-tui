@@ -42,6 +42,7 @@ contributors.
 | `src/ui/views/` | ratatui views for Devices list/tree, Events, Rules, Diagnostics, details and modals |
 | `src/ui/theme.rs`, `src/ui/privacy.rs` | Color selection and sensitive-value masking |
 | `src/ui/filter.rs` | Devices column filters, sorting, ordering and column presets |
+| `src/ui/tab_filter.rs` | Events and Rules column filter state and values |
 | `src/ui/session.rs` | Polkit and terminal-session diagnostics, TTY fallback eligibility and read-only USBGuard CLI version probe |
 | `src/runtime.rs`, `src/terminal.rs` | Terminal loop, signal watcher, TTY confirmation flow and termios guard |
 | `src/terminal_guard.rs` | Raw-mode/alternate-screen restore and suspend/resume for external prompts |

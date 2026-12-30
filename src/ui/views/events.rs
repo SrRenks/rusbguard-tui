@@ -19,12 +19,18 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         String::new()
     };
-    let title = if app.search_active() {
+    let filter_suffix = app
+        .event_filter_summary()
+        .map(|summary| format!(" | {summary}"))
+        .unwrap_or_default();
+    let filtering = app.search_active() || app.event_filters_active();
+    let title = if filtering {
         format!(
-            " Events ({}/{}){} ",
+            " Events ({}/{}){}{} ",
             visible.len(),
             state.events().len(),
-            search_suffix
+            search_suffix,
+            filter_suffix
         )
     } else {
         format!(" Events ({}) ", state.events().len())
@@ -33,6 +39,8 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     if events.is_empty() {
         let message = if app.search_active() {
             "No events match search."
+        } else if app.event_filters_active() {
+            "No events match the active filter."
         } else if state.events_dropped() == 0 {
             "No events received in this session."
         } else {
@@ -113,7 +121,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_stateful_widget(table, table_area, &mut state);
 }
 
-fn change_text(event: &EventRecord) -> String {
+pub(crate) fn change_text(event: &EventRecord) -> String {
     match (event.old_target, event.new_target) {
         (Some(old), Some(new)) => {
             format!("{} -> {}", target_text(Some(old)), target_text(Some(new)))

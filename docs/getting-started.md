@@ -81,7 +81,7 @@ arrivals are easy to notice. Placeholder rows are muted.
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
 | `/` | Open search; filters Devices, Events, Rules and Diagnostics |
-| `f` | On Devices: open column filter modal (filters, sort, direction, columns) |
+| `f` | On Devices/Events/Rules: open the column filter modal for the active tab |
 | `o` | On Devices: toggle external-first/internal-first placement order |
 | `c` | On Devices: cycle Auto/Compact/Wide column presets |
 | `x` | On Rules: request removal of a session-added rule |
@@ -163,6 +163,19 @@ presets. `Auto` hides `VID:PID` on narrow tables; `Compact` keeps Place, ID,
 Status, Device and Reject; `Wide` shows all columns. Tree searches and filters
 keep ancestors as dimmed context rows. `Esc` clears active search first, then
 active filters, then closes the Inspector.
+
+## Events and Rules column filters
+
+Press `f` on Events or Rules for tab-specific column filters:
+
+- Events: Kind, Target change, Device presence (With/Without), Rule presence
+  (With/Without)
+- Rules: Target, Persistence, Provenance, Parse status
+
+Use Up/Down to select a row, Left/Right to change a value, Enter to apply, Esc
+to cancel and `c` to clear all values in the modal. Filters show live match
+counts and combine with `/` search. `Esc` outside a modal clears active search
+first, then active tab filters.
 
 ## Terminal orientation
 

@@ -126,8 +126,13 @@ impl App {
             self.notice = Some(reason);
             return UiAction::None;
         }
-        if self.search_active() && self.visible_rules().is_empty() {
-            self.notice = Some("No rule matches search.".to_owned());
+        if (self.search_active() || self.rule_filters_active()) && self.visible_rules().is_empty() {
+            let message = if self.search_active() {
+                "No rule matches search."
+            } else {
+                "No rule matches the active filter."
+            };
+            self.notice = Some(message.to_owned());
             return UiAction::None;
         }
         let Some(rule) = self.state.rules().get(self.rule_selected) else {

@@ -7,6 +7,7 @@ pub mod modal;
 pub mod privacy;
 pub mod render;
 pub mod session;
+pub mod tab_filter;
 pub mod text;
 pub mod theme;
 pub mod views;
