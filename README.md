@@ -33,10 +33,11 @@ until acknowledged.
 
 - Tree view enabled by default for root hubs, hubs, docks, composite devices,
   downstream ports and unplaced devices.
-- Tree and path views use ASCII connectors (`|-`, `` `- ``, `|`), `[+]`/`[-]`
+- Tree views use box-drawing connectors (`├──`, `└──`, `│`) with `[+]`/`[-]`
   fold markers and a muted `[hub]` tag for hubs and docks. Row selection uses
   `>`. Placeholders are muted, and newly plugged devices briefly pulse their
-  label style without adding extra symbols.
+  label style without adding extra symbols. Deep or narrow layouts use the
+  compact path table.
 - Devices table columns in both views: `Place`, `ID`, `Status`, `Device`,
   `VID:PID`, `Port`, `Reject`. `Place` is the first column and uses one colored
   character: `E` external (bold green), `I` internal (bold magenta), `R` root

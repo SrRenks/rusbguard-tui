@@ -77,10 +77,11 @@ Events tab.
 
 Tree rows use the same Devices columns, target status colors, reject notes,
 port values and inspector split as the flat list; hierarchy uses tree
-connectors and fold markers in the Device column, with plain device labels and
-a muted `[hub]` tag for hubs and docks. Placeholders are muted, and devices
-added after the initial connected snapshot pulse their label style for about
-1.8 seconds without extra symbols. Deep or narrow terminals
+connectors (`├──`, `└──`, `│`) and `[+]`/`[-]` fold markers in the Device
+column, with plain device labels and a muted `[hub]` tag for hubs and docks.
+Placeholders are muted, and devices added after the initial connected snapshot
+pulse their label style for about 1.8 seconds without extra symbols. Deep or
+narrow terminals
 replace the indentation with a compact path label in the Device column. Details
 use the same renderer in both views. Sysfs metadata is read only after port
 path and VID:PID validation; missing or mismatched sysfs never hides a
