@@ -332,12 +332,18 @@ fn rules_empty_state_distinguishes_fresh_and_stale_data() {
 #[test]
 fn small_terminal_notice_and_connecting_footer() {
     let app = App::new();
-    assert!(render_text(&app, 40, 12).contains("Terminal too small"));
+    let tiny = render_text(&app, 39, 9);
+    assert!(tiny.contains("Terminal too small"));
+    assert!(tiny.contains("40x10"));
+    assert!(!render_text(&app, 40, 10).contains("Terminal too small"));
     let mut app = App::new();
     app.state_mut().set_connecting();
     let text = render_text(&app, 80, 24);
     assert!(text.contains("Connecting to the USBGuard D-Bus service"));
     assert!(!text.contains("D-Bus disconnected"));
+    let compact = render_text(&app, 80, 12);
+    assert!(compact.contains("Connecting to USBGuard..."));
+    assert!(compact.contains("? Help"));
 }
 
 #[test]

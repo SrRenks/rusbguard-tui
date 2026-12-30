@@ -50,6 +50,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         return;
     }
 
+    let compact = area.width < 60;
     let rows = rules.iter().map(|rule| {
         let target = rule.target.map(policy_target_text).unwrap_or("unknown");
         let persistence = rule.persistence.as_str();
@@ -63,31 +64,49 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         } else {
             masked_text(&rule.raw_text, 180)
         };
-        Row::new(vec![
-            Cell::from(rule.id.to_string()),
-            Cell::from(target),
-            Cell::from(persistence),
-            Cell::from(provenance),
-            Cell::from(rule_text),
-        ])
+        if compact {
+            Row::new(vec![
+                Cell::from(rule.id.to_string()),
+                Cell::from(target),
+                Cell::from(rule_text),
+            ])
+        } else {
+            Row::new(vec![
+                Cell::from(rule.id.to_string()),
+                Cell::from(target),
+                Cell::from(persistence),
+                Cell::from(provenance),
+                Cell::from(rule_text),
+            ])
+        }
     });
-    let header = Row::new(vec!["ID", "Target", "Persistence", "Provenance", "Rule"])
-        .style(app.theme().heading());
-    let table = Table::new(
-        rows,
-        [
+    let headers = if compact {
+        vec!["ID", "Target", "Rule"]
+    } else {
+        vec!["ID", "Target", "Persistence", "Provenance", "Rule"]
+    };
+    let header = Row::new(headers).style(app.theme().heading());
+    let constraints = if compact {
+        vec![
+            Constraint::Length(5),
+            Constraint::Length(8),
+            Constraint::Min(15),
+        ]
+    } else {
+        vec![
             Constraint::Length(6),
             Constraint::Length(10),
             Constraint::Length(12),
             Constraint::Length(10),
             Constraint::Min(20),
-        ],
-    )
-    .header(header)
-    .block(panel(title))
-    .column_spacing(1)
-    .highlight_symbol("> ")
-    .row_highlight_style(app.theme().selection());
+        ]
+    };
+    let table = Table::new(rows, constraints)
+        .header(header)
+        .block(panel(title))
+        .column_spacing(1)
+        .highlight_symbol("> ")
+        .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(app.selected_visible_rule_index());
     frame.render_stateful_widget(table, area, &mut state);
 }

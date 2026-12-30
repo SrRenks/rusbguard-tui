@@ -8,6 +8,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Keyboard Help is reorganized into color-separated sections (General, Devices, Search, Events and Rules, Filter modals, Modals and pending operations, Safety notes) with aligned key and description columns, width-aware wrapping and clamped scrolling.
+- Terminal resizing now reflows the active screen and clamps scrollable modal offsets on SIGWINCH/Event::Resize.
+- Compact terminal mode supports 40x10 and larger Termux/SSH or split-pane sizes: one-line tabs, compact status/footer text, reduced Devices/Events/Rules columns and compact filter modals; below 40x10 shows the minimum-size notice with quit keys.
 
 ## [0.7.1] - 2026-12-30
 

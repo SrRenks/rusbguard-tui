@@ -12,19 +12,26 @@ use crate::ui::views;
 
 pub const MIN_TERMINAL_WIDTH: u16 = 60;
 pub const MIN_TERMINAL_HEIGHT: u16 = 16;
+pub const COMPACT_MIN_WIDTH: u16 = 40;
+pub const COMPACT_MIN_HEIGHT: u16 = 10;
+
+pub fn terminal_too_small(width: u16, height: u16) -> bool {
+    width < COMPACT_MIN_WIDTH || height < COMPACT_MIN_HEIGHT
+}
 
 pub fn render(frame: &mut Frame, app: &App) {
     let area = frame.area();
     app.set_viewport(area.width, area.height);
-    if area.width < MIN_TERMINAL_WIDTH || area.height < MIN_TERMINAL_HEIGHT {
+    if terminal_too_small(area.width, area.height) {
         frame.render_widget(
             Paragraph::new(format!(
-                "Terminal too small. Need at least {MIN_TERMINAL_WIDTH}x{MIN_TERMINAL_HEIGHT}."
+                "Terminal too small. Need at least {COMPACT_MIN_WIDTH}x{COMPACT_MIN_HEIGHT}."
             )),
             area,
         );
         return;
     }
+    let compact = area.width < MIN_TERMINAL_WIDTH || area.height < MIN_TERMINAL_HEIGHT;
     let search_editing = matches!(app.modal(), Some(Modal::Search(_)));
     if let Some(modal) = app.modal()
         && !search_editing
@@ -36,14 +43,44 @@ pub fn render(frame: &mut Frame, app: &App) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(3),
+            Constraint::Length(if compact { 1 } else { 3 }),
             Constraint::Min(1),
             Constraint::Length(2),
         ])
         .split(area);
-    render_header(frame, app, chunks[0]);
+    if compact {
+        render_compact_header(frame, app, chunks[0]);
+    } else {
+        render_header(frame, app, chunks[0]);
+    }
     render_body(frame, app, chunks[1]);
-    render_footer(frame, app, chunks[2], search_editing);
+    render_footer(frame, app, chunks[2], search_editing, compact);
+}
+
+fn render_compact_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
+    let labels: Vec<String> = if area.width < 46 {
+        vec![
+            " 1 Dev ".to_owned(),
+            " 2 Ev ".to_owned(),
+            " 3 Rules ".to_owned(),
+            " 4 Diag ".to_owned(),
+        ]
+    } else {
+        Tab::ALL
+            .iter()
+            .map(|tab| format!(" {} ", tab.title()))
+            .collect()
+    };
+    let tabs: Vec<Line> = Tab::ALL
+        .iter()
+        .zip(labels)
+        .map(|(_, label)| Line::from(label))
+        .collect();
+    let tabs = Tabs::new(tabs)
+        .select(app.tab().index())
+        .divider(" ")
+        .highlight_style(app.theme().selection());
+    frame.render_widget(tabs, area);
 }
 
 fn render_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
@@ -97,11 +134,17 @@ fn render_body(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     }
 }
 
-fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect, search_editing: bool) {
+fn render_footer(
+    frame: &mut Frame,
+    app: &App,
+    area: ratatui::layout::Rect,
+    search_editing: bool,
+    compact: bool,
+) {
     let (status, hint) = if search_editing {
-        (search_bar_line(app), search_controls_line())
+        (search_bar_line(app), search_controls_line(compact))
     } else {
-        (status_line(app), help_hint_line(app))
+        (status_line(app, compact), help_hint_line(app))
     };
     frame.render_widget(Paragraph::new(vec![status, hint]), area);
 }
@@ -124,13 +167,19 @@ fn search_bar_line(app: &App) -> Line<'static> {
     ])
 }
 
-fn search_controls_line() -> Line<'static> {
-    Line::from("Enter apply | Esc cancel | Ctrl+U clear | live on all tabs")
+fn search_controls_line(compact: bool) -> Line<'static> {
+    if compact {
+        Line::from("Enter apply | Esc cancel | Ctrl+U clear")
+    } else {
+        Line::from("Enter apply | Esc cancel | Ctrl+U clear | live on all tabs")
+    }
 }
 
-fn status_line(app: &App) -> Line<'static> {
+fn status_line(app: &App, compact: bool) -> Line<'static> {
     if let Some(hold) = app.hold() {
-        let text = if hold.is_reconciled() {
+        let text = if compact {
+            "MUTATION HOLD ACTIVE: press h to review."
+        } else if hold.is_reconciled() {
             "MUTATION HOLD ACTIVE: reconciled; press h to acknowledge before new mutations."
         } else {
             "MUTATION HOLD ACTIVE: waiting for fresh reconciliation; mutations blocked."
@@ -142,16 +191,30 @@ fn status_line(app: &App) -> Line<'static> {
         ConnectionStatus::Disconnected => {
             let detail = state
                 .last_error()
-                .map(|error| display_text(error, 100, app.reveal_sensitive()))
+                .map(|error| {
+                    display_text(
+                        error,
+                        if compact { 32 } else { 100 },
+                        app.reveal_sensitive(),
+                    )
+                })
                 .unwrap_or_else(|| "no detail".to_owned());
             return Line::from(Span::styled(
-                format!("D-Bus disconnected: {detail}. Mutations unavailable."),
+                if compact {
+                    format!("D-Bus disconnected: {detail}")
+                } else {
+                    format!("D-Bus disconnected: {detail}. Mutations unavailable.")
+                },
                 app.theme().warning(),
             ));
         }
         ConnectionStatus::Connecting => {
             return Line::from(Span::styled(
-                "Connecting to the USBGuard D-Bus service...",
+                if compact {
+                    "Connecting to USBGuard..."
+                } else {
+                    "Connecting to the USBGuard D-Bus service..."
+                },
                 app.theme().warning(),
             ));
         }
@@ -159,19 +222,31 @@ fn status_line(app: &App) -> Line<'static> {
     }
     if let Some(notice) = app.notice() {
         return Line::from(Span::styled(
-            display_text(notice, 120, app.reveal_sensitive()),
+            display_text(
+                notice,
+                if compact { 60 } else { 120 },
+                app.reveal_sensitive(),
+            ),
             app.theme().accent(),
         ));
     }
     if app.operation_pending() {
         return Line::from(Span::styled(
-            "Operation in progress: waiting for Polkit or USBGuard outcome...",
+            if compact {
+                "Operation pending: waiting for Polkit/USBGuard..."
+            } else {
+                "Operation in progress: waiting for Polkit or USBGuard outcome..."
+            },
             app.theme().warning(),
         ));
     }
     if app.hold_pending() {
         return Line::from(Span::styled(
-            "Mutation hold state is still being delivered; wait before new mutations.",
+            if compact {
+                "Mutation hold state pending..."
+            } else {
+                "Mutation hold state is still being delivered; wait before new mutations."
+            },
             app.theme().warning(),
         ));
     }
@@ -183,19 +258,31 @@ fn status_line(app: &App) -> Line<'static> {
     }
     if state.status() == ConnectionStatus::Connected && !state.is_mutation_ready() {
         return Line::from(Span::styled(
-            "Cached data is STALE or incomplete; mutations disabled until fresh.",
+            if compact {
+                "Data STALE; mutations disabled."
+            } else {
+                "Cached data is STALE or incomplete; mutations disabled until fresh."
+            },
             app.theme().warning(),
         ));
     }
     if app.reveal_sensitive() {
         return Line::from(Span::styled(
-            "SENSITIVE VALUES REVEALED for this view; press v to hide.",
+            if compact {
+                "SENSITIVE VALUES REVEALED; v to hide."
+            } else {
+                "SENSITIVE VALUES REVEALED for this view; press v to hide."
+            },
             app.theme().danger(),
         ));
     }
     let updated = crate::ui::text::format_age(state.last_device_sync());
     Line::from(Span::styled(
-        format!("Ready. Operation idle | Data fresh | Updated {updated}"),
+        if compact {
+            format!("Ready | Idle | Fresh | {updated}")
+        } else {
+            format!("Ready. Operation idle | Data fresh | Updated {updated}")
+        },
         app.theme().muted(),
     ))
 }

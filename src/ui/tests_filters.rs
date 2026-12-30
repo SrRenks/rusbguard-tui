@@ -619,3 +619,113 @@ fn help_modal_sections_align_keys_and_clamp_scroll() {
         Some(crate::ui::modal::Modal::Help(modal)) if modal.scroll <= narrow_max
     ));
 }
+
+#[test]
+fn compact_mode_adapts_devices_columns_and_keeps_keys_active() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let medium = render_text(&app, 50, 12);
+    assert!(!medium.contains("Terminal too small"), "{medium}");
+    assert!(medium.contains("Devices"), "{medium}");
+    assert!(medium.contains("Reject"), "{medium}");
+    assert!(!medium.contains("VID:PID"), "{medium}");
+    let narrow = render_text(&app, 40, 10);
+    assert!(narrow.contains("? Help"), "{narrow}");
+    assert!(narrow.contains("Place"), "{narrow}");
+    assert!(narrow.contains("Status"), "{narrow}");
+    assert!(narrow.contains("Device"), "{narrow}");
+    assert!(!narrow.contains("Reject"), "{narrow}");
+    assert!(!narrow.contains("VID:PID"), "{narrow}");
+
+    press(&mut app, KeyCode::Char('?'));
+    let help = render_text(&app, 40, 10);
+    assert!(help.contains("Keyboard help"), "{help}");
+    assert!(help.contains("General"), "{help}");
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('i'));
+    let inspector = render_text(&app, 40, 10);
+    assert!(inspector.contains("Inspector"), "{inspector}");
+}
+
+#[test]
+fn compact_events_and_rules_hide_low_priority_columns() {
+    let mut state = ready_state();
+    state.record_event(BackendEvent::DevicePolicyChanged {
+        id: DeviceId::new(1),
+        target_old: AuthorizationTarget::Allow,
+        target_new: AuthorizationTarget::Block,
+        device_rule: "block id 1d6b:0002".to_owned(),
+        rule_id: RuleId::new(3),
+        attributes: BTreeMap::new(),
+    });
+    let mut app = App::new();
+    app.replace_state(state);
+    press(&mut app, KeyCode::Char('2'));
+    let events = render_text(&app, 45, 12);
+    assert!(events.contains("Kind"), "{events}");
+    assert!(events.contains("Device"), "{events}");
+    assert!(events.contains("Target"), "{events}");
+    assert!(!events.contains("Detail"), "{events}");
+    press(&mut app, KeyCode::Char('3'));
+    let rules = render_text(&app, 45, 12);
+    assert!(rules.contains("ID"), "{rules}");
+    assert!(rules.contains("Target"), "{rules}");
+    assert!(rules.contains("Rule"), "{rules}");
+    assert!(!rules.contains("Persistence"), "{rules}");
+}
+
+#[test]
+fn compact_device_filter_keeps_selected_row_visible() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    press(&mut app, KeyCode::Char('f'));
+    let top = render_text(&app, 40, 10);
+    assert!(top.contains("Filter Devices"), "{top}");
+    assert!(top.contains("Placement"), "{top}");
+    assert!(top.contains("Enter apply"), "{top}");
+    for _ in 0..6 {
+        press(&mut app, KeyCode::Down);
+    }
+    let bottom = render_text(&app, 40, 10);
+    assert!(bottom.contains("Columns"), "{bottom}");
+}
+
+#[test]
+fn resize_reflow_clamps_help_and_preserves_open_modal() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('?'));
+    let _ = render_text(&app, 50, 12);
+    for _ in 0..100 {
+        press(&mut app, KeyCode::PageDown);
+    }
+    let narrow_scroll = match app.modal() {
+        Some(crate::ui::modal::Modal::Help(modal)) => modal.scroll,
+        _ => panic!("help modal"),
+    };
+    assert!(narrow_scroll > 0);
+    app.on_resize(120, 40);
+    let max = crate::ui::views::help::max_scroll(120, 40, app.theme());
+    assert!(matches!(
+        app.modal(),
+        Some(crate::ui::modal::Modal::Help(modal)) if modal.scroll <= max
+    ));
+    let resized = render_text(&app, 120, 40);
+    assert!(resized.contains("Keyboard help"), "{resized}");
+
+    press(&mut app, KeyCode::Esc);
+    let state = placement_state();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        DeviceId::new(1),
+        DeviceAction::Allow,
+    )));
+    app.on_resize(40, 10);
+    let compact_offer = render_text(&app, 40, 10);
+    assert!(compact_offer.contains("Confirm"), "{compact_offer}");
+    assert!(matches!(
+        app.modal(),
+        Some(crate::ui::modal::Modal::Offer(_))
+    ));
+}

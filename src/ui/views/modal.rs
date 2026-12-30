@@ -50,7 +50,11 @@ fn render_pending_quit(frame: &mut Frame, app: &App, modal: &PendingQuitModal, a
                 app.theme(),
             ),
         ]),
-        Line::from("Esc/q: wait | Tab/arrows: focus | Enter: activate"),
+        Line::from(if area.width < 52 {
+            "Esc/q wait | Tab focus | Enter"
+        } else {
+            "Esc/q: wait | Tab/arrows: focus | Enter: activate"
+        }),
     ];
     render_panel(frame, area, " Pending operation ", lines, buttons, 0);
 }
@@ -80,21 +84,62 @@ fn pending_quit_lines(modal: &PendingQuitModal) -> Vec<Line<'static>> {
 }
 
 fn render_event_filter(frame: &mut Frame, app: &App, modal: &EventFilterModal, area: Rect) {
-    let lines = tab_filter::event_filter_lines(app, modal);
-    let footer = tab_filter::filter_footer("Event");
-    render_panel(frame, area, " Filter Events ", lines, footer, 0);
+    let compact = area.width < 52 || area.height < 14;
+    let lines = tab_filter::event_filter_lines(app, modal, compact);
+    let footer = tab_filter::filter_footer("Event", compact);
+    let title = if compact {
+        format!(
+            " Filter Events ({}/{}) ",
+            app.match_count_for_event_filter(&modal.draft),
+            app.state().events().len()
+        )
+    } else {
+        " Filter Events ".to_owned()
+    };
+    render_panel(frame, area, &title, lines, footer, 0);
 }
 
 fn render_rule_filter(frame: &mut Frame, app: &App, modal: &RuleFilterModal, area: Rect) {
-    let lines = tab_filter::rule_filter_lines(app, modal);
-    let footer = tab_filter::filter_footer("Rule");
-    render_panel(frame, area, " Filter Rules ", lines, footer, 0);
+    let compact = area.width < 52 || area.height < 14;
+    let lines = tab_filter::rule_filter_lines(app, modal, compact);
+    let footer = tab_filter::filter_footer("Rule", compact);
+    let title = if compact {
+        format!(
+            " Filter Rules ({}/{}) ",
+            app.match_count_for_rule_filter(&modal.draft),
+            app.state().rules().len()
+        )
+    } else {
+        " Filter Rules ".to_owned()
+    };
+    render_panel(frame, area, &title, lines, footer, 0);
 }
 
 fn render_device_filter(frame: &mut Frame, app: &App, modal: &DeviceFilterModal, area: Rect) {
-    let lines = device_filter::filter_lines(app, modal);
-    let footer = device_filter::filter_footer();
-    render_panel(frame, area, " Filter Devices ", lines, footer, 0);
+    let compact = area.width < 52 || area.height < 14;
+    let lines = device_filter::filter_lines(app, modal, compact);
+    let footer = device_filter::filter_footer(compact);
+    let scroll = if compact {
+        let visible = usize::from(area.height.saturating_sub(4));
+        let max_scroll = lines.len().saturating_sub(visible);
+        modal
+            .row
+            .saturating_sub(visible / 2)
+            .min(max_scroll)
+            .min(usize::from(u16::MAX)) as u16
+    } else {
+        0
+    };
+    let title = if compact {
+        format!(
+            " Filter Devices ({}/{}) ",
+            app.match_count_for_device_filter(&modal.draft),
+            app.state().device_count()
+        )
+    } else {
+        " Filter Devices ".to_owned()
+    };
+    render_panel(frame, area, &title, lines, footer, scroll);
 }
 
 fn render_permanent_warning(
@@ -150,9 +195,11 @@ fn render_help(frame: &mut Frame, app: &App, modal: &HelpModal, area: Rect) {
     let lines = help::help_lines(content_width, app.theme());
     let max_scroll = help::max_scroll(area.width, area.height, app.theme());
     let scroll = modal.scroll.min(max_scroll);
-    let footer = vec![Line::from(
-        "PgUp/PgDn or Up/Down: scroll | Esc / Enter / ?: close",
-    )];
+    let footer = vec![Line::from(if area.width < 52 {
+        "PgUp/PgDn scroll | Esc/? close"
+    } else {
+        "PgUp/PgDn or Up/Down: scroll | Esc / Enter / ?: close"
+    })];
     render_panel_unwrapped(frame, area, " Keyboard help ", lines, footer, scroll);
 }
 
@@ -172,12 +219,12 @@ fn render_panel(
         .direction(ratatui::layout::Direction::Vertical)
         .constraints([Constraint::Min(1), Constraint::Length(2)])
         .split(inner);
-    frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: true })
-            .scroll((scroll, 0)),
-        chunks[0],
-    );
+    let line_count = wrapped_line_count(&lines, chunks[0].width);
+    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: true });
+    let max_scroll = line_count
+        .saturating_sub(usize::from(chunks[0].height))
+        .min(usize::from(u16::MAX)) as u16;
+    frame.render_widget(paragraph.scroll((scroll.min(max_scroll), 0)), chunks[0]);
     frame.render_widget(Paragraph::new(footer), chunks[1]);
 }
 
@@ -197,8 +244,115 @@ fn render_panel_unwrapped(
         .direction(ratatui::layout::Direction::Vertical)
         .constraints([Constraint::Min(1), Constraint::Length(2)])
         .split(inner);
-    frame.render_widget(Paragraph::new(lines).scroll((scroll, 0)), chunks[0]);
+    let line_count = lines.len();
+    let paragraph = Paragraph::new(lines);
+    let max_scroll = line_count
+        .saturating_sub(usize::from(chunks[0].height))
+        .min(usize::from(u16::MAX)) as u16;
+    frame.render_widget(paragraph.scroll((scroll.min(max_scroll), 0)), chunks[0]);
     frame.render_widget(Paragraph::new(footer), chunks[1]);
+}
+
+pub(crate) fn clamp_scroll(modal: &mut Modal, app: &App, width: u16, height: u16) {
+    match modal {
+        Modal::Help(help_modal) => {
+            help_modal.scroll = help_modal
+                .scroll
+                .min(help::max_scroll(width, height, app.theme()));
+        }
+        Modal::Offer(offer_modal) => {
+            offer_modal.scroll = clamp_wrapped(
+                offer_modal.scroll,
+                offer::offer_lines(app, offer_modal),
+                width,
+                height,
+            );
+        }
+        Modal::Outcome(outcome_modal) => {
+            outcome_modal.scroll = clamp_wrapped(
+                outcome_modal.scroll,
+                result::outcome_lines(app, outcome_modal),
+                width,
+                height,
+            );
+        }
+        Modal::Hold(hold_modal) => {
+            hold_modal.scroll =
+                clamp_wrapped(hold_modal.scroll, result::hold_lines(app), width, height);
+        }
+        Modal::PermanentWarning(warning_modal) => {
+            warning_modal.scroll = clamp_wrapped(
+                warning_modal.scroll,
+                permanent::warning_lines(app, warning_modal),
+                width,
+                height,
+            );
+        }
+        Modal::Search(_)
+        | Modal::DeviceFilter(_)
+        | Modal::EventFilter(_)
+        | Modal::RuleFilter(_)
+        | Modal::PendingQuit(_) => {}
+    }
+}
+
+fn clamp_wrapped(scroll: u16, lines: Vec<Line<'static>>, width: u16, height: u16) -> u16 {
+    let inner_width = width.saturating_sub(2);
+    let visible_height = usize::from(height.saturating_sub(4));
+    let line_count = wrapped_line_count(&lines, inner_width);
+    scroll.min(
+        line_count
+            .saturating_sub(visible_height)
+            .min(usize::from(u16::MAX)) as u16,
+    )
+}
+
+fn wrapped_line_count(lines: &[Line<'static>], width: u16) -> usize {
+    let width = usize::from(width).max(1);
+    lines
+        .iter()
+        .map(|line| {
+            let text: String = line
+                .spans
+                .iter()
+                .map(|span| span.content.as_ref())
+                .collect();
+            wrap_text_line_count(&text, width)
+        })
+        .sum()
+}
+
+fn wrap_text_line_count(text: &str, width: usize) -> usize {
+    let mut count = 1;
+    let mut current = 0usize;
+    for word in text.split_whitespace() {
+        let word_width = word.chars().count();
+        if current == 0 {
+            if word_width > width {
+                count += word_width.div_ceil(width) - 1;
+                current = word_width % width;
+                if current == 0 {
+                    current = width;
+                }
+            } else {
+                current = word_width;
+            }
+        } else if current + 1 + word_width <= width {
+            current += 1 + word_width;
+        } else {
+            count += 1;
+            if word_width > width {
+                count += word_width.div_ceil(width) - 1;
+                current = word_width % width;
+                if current == 0 {
+                    current = width;
+                }
+            } else {
+                current = word_width;
+            }
+        }
+    }
+    count
 }
 
 pub(super) fn heading(text: String) -> Line<'static> {

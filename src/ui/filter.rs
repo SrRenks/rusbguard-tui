@@ -283,24 +283,54 @@ impl ColumnPreset {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeviceColumns {
+    pub show_id: bool,
+    pub show_status: bool,
     pub show_vid: bool,
     pub show_port: bool,
+    pub show_reject: bool,
 }
 
 impl DeviceColumns {
     pub fn for_width(preset: ColumnPreset, width: u16) -> Self {
-        match preset {
-            ColumnPreset::Auto => Self {
-                show_vid: width >= 88,
-                show_port: true,
-            },
-            ColumnPreset::Compact => Self {
+        if width < 48 {
+            return Self {
+                show_id: false,
+                show_status: true,
                 show_vid: false,
                 show_port: false,
+                show_reject: false,
+            };
+        }
+        if width < 60 {
+            return Self {
+                show_id: true,
+                show_status: true,
+                show_vid: false,
+                show_port: false,
+                show_reject: true,
+            };
+        }
+        match preset {
+            ColumnPreset::Auto => Self {
+                show_id: true,
+                show_status: true,
+                show_vid: width >= 88,
+                show_port: true,
+                show_reject: true,
+            },
+            ColumnPreset::Compact => Self {
+                show_id: true,
+                show_status: true,
+                show_vid: false,
+                show_port: false,
+                show_reject: true,
             },
             ColumnPreset::Wide => Self {
+                show_id: true,
+                show_status: true,
                 show_vid: true,
                 show_port: true,
+                show_reject: true,
             },
         }
     }

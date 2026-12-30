@@ -211,6 +211,14 @@ impl App {
         self.viewport.get()
     }
 
+    pub fn on_resize(&mut self, width: u16, height: u16) {
+        self.set_viewport(width, height);
+        if let Some(mut modal) = self.modal.take() {
+            crate::ui::views::modal::clamp_scroll(&mut modal, self, width, height);
+            self.modal = Some(modal);
+        }
+    }
+
     pub fn device_view(&self) -> DeviceView {
         self.device_view
     }
