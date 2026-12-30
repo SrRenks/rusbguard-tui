@@ -15,6 +15,7 @@ pub const MIN_TERMINAL_HEIGHT: u16 = 16;
 
 pub fn render(frame: &mut Frame, app: &App) {
     let area = frame.area();
+    app.set_viewport(area.width, area.height);
     if area.width < MIN_TERMINAL_WIDTH || area.height < MIN_TERMINAL_HEIGHT {
         frame.render_widget(
             Paragraph::new(format!(

@@ -571,3 +571,51 @@ fn pending_operation_modal_renders_wait_and_quit_anyway() {
     assert!(app.modal().is_none());
     assert!(app.operation_pending());
 }
+
+#[test]
+fn help_modal_sections_align_keys_and_clamp_scroll() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    press(&mut app, KeyCode::Char('?'));
+    let text = render_text(&app, 80, 24);
+    assert_eq!(app.viewport(), (80, 24));
+    assert!(text.contains("Keyboard help"), "{text}");
+    for section in ["General", "Devices"] {
+        assert!(text.contains(section), "missing {section}: {text}");
+    }
+    assert!(text.contains("Toggle tree / list"), "{text}");
+    let row = text
+        .lines()
+        .find(|line| line.contains("Toggle tree / list"))
+        .expect("aligned help row");
+    assert!(row.contains("  t"), "{row}");
+
+    for _ in 0..100 {
+        press(&mut app, KeyCode::PageDown);
+    }
+    let max = crate::ui::views::help::max_scroll(80, 24, app.theme());
+    assert!(matches!(
+        app.modal(),
+        Some(crate::ui::modal::Modal::Help(modal)) if modal.scroll == max
+    ));
+    let bottom = render_text(&app, 80, 24);
+    assert!(bottom.contains("Safety notes"), "{bottom}");
+    assert!(
+        bottom.contains("Permanent device actions are disabled"),
+        "{bottom}"
+    );
+    press(&mut app, KeyCode::PageUp);
+    assert!(matches!(
+        app.modal(),
+        Some(crate::ui::modal::Modal::Help(modal)) if modal.scroll < max
+    ));
+
+    let resized = render_text(&app, 60, 16);
+    assert!(resized.contains("Keyboard help"), "{resized}");
+    let narrow_max = crate::ui::views::help::max_scroll(60, 16, app.theme());
+    press(&mut app, KeyCode::PageDown);
+    assert!(matches!(
+        app.modal(),
+        Some(crate::ui::modal::Modal::Help(modal)) if modal.scroll <= narrow_max
+    ));
+}

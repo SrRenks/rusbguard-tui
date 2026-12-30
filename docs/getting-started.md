@@ -72,7 +72,9 @@ layouts use the compact path table.
 ## Controls
 
 The footer shows operation/update status and `? Help` only. Press `?` for the
-complete searchable-by-scrolling keybind reference.
+complete scrollable keybind reference. Help is organized into color-coded
+sections with aligned key and description columns, adaptive wrapping for narrow
+terminals and clamped scrolling.
 
 | Key | Action |
 | --- | --- |

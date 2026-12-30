@@ -9,6 +9,7 @@ use crate::ui::modal::{
     HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
     PendingQuitFocus, PendingQuitModal, PermanentWarningModal, SearchModal, offer_context,
 };
+use crate::ui::views::help;
 
 use super::{App, UiAction};
 
@@ -40,11 +41,13 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
                 modal.scroll_by(-5);
+                clamp_help_scroll(app, &mut modal);
                 app.modal = Some(Modal::Help(modal));
                 UiAction::None
             }
             KeyCode::PageDown | KeyCode::Down | KeyCode::Char('j') => {
                 modal.scroll_by(5);
+                clamp_help_scroll(app, &mut modal);
                 app.modal = Some(Modal::Help(modal));
                 UiAction::None
             }
@@ -53,6 +56,15 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
                 UiAction::None
             }
         },
+    }
+}
+
+fn clamp_help_scroll(app: &App, modal: &mut crate::ui::modal::HelpModal) {
+    let (width, height) = app.viewport();
+    if width > 0 && height > 0 {
+        modal.scroll = modal
+            .scroll
+            .min(help::max_scroll(width, height, app.theme()));
     }
 }
 

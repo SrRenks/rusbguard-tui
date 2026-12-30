@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -115,6 +116,7 @@ pub struct App {
     animations: BTreeMap<DeviceId, Instant>,
     now: Instant,
     search_query: String,
+    viewport: Cell<(u16, u16)>,
     device_filter: DeviceFilterState,
     event_filter: EventFilterState,
     rule_filter: RuleFilterState,
@@ -171,6 +173,7 @@ impl App {
             animations: BTreeMap::new(),
             now: Instant::now(),
             search_query: String::new(),
+            viewport: Cell::new((0, 0)),
             device_filter: DeviceFilterState::default(),
             event_filter: EventFilterState::default(),
             rule_filter: RuleFilterState::default(),
@@ -198,6 +201,14 @@ impl App {
 
     pub fn tab(&self) -> Tab {
         self.tab
+    }
+
+    pub fn set_viewport(&self, width: u16, height: u16) {
+        self.viewport.set((width, height));
+    }
+
+    pub fn viewport(&self) -> (u16, u16) {
+        self.viewport.get()
     }
 
     pub fn device_view(&self) -> DeviceView {

@@ -147,4 +147,9 @@ fn no_color_theme_uses_modifiers_only_and_semantic_color_uses_ansi_names() {
             .add_modifier
             .contains(Modifier::DIM)
     );
+    assert_eq!(ansi.help_section().fg, Some(Color::Cyan));
+    assert_eq!(ansi.help_key().fg, Some(Color::Yellow));
+    assert!(ansi.help_section().add_modifier.contains(Modifier::BOLD));
+    assert!(ansi.help_key().add_modifier.contains(Modifier::BOLD));
+    assert!(none.help_key().add_modifier.contains(Modifier::BOLD));
 }
