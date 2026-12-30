@@ -9,6 +9,7 @@ use crate::domain::device::DeviceRecord;
 use crate::domain::identity::{DeviceId, RuleId};
 use crate::domain::placement::{DevicePlacement, classify_device};
 use crate::domain::topology::Topology;
+use crate::ui::filter::DeviceFilterState;
 use crate::ui::modal::{HelpModal, Modal};
 use crate::ui::session::{SessionEnvironment, UsbGuardCli};
 use crate::ui::theme::Theme;
@@ -112,6 +113,7 @@ pub struct App {
     animations: BTreeMap<DeviceId, Instant>,
     now: Instant,
     search_query: String,
+    device_filter: DeviceFilterState,
 }
 
 impl std::fmt::Debug for App {
@@ -164,6 +166,7 @@ impl App {
             animations: BTreeMap::new(),
             now: Instant::now(),
             search_query: String::new(),
+            device_filter: DeviceFilterState::default(),
         }
     }
 
@@ -442,6 +445,18 @@ impl App {
                 self.open_search();
                 UiAction::None
             }
+            KeyCode::Char('f') if self.tab == Tab::Devices => {
+                self.open_device_filter();
+                UiAction::None
+            }
+            KeyCode::Char('o') if self.tab == Tab::Devices => {
+                self.toggle_placement_order();
+                UiAction::None
+            }
+            KeyCode::Char('c') if self.tab == Tab::Devices => {
+                self.cycle_column_preset();
+                UiAction::None
+            }
             KeyCode::Char('i') => {
                 self.toggle_details();
                 UiAction::None
@@ -513,6 +528,10 @@ impl App {
                 self.clear_search();
                 UiAction::None
             }
+            KeyCode::Esc if self.tab == Tab::Devices && self.device_filters_active() => {
+                self.clear_device_filters();
+                UiAction::None
+            }
             KeyCode::Esc => {
                 self.show_inspector = false;
                 self.inspector_scroll = 0;
@@ -574,7 +593,12 @@ impl App {
         match &self.modal {
             Some(Modal::Offer(_) | Modal::Hold(_)) => true,
             Some(Modal::Outcome(_)) => self.hold.is_some(),
-            Some(Modal::Help(_) | Modal::PermanentWarning(_) | Modal::Search(_)) => false,
+            Some(
+                Modal::Help(_)
+                | Modal::PermanentWarning(_)
+                | Modal::Search(_)
+                | Modal::DeviceFilter(_),
+            ) => false,
             None => self.tab == Tab::Diagnostics,
         }
     }
@@ -649,6 +673,7 @@ fn clamp(index: usize, len: usize) -> usize {
 }
 
 mod actions;
+mod device_filter;
 mod events;
 mod keys;
 mod search;

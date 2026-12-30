@@ -81,6 +81,9 @@ seconds so arrivals are easy to notice. Placeholder rows are muted.
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
 | `/` | Open search; filters Devices, Events, Rules and Diagnostics |
+| `f` | On Devices: open column filter modal (filters, sort, direction, columns) |
+| `o` | On Devices: toggle external-first/internal-first placement order |
+| `c` | On Devices: cycle Auto/Compact/Wide column presets |
 | `x` | On Rules: request removal of a session-added rule |
 | `v` | Toggle sensitive-value reveal for the active view |
 | `h` | Review an active mutation hold |
@@ -138,6 +141,28 @@ Devices are ordered with external devices at the top and internal devices at
 the bottom. Unknown exposure sits between them, and root hubs are last in the
 flat list. In the tree view sibling hubs and devices follow the same ordering,
 while root hubs remain the top-level hierarchy roots.
+
+## Device filters, sorting and columns
+
+Press `f` on Devices to open the column filter modal:
+
+- Placement: Any, `E` external, `I` internal, `R` root hub, `?` unknown
+- Attachment: Any, Direct, Hub or dock
+- Status: Any, Allow, Block, Reject
+- Reject: Any, Clear, Candidate, Unknown, Pending
+- Sort: Placement, ID, Status, Device, Port
+- Direction: `E first`/`I first` for Placement, Ascending/Descending otherwise
+- Columns: Auto, Compact, Wide
+
+Use Up/Down to move between rows, Left/Right to change a value, Enter to apply,
+Esc to cancel and `c` to clear all values in the modal. The modal shows live
+match counts. Filters combine with `/` search.
+
+Outside the modal, `o` toggles placement order directly and `c` cycles column
+presets. `Auto` hides `VID:PID` on narrow tables; `Compact` keeps Place, ID,
+Status, Device and Reject; `Wide` shows all columns. Tree searches and filters
+keep ancestors as dimmed context rows. `Esc` clears active search first, then
+active filters, then closes the Inspector.
 
 ## Terminal orientation
 

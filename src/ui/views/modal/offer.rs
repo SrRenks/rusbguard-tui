@@ -143,6 +143,10 @@ fn device_offer_lines(
             ),
         ));
         lines.push(field(
+            "Placement",
+            app.placement_for_device(device).summary(),
+        ));
+        lines.push(field(
             "Serial",
             secret_text(fingerprint.serial.as_deref(), app.reveal_sensitive()),
         ));

@@ -71,19 +71,18 @@ impl App {
     }
 
     pub fn visible_devices(&self) -> Vec<&DeviceRecord> {
-        let query = normalized(&self.search_query);
         let mut devices: Vec<&DeviceRecord> = self
             .state
             .devices()
-            .filter(|device| matches_query(query.as_deref(), &self.device_fields(device)))
+            .filter(|device| self.device_visible_matches(device))
             .collect();
-        devices.sort_by_key(|device| {
-            (
-                self.placement_for_device(device).sort_rank(),
-                device.id.get(),
-            )
-        });
+        self.sort_visible_devices(&mut devices);
         devices
+    }
+
+    pub(super) fn device_search_matches(&self, device: &DeviceRecord) -> bool {
+        let query = normalized(&self.search_query);
+        matches_query(query.as_deref(), &self.device_fields(device))
     }
 
     pub fn selected_visible_device_index(&self) -> Option<usize> {
@@ -172,7 +171,11 @@ impl App {
     }
 
     pub(super) fn reconcile_search_selection(&mut self) {
-        if !self.search_active() {
+        let filtering = match self.tab {
+            Tab::Devices => self.device_filtering_active(),
+            Tab::Events | Tab::Rules | Tab::Diagnostics => self.search_active(),
+        };
+        if !filtering {
             self.clamp_selection();
             if self.tab == Tab::Devices && self.device_view == DeviceView::Tree {
                 self.ensure_topology_selection();
@@ -184,7 +187,7 @@ impl App {
                 let paths = self.visible_paths();
                 if let Some(selected) = self.topology_selected_node()
                     && paths.iter().any(|path| path == &selected.path)
-                    && self.topology_node_search_matches(selected)
+                    && self.topology_node_matches_visible_filters(selected)
                 {
                     return;
                 }
@@ -194,7 +197,8 @@ impl App {
                         self.topology
                             .find_node(path)
                             .filter(|node| {
-                                node.is_actionable() && self.topology_node_search_matches(node)
+                                node.is_actionable()
+                                    && self.topology_node_matches_visible_filters(node)
                             })
                             .map(|_| path.clone())
                     })
@@ -252,6 +256,7 @@ impl App {
                 .and_then(|value| value.removable.clone())
                 .unwrap_or_default(),
             placement.short_label().to_owned(),
+            placement.column_symbol().to_owned(),
             placement.summary(),
             placement.evidence(),
         ]

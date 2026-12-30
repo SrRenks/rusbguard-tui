@@ -90,6 +90,11 @@ until acknowledged.
   Diagnostics. Type to filter live; Enter applies, Esc cancels or clears,
   Backspace edits, Ctrl+U clears. Tree search keeps matching devices and their
   ancestors; masked sensitive values are not searchable until revealed.
+- Devices column filters: `f` opens a filter modal for placement, attachment
+  (direct or hub/dock), status, reject impact, sort field, direction and
+  columns. `o` toggles external-first/internal-first placement order and `c`
+  cycles Auto/Compact/Wide columns. Filters combine with `/` search, and tree
+  context ancestors are dimmed.
 - Event history reports signal gaps and dropped rows.
 - Diagnostics reports Polkit guidance, display variables, TTY, SSH, tmux,
   `TERM` and `pkttyagent` availability without claiming an agent is running.
@@ -102,6 +107,8 @@ until acknowledged.
   `--auth-agent external` to force an existing agent.
 - Privacy masking by default for serials, device hashes, parent hashes and raw
   rules; `v` reveals values for the active tab only and resets on tab change.
+- Confirmation and permanent-policy warning modals show the selected device
+  placement alongside identity and target details.
 - Semantic terminal colors with `NO_COLOR`, ANSI, 256 and truecolor detection;
   `--color` and `RUSBGUARD_TUI_COLOR` overrides; focus does not rely on color.
 - Event-driven redraws with one-second refresh only for clock-bearing views.
@@ -196,6 +203,9 @@ then, use the verified GitHub release package or build from source.
 | `a`, `b` | Request temporary allow or block for the selected device |
 | `Shift+A`, `Shift+B` | Open the read-only manual permanent-policy warning for the selected device |
 | `/` | Open search; filters Devices, Events, Rules and Diagnostics |
+| `f` | Devices: open column filter modal (filters, sort, direction, columns) |
+| `o` | Devices: toggle external-first/internal-first placement order |
+| `c` | Devices: cycle Auto/Compact/Wide column presets |
 | `x` | Rules: request removal of a session-added rule |
 | `v` | Toggle sensitive-value reveal for the active view |
 | `h` | Review an active mutation hold |
