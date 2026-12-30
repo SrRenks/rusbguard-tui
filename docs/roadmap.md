@@ -13,10 +13,10 @@ tags: ["roadmap", "status"]
 # Roadmap
 
 This page tracks the current scope, deferred work and validation limits for
-`rusbguard-tui` 0.7.2. See [architecture](architecture.md) for the design and
+`rusbguard-tui` 0.7.3. See [architecture](architecture.md) for the design and
 [validation](validation.md) for evidence and validation limits.
 
-## Current release: 0.7.2
+## Current release: 0.7.3
 
 | Area | Status |
 | --- | --- |
@@ -38,7 +38,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |
-| Validation | 281 automated tests plus retained 0.2.0 VM and host evidence |
+| Validation | 282 automated tests plus retained 0.2.0 VM and host evidence |
 
 ## Deferred and blocked
 

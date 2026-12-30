@@ -13,7 +13,7 @@ tags: ["packaging", "arch", "release"]
 # Packaging and release
 
 This page describes the Arch Linux package, deterministic source archive and
-release artifacts for `rusbguard-tui` 0.7.2.
+release artifacts for `rusbguard-tui` 0.7.3.
 
 ## Package metadata
 
@@ -22,7 +22,7 @@ release artifacts for `rusbguard-tui` 0.7.2.
 | Field | Value |
 | --- | --- |
 | Package | `rusbguard-tui` |
-| Version | `0.7.2-1`, `x86_64` |
+| Version | `0.7.3-1`, `x86_64` |
 | License | MIT |
 | Runtime dependencies | `glibc`, `gcc-libs`, `usbguard`, `dbus` |
 | Build dependencies | `cargo`, `rust` |
@@ -38,9 +38,9 @@ Generate the archive from the release commit:
 
 ```sh
 $ git archive --format=tar --mtime=2026-12-29T00:00:00+0000 \
-    --prefix=rusbguard-tui-0.7.2/ HEAD \
+    --prefix=rusbguard-tui-0.7.3/ HEAD \
   | bsdtar -cf - --format=ustar @- \
-  | gzip -n > rusbguard-tui-0.7.2.tar.gz
+  | gzip -n > rusbguard-tui-0.7.3.tar.gz
 ```
 
 Fixed mtime, normalized ustar metadata and `gzip -n` make the archive
@@ -54,10 +54,10 @@ equal `sha256sums` in `packaging/PKGBUILD`; verify with `makepkg --verifysource`
 Place the archive beside the PKGBUILD, then build:
 
 ```sh
-$ cp rusbguard-tui-0.7.2.tar.gz packaging/
+$ cp rusbguard-tui-0.7.3.tar.gz packaging/
 $ cd packaging
 $ makepkg --cleanbuild
-$ sudo pacman -U rusbguard-tui-0.7.2-1-x86_64.pkg.tar.zst
+$ sudo pacman -U rusbguard-tui-0.7.3-1-x86_64.pkg.tar.zst
 ```
 
 `check()` runs the locked Rust test suite, including private-bus and PTY tests.
@@ -67,7 +67,7 @@ source-only install, use `cargo build --release --locked` and install
 
 ## Verification
 
-- `makepkg --cleanbuild` builds `rusbguard-tui 0.7.2-1` and runs all 281 tests in
+- `makepkg --cleanbuild` builds `rusbguard-tui 0.7.3-1` and runs all 282 tests in
   `check()`.
 - The generated package contains only `/usr/bin/rusbguard-tui`,
   `/usr/share/doc/rusbguard-tui/README.md` and
@@ -83,7 +83,7 @@ source-only install, use `cargo build --release --locked` and install
 Publication requires explicit owner approval.
 
 1. Confirm the release commit, clean working tree, tests and archive checksum.
-2. Push `main`, create and push tag `v0.7.2`, and create the GitHub release with
+2. Push `main`, create and push tag `v0.7.3`, and create the GitHub release with
    the exact verified archive.
 3. For the AUR, once new account registrations reopen after the AUR malware
    incident and separate owner approval is given, copy `PKGBUILD` into the AUR
