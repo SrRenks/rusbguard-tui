@@ -10,6 +10,7 @@ pub mod device_details;
 pub mod devices;
 pub mod diagnostics;
 pub mod events;
+pub mod help;
 pub mod modal;
 pub mod rules;
 pub mod topology;

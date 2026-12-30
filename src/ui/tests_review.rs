@@ -252,7 +252,7 @@ fn help_is_scrollable_at_minimum_terminal_size() {
         }
     }
     assert!(saw_permanent, "{bottom}");
-    assert!(bottom.contains("PgUp/PgDn or Up/Down scroll"));
+    assert!(bottom.contains("PgUp/PgDn or Up/Down"));
     press(&mut app, KeyCode::Esc);
     assert!(app.modal().is_none());
 }

@@ -8,12 +8,13 @@ use crate::ui::app::App;
 use crate::ui::filter::DeviceFilterModal;
 use crate::ui::modal::{EventFilterModal, RuleFilterModal};
 use crate::ui::modal::{
-    HoldModal, Modal, OfferModal, OutcomeModal, PendingQuitFocus, PendingQuitModal,
+    HelpModal, HoldModal, Modal, OfferModal, OutcomeModal, PendingQuitFocus, PendingQuitModal,
     PendingQuitReason, PermanentWarningModal,
 };
 use crate::ui::privacy::MASK;
 use crate::ui::text::sanitize;
 use crate::ui::theme::Theme;
+use crate::ui::views::help;
 use crate::ui::views::panel;
 
 mod device_filter;
@@ -27,7 +28,7 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::Offer(offer) => render_offer(frame, app, offer, area),
         Modal::Outcome(outcome) => render_outcome(frame, app, outcome, area),
         Modal::Hold(hold) => render_hold(frame, app, hold, area),
-        Modal::Help(help) => render_help(frame, area, help.scroll),
+        Modal::Help(help) => render_help(frame, app, help, area),
         Modal::PermanentWarning(warning) => render_permanent_warning(frame, app, warning, area),
         Modal::Search(_) => {}
         Modal::DeviceFilter(filter) => render_device_filter(frame, app, filter, area),
@@ -144,13 +145,15 @@ fn render_hold(frame: &mut Frame, app: &App, modal: &HoldModal, area: Rect) {
     render_panel(frame, area, " Mutation hold ", lines, buttons, modal.scroll);
 }
 
-fn render_help(frame: &mut Frame, area: Rect, scroll: u16) {
-    let lines = help_lines();
-    let footer = vec![
-        Line::from("Esc/Enter/? close | PgUp/PgDn or Up/Down scroll."),
-        Line::from("All mutations require an explicit offer and confirmation."),
-    ];
-    render_panel(frame, area, " Help ", lines, footer, scroll);
+fn render_help(frame: &mut Frame, app: &App, modal: &HelpModal, area: Rect) {
+    let content_width = usize::from(area.width.saturating_sub(2));
+    let lines = help::help_lines(content_width, app.theme());
+    let max_scroll = help::max_scroll(area.width, area.height, app.theme());
+    let scroll = modal.scroll.min(max_scroll);
+    let footer = vec![Line::from(
+        "PgUp/PgDn or Up/Down: scroll | Esc / Enter / ?: close",
+    )];
+    render_panel_unwrapped(frame, area, " Keyboard help ", lines, footer, scroll);
 }
 
 fn render_panel(
@@ -178,74 +181,24 @@ fn render_panel(
     frame.render_widget(Paragraph::new(footer), chunks[1]);
 }
 
-fn help_lines() -> Vec<Line<'static>> {
-    vec![
-        heading("Keyboard help".to_owned()),
-        Line::from("Global"),
-        Line::from(
-            "  ?: help | q / Ctrl+C: quit or cancel pending offer | Wait/Quit choice for pending auth or hold",
-        ),
-        Line::from("  r: refresh | h: mutation hold | v: reveal"),
-        Line::from(
-            "  1-4: Devices/Events/Rules/Diagnostics | Tab / Shift+Tab: next or previous tab",
-        ),
-        Line::from("  Up/Down or k/j: select | PgUp/PgDn: scroll details, help or modals"),
-        Line::from("Devices"),
-        Line::from(
-            "  t: tree/list | Enter/i: details | a/b: temporary allow/block | Shift+A/B: permanent warning",
-        ),
-        Line::from("  tree: Left/Right parent/child or fold/unfold | Space: toggle fold"),
-        Line::from(
-            "  f: filter, sort, order and columns | o: toggle E/I order | c: Auto/Compact/Wide columns",
-        ),
-        Line::from(
-            "  Place: E external (bold green) | I internal (bold magenta) | R root hub | ? unknown",
-        ),
-        Line::from("Events and Rules"),
-        Line::from(
-            "  f: Events kind/target/device/rule filters; Rules target/persistence/provenance/parse",
-        ),
-        Line::from("  x (Rules): remove selected session-added rule"),
-        Line::from("Search"),
-        Line::from("  /: inline live search bar at the bottom; Enter apply; Esc cancel or clear"),
-        Line::from("  Backspace edits; Ctrl+U clears the query; live counts appear in the bar"),
-        Line::from(
-            "  Ctrl+C during a temporary TTY Polkit prompt cancels authentication and returns",
-        ),
-        Line::from("Filter modals"),
-        Line::from(
-            "  Up/Down: row | Left/Right: value | Enter: apply | Esc: cancel | c: clear all",
-        ),
-        Line::from("Confirmation and warning modals"),
-        Line::from(
-            "  Cancel/Close focused first; Tab/Shift+Tab/arrows move focus; Enter activates; Esc/q/Ctrl+C cancels",
-        ),
-        Line::from(
-            "  Permanent warning: Esc/Enter back; PgUp/PgDn or Up/Down scroll; never sends a mutation",
-        ),
-        Line::from("  Rule removal requires typing the exact rule ID before Confirm"),
-        Line::from("Safety and metadata"),
-        Line::from(
-            "  Blocking a hub can disconnect downstream devices; actions apply to the selected USB device only and are not recursive",
-        ),
-        Line::from(
-            "  Temporary actions use explicit confirmation, preflight, reconciliation and outcome-unknown hold",
-        ),
-        Line::from("  Interfaces share device authorization and have no independent action"),
-        Line::from(
-            "  Device metadata is read-only; serials, hashes and raw rules are masked until v",
-        ),
-        Line::from(
-            "  Colors follow terminal defaults and honor NO_COLOR; no key action depends on color",
-        ),
-        Line::from(
-            "  Authorization uses external Polkit agents; on TTY/SSH without one, run pkttyagent for this process",
-        ),
-        Line::from(
-            "  Permanent device actions are disabled because persistence cannot be verified (Shift+A/B shows the exact command)",
-        ),
-        Line::from("  All mutations flow through the engine, guard, preflight and reconciliation"),
-    ]
+fn render_panel_unwrapped(
+    frame: &mut Frame,
+    area: Rect,
+    title: &str,
+    lines: Vec<Line<'static>>,
+    footer: Vec<Line<'static>>,
+    scroll: u16,
+) {
+    frame.render_widget(Clear, area);
+    let block = panel(title);
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+    let chunks = Layout::default()
+        .direction(ratatui::layout::Direction::Vertical)
+        .constraints([Constraint::Min(1), Constraint::Length(2)])
+        .split(inner);
+    frame.render_widget(Paragraph::new(lines).scroll((scroll, 0)), chunks[0]);
+    frame.render_widget(Paragraph::new(footer), chunks[1]);
 }
 
 pub(super) fn heading(text: String) -> Line<'static> {

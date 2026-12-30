@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Keyboard Help is reorganized into color-separated sections (General, Devices, Search, Events and Rules, Filter modals, Modals and pending operations, Safety notes) with aligned key and description columns, width-aware wrapping and clamped scrolling.
+
 ## [0.7.1] - 2026-12-30
 
 ### Changed

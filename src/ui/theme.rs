@@ -152,6 +152,14 @@ impl Theme {
         }
     }
 
+    pub const fn help_section(self) -> Style {
+        self.strong_semantic(Color::Cyan)
+    }
+
+    pub const fn help_key(self) -> Style {
+        self.strong_semantic(Color::Yellow)
+    }
+
     const fn strong_semantic(self, color: Color) -> Style {
         match self.mode {
             ColorMode::None => Style::new().add_modifier(Modifier::BOLD),

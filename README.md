@@ -105,7 +105,8 @@ until acknowledged.
   provenance and parse status. Both show live match counts and clear with Esc.
 - Event history reports signal gaps and dropped rows.
 - Footer shows only operation/update status and `? Help`; press `?` for the
-  complete scrollable keyboard reference.
+  complete scrollable keyboard reference. Help is sectioned with colored
+  headings and key columns, aligned descriptions and width-aware wrapping.
 - Diagnostics reports Polkit guidance, display variables, TTY, SSH, tmux,
   `TERM` and `pkttyagent` availability without claiming an agent is running.
 - Polkit defaults to `--auth-agent auto`: desktop sessions use their existing
