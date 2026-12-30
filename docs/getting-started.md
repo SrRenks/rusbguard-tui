@@ -71,6 +71,9 @@ layouts use the compact path table.
 
 ## Controls
 
+The footer shows operation/update status and `? Help` only. Press `?` for the
+complete searchable-by-scrolling keybind reference.
+
 | Key | Action |
 | --- | --- |
 | `1`..`4` | Devices, Events, Rules, Diagnostics |

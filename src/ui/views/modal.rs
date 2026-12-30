@@ -136,52 +136,64 @@ fn render_panel(
 fn help_lines() -> Vec<Line<'static>> {
     vec![
         heading("Keyboard help".to_owned()),
-        Line::from("q / Ctrl+C: quit when no mutation or hold is active."),
-        Line::from("r: request refresh. 1-4 or Tab/Shift+Tab: switch tabs."),
-        Line::from("Up/Down or k/j: move selection. PgUp/PgDn: scroll details or help."),
+        Line::from("Global"),
+        Line::from("  ?: help | q / Ctrl+C: quit | r: refresh | h: mutation hold | v: reveal"),
         Line::from(
-            "Devices: t toggles the tree and list views; a temporary allow, b temporary block, Enter/i details.",
+            "  1-4: Devices/Events/Rules/Diagnostics | Tab / Shift+Tab: next or previous tab",
+        ),
+        Line::from("  Up/Down or k/j: select | PgUp/PgDn: scroll details, help or modals"),
+        Line::from("Devices"),
+        Line::from(
+            "  t: tree/list | Enter/i: details | a/b: temporary allow/block | Shift+A/B: permanent warning",
+        ),
+        Line::from("  tree: Left/Right parent/child or fold/unfold | Space: toggle fold"),
+        Line::from(
+            "  f: filter, sort, order and columns | o: toggle E/I order | c: Auto/Compact/Wide columns",
         ),
         Line::from(
-            "Devices tree: Left/Right collapse/expand or parent/child, Space fold, a/b device actions, Enter/i details.",
+            "  Place: E external (bold green) | I internal (bold magenta) | R root hub | ? unknown",
         ),
-        Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
-        Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
-        Line::from("Place column: E external | I internal | R root hub | ? unknown."),
+        Line::from("Events and Rules"),
         Line::from(
-            "Devices: f filter modal, o toggle E/I order, c cycle Auto/Compact/Wide columns.",
+            "  f: Events kind/target/device/rule filters; Rules target/persistence/provenance/parse",
         ),
+        Line::from("  x (Rules): remove selected session-added rule"),
+        Line::from("Search"),
+        Line::from("  /: inline live search bar at the bottom; Enter apply; Esc cancel or clear"),
+        Line::from("  Backspace edits; Ctrl+U clears the query; live counts appear in the bar"),
+        Line::from("Filter modals"),
         Line::from(
-            "Events: f filter by kind, target, device presence and rule presence. Rules: f filter by target, persistence, provenance and parse status.",
+            "  Up/Down: row | Left/Right: value | Enter: apply | Esc: cancel | c: clear all",
         ),
-        Line::from("h: review mutation hold. ?: help."),
+        Line::from("Confirmation and warning modals"),
         Line::from(
-            "Slash (/): inline live search bar for Devices, Events, Rules and Diagnostics; Enter applies, Esc cancels or clears.",
-        ),
-        Line::from(
-            "Confirmation: Cancel/Close is focused first; arrows or Tab/Shift+Tab move focus; Enter activates; Esc cancels.",
-        ),
-        Line::from(
-            "Blocking a hub can disconnect downstream devices; actions apply to the selected USB device only and are not recursive.",
+            "  Cancel/Close focused first; Tab/Shift+Tab/arrows move focus; Enter activates; Esc cancels",
         ),
         Line::from(
-            "Interfaces are part of their USB device and have no independent USBGuard action.",
+            "  Permanent warning: Esc/Enter back; PgUp/PgDn or Up/Down scroll; never sends a mutation",
+        ),
+        Line::from("  Rule removal requires typing the exact rule ID before Confirm"),
+        Line::from("Safety and metadata"),
+        Line::from(
+            "  Blocking a hub can disconnect downstream devices; actions apply to the selected USB device only and are not recursive",
         ),
         Line::from(
-            "Device metadata is read-only (USBGuard D-Bus plus verified sysfs); serials, hashes and raw rules are masked until v.",
+            "  Temporary actions use explicit confirmation, preflight, reconciliation and outcome-unknown hold",
+        ),
+        Line::from("  Interfaces share device authorization and have no independent action"),
+        Line::from(
+            "  Device metadata is read-only; serials, hashes and raw rules are masked until v",
         ),
         Line::from(
-            "Colors follow terminal defaults and honor NO_COLOR; no key action depends on color.",
+            "  Colors follow terminal defaults and honor NO_COLOR; no key action depends on color",
         ),
         Line::from(
-            "Authorization uses external Polkit agents; on TTY/SSH without an agent, run pkttyagent for this process.",
+            "  Authorization uses external Polkit agents; on TTY/SSH without one, run pkttyagent for this process",
         ),
-        Line::from("Rule removal also requires typing the exact rule ID before Confirm."),
-        Line::from("Permanent device actions are disabled because persistence cannot be verified."),
         Line::from(
-            "Shift+A or Shift+B opens the manual permanent-policy warning and exact USBGuard CLI command; it never sends a mutation.",
+            "  Permanent device actions are disabled because persistence cannot be verified (Shift+A/B shows the exact command)",
         ),
-        Line::from("All mutations flow through the engine, guard, preflight and reconciliation."),
+        Line::from("  All mutations flow through the engine, guard, preflight and reconciliation"),
     ]
 }
 

@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Tabs};
 
 use crate::domain::state::ConnectionStatus;
-use crate::ui::app::{App, DeviceView, Tab};
+use crate::ui::app::{App, Tab};
 use crate::ui::modal::Modal;
 use crate::ui::privacy::display_text;
 use crate::ui::text::sanitize;
@@ -37,7 +37,7 @@ pub fn render(frame: &mut Frame, app: &App) {
         .constraints([
             Constraint::Length(3),
             Constraint::Min(1),
-            Constraint::Length(3),
+            Constraint::Length(2),
         ])
         .split(area);
     render_header(frame, app, chunks[0]);
@@ -97,19 +97,16 @@ fn render_body(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
 }
 
 fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect, search_editing: bool) {
-    let (status, context) = if search_editing {
+    let (status, hint) = if search_editing {
         (search_bar_line(app), search_controls_line())
     } else {
-        (status_line(app), context_keys(app))
+        (status_line(app), help_hint_line(app))
     };
-    let global = Span::styled(
-        "q quit | r refresh | / search | 1-4 tabs | Tab cycle | Up/Down select",
-        app.theme().muted(),
-    );
-    frame.render_widget(
-        Paragraph::new(vec![status, context, Line::from(global)]),
-        area,
-    );
+    frame.render_widget(Paragraph::new(vec![status, hint]), area);
+}
+
+fn help_hint_line(app: &App) -> Line<'static> {
+    Line::from(Span::styled("? Help", app.theme().muted()))
 }
 
 fn search_bar_line(app: &App) -> Line<'static> {
@@ -165,6 +162,24 @@ fn status_line(app: &App) -> Line<'static> {
             app.theme().accent(),
         ));
     }
+    if app.operation_pending() {
+        return Line::from(Span::styled(
+            "Operation in progress: waiting for Polkit or USBGuard outcome...",
+            app.theme().warning(),
+        ));
+    }
+    if app.hold_pending() {
+        return Line::from(Span::styled(
+            "Mutation hold state is still being delivered; wait before new mutations.",
+            app.theme().warning(),
+        ));
+    }
+    if app.awaiting_offer() {
+        return Line::from(Span::styled(
+            "Waiting for confirmation offer...",
+            app.theme().muted(),
+        ));
+    }
     if state.status() == ConnectionStatus::Connected && !state.is_mutation_ready() {
         return Line::from(Span::styled(
             "Cached data is STALE or incomplete; mutations disabled until fresh.",
@@ -177,30 +192,9 @@ fn status_line(app: &App) -> Line<'static> {
             app.theme().danger(),
         ));
     }
+    let updated = crate::ui::text::format_age(state.last_device_sync());
     Line::from(Span::styled(
-        "Ready. Temporary mutations require explicit confirmation; permanent actions disabled.",
+        format!("Ready. Operation idle | Data fresh | Updated {updated}"),
         app.theme().muted(),
     ))
-}
-
-fn context_keys(app: &App) -> Line<'static> {
-    let keys = if app.search_active() && app.tab() != Tab::Devices {
-        "Esc clear search | / edit search | v reveal | ? help"
-    } else {
-        match app.tab() {
-            Tab::Devices if app.show_inspector() => {
-                "Inspector: i/Esc back | Enter/i toggle | PgUp/PgDn scroll | v reveal | f filter | o order | c columns | ? help"
-            }
-            Tab::Devices if app.device_view() == DeviceView::Tree => {
-                "a/b allow/block | Shift+A/B manual permanent | Enter/i details | t list | Left/Right/Space fold | / search | f filter | o order | c columns | ? help"
-            }
-            Tab::Devices => {
-                "a allow | b block | Shift+A/B manual permanent | Enter/i details | t tree | v reveal | / search | f filter | o order | c columns | ? help"
-            }
-            Tab::Events => "PgUp/PgDn scroll | v reveal | / search | f filter | ? help",
-            Tab::Rules => "x remove | v reveal | / search | f filter | ? help",
-            Tab::Diagnostics => "v reveal | / search | ? help",
-        }
-    };
-    Line::from(Span::styled(keys, app.theme().muted()))
 }

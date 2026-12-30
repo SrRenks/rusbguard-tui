@@ -350,7 +350,7 @@ fn inspector_is_reachable_and_scrollable_at_minimum_size() {
     let inspector = render_text(&app, 60, 16);
     assert!(inspector.contains("Inspector"));
     assert!(inspector.contains("Session ID"));
-    assert!(inspector.contains("Inspector: i/Esc back"));
+    assert!(inspector.contains("? Help"));
     for _ in 0..8 {
         press(&mut app, KeyCode::PageDown);
     }

@@ -241,11 +241,17 @@ fn help_is_scrollable_at_minimum_terminal_size() {
     press(&mut app, KeyCode::Char('?'));
     let top = render_text(&app, 60, 16);
     assert!(top.contains("Keyboard help"));
-    for _ in 0..6 {
+    let mut bottom = String::new();
+    let mut saw_permanent = false;
+    for _ in 0..40 {
         press(&mut app, KeyCode::PageDown);
+        bottom = render_text(&app, 60, 16);
+        if bottom.contains("Permanent device actions are disabled") {
+            saw_permanent = true;
+            break;
+        }
     }
-    let bottom = render_text(&app, 60, 16);
-    assert!(bottom.contains("Permanent device actions are disabled"));
+    assert!(saw_permanent, "{bottom}");
     assert!(bottom.contains("PgUp/PgDn or Up/Down scroll"));
     press(&mut app, KeyCode::Esc);
     assert!(app.modal().is_none());
