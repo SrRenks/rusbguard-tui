@@ -1,0 +1,17 @@
+date: 2026-12-30
+tree: rusbguard-tui 0.7.1 release candidate
+
+checks:
+- cargo fmt --check: pass
+- cargo clippy --all-targets --locked --offline -- -D warnings: pass
+- cargo test --locked --offline --all-targets: pass
+  library: 234 passed
+  binary: 5 passed
+  capability-boundary: 2 passed
+  private-bus D-Bus contract: 8 passed
+  PTY: 10 passed, 3 ignored helper entry points
+- cargo test --locked --offline --doc: 12 passed
+- cargo build --release --locked --offline: pass
+- ./target/release/rusbguard-tui --version: rusbguard-tui 0.7.1
+- documentation: 20 Markdown files, 0 broken links, 0 structure issues
+- git diff --check: pass

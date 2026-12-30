@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-30
+
 ### Changed
 
 - Footer now shows only operation/update status and `? Help`; full keybindings live in the scrollable Help modal.
@@ -117,7 +119,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Permanent device allow and block remain disabled after the USBGuard 1.1.4
   API audit; existing daemon rules are not removable.
 
-[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/SrRenks/rusbguard-tui/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.7.1
 [0.7.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.7.0
 [0.6.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.6.0
 [0.5.0]: https://github.com/SrRenks/rusbguard-tui/releases/tag/v0.5.0
