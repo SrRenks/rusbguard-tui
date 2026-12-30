@@ -238,7 +238,7 @@ fn help_is_scrollable_at_minimum_terminal_size() {
     press(&mut app, KeyCode::Char('?'));
     let top = render_text(&app, 60, 16);
     assert!(top.contains("Keyboard help"));
-    for _ in 0..4 {
+    for _ in 0..6 {
         press(&mut app, KeyCode::PageDown);
     }
     let bottom = render_text(&app, 60, 16);

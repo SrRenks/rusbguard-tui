@@ -9,6 +9,7 @@ use std::io::IsTerminal;
 use ratatui::style::{Color, Modifier, Style};
 
 use crate::domain::device::AuthorizationTarget;
+use crate::domain::placement::PlacementExposure;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColorMode {
@@ -139,6 +140,15 @@ impl Theme {
             Some(AuthorizationTarget::Block) => self.danger(),
             Some(AuthorizationTarget::Reject) => self.danger(),
             None => self.warning(),
+        }
+    }
+
+    pub const fn placement(self, exposure: PlacementExposure) -> Style {
+        match exposure {
+            PlacementExposure::External => self.semantic(Color::Cyan),
+            PlacementExposure::Internal => self.semantic(Color::Blue),
+            PlacementExposure::RootHub => self.muted(),
+            PlacementExposure::Unknown => self.warning(),
         }
     }
 

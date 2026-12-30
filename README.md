@@ -37,18 +37,21 @@ until acknowledged.
   device names. Hubs and docks use one minimal square marker (`■`); other
   nodes have no icon. Placeholders are muted, and newly plugged devices briefly
   pulse their label style without adding extra symbols.
-- Original Devices table columns kept in both views: `ID`, `Status`, `VID:PID`,
-  `Device`, `Port`, `Reject`, with target status colors and reject notes.
+- Devices table columns in both views: `Place`, `ID`, `Status`, `Device`,
+  `VID:PID`, `Port`, `Reject`. `Place` is the first column and uses one colored
+  character: `E` external, `I` internal, `R` root hub, `?` unknown.
+  `VID:PID` hides on narrow tables so device names stay readable. Status colors
+  and reject notes remain.
 - Flat list toggle with `t`; selection maps by USBGuard device ID when possible.
 - Tree controls: `Left` and `Right` fold or navigate, `Space` toggles a fold.
 - Device details for manufacturer, product, VID:PID, class, speed, interfaces
   and drivers, parent hub, port path, kernel authorization, runtime power and
   USBGuard evaluation fields.
-- Device placement is shown directly in the Devices table (`Where` column on
-  wide layouts) and in Inspector details. It distinguishes internal devices on
-  direct ports, external devices, and devices through a hub or dock, using
-  USBGuard connect type, sysfs `removable`, and port-path evidence. Unknown
-  evidence stays `unknown`.
+- Device placement is shown directly in the Devices table (`Place` column) and
+  in Inspector details. It distinguishes internal devices on direct ports,
+  external devices, and devices through a hub or dock, using USBGuard connect
+  type, sysfs `removable`, and port-path evidence. Unknown evidence stays
+  `unknown`.
 - Devices are ordered external first and internal last by default; unknown
   exposure sits between them and root hubs come last in the flat list. Tree
   siblings use the same ordering while root hubs stay as hierarchy roots.

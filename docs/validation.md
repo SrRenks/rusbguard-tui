@@ -64,7 +64,7 @@ release are retained under [evidence](evidence/index.md):
   animation expiry. PTY tests cover terminal suspend and resume with
   full-screen redraw. Placement tests cover internal, external, hub/dock
   inheritance, missing ports and conflicting evidence; UI tests cover placement
-  table/details and search filtering on every tab with privacy masking.
+  column/details and search filtering on every tab with privacy masking.
   Events navigation order, filtered tree keys, clearing search selection and
   external-first device ordering are covered by UI tests. Responsive layout
   tests cover landscape side split, vertical bottom Inspector and table-only.
