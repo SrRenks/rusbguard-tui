@@ -1,7 +1,7 @@
 # Maintainer: SrRenks <ricardocastro.developer@gmail.com>
 
 pkgname=rusbguard-tui
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Rust terminal interface for USBGuard over D-Bus"
 arch=('x86_64')
@@ -10,7 +10,7 @@ license=('MIT')
 depends=('glibc' 'gcc-libs' 'usbguard' 'dbus')
 makedepends=('cargo' 'rust')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('157c7fd30f525a255040c4766163f405c418e5a5b83b6339c5a1d752482b1bbd')
+sha256sums=('6607428635639f4487cf7130365cbdcc238ee65d42a05916350c9d987665c3bc')
 
 prepare() {
   cd "$pkgname-$pkgver"
