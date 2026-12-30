@@ -31,11 +31,11 @@ $ cargo metadata --locked --offline
 $ git diff --check
 ```
 
-Current suite: 281 executing tests plus 3 ignored PTY helper entry points.
+Current suite: 282 executing tests plus 3 ignored PTY helper entry points.
 
 | Area | Count | Coverage |
 | --- | --- | --- |
-| Library unit tests | 244 | Domain, placement, topology, engine, worker, UI state, search, filters, responsive layout including compact mode and resize reflow, privacy, theme, diagnostics, TTY agent, CLI version parsing, warning modal, pending-operation quit flow, structured Help and device animation |
+| Library unit tests | 245 | Domain, placement, topology, engine, worker, UI state, search, filters, responsive layout including compact mode and resize reflow, privacy, theme and semantic color roles, diagnostics, TTY agent, CLI version parsing, warning modal, pending-operation quit flow, structured Help and device animation |
 | Binary unit tests | 5 | CLI flags and terminal behavior |
 | Capability-boundary tests | 2 | UI and terminal isolation from mutation capabilities |
 | Private-bus D-Bus contract tests | 8 | Proxy contract, signals, rejection and removal behavior |

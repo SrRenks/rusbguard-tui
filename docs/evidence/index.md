@@ -18,7 +18,7 @@ reference material: the current validation results are summarized in
 [validation](../validation.md), while the VM, host, package and benchmark
 records here were collected during the 0.2.0 release. The current automated
 validation log is in
-[`release/0.7.2/validation.log`](release/0.7.2/validation.log); historical
+[`release/0.7.3/validation.log`](release/0.7.3/validation.log); historical
 release logs are grouped by version under `release/`.
 
 ## Layout
@@ -26,7 +26,7 @@ release logs are grouped by version under `release/`.
 | Path | Contents |
 | --- | --- |
 | [`benchmarks/`](benchmarks/) | Benchmark script, JSON samples, artifact metadata and startup notes |
-| [`release/`](release/) | Validation logs grouped by release: 0.2.0 host/package records, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.7.1 and 0.7.2 automated validation |
+| [`release/`](release/) | Validation logs grouped by release: 0.2.0 host/package records, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.7.1, 0.7.2 and 0.7.3 automated validation |
 | [`vm/alpine/`](vm/alpine/) | Alpine 3.23 VM harness for privacy, Polkit, signals, reconnect, timeout and reject scenarios |
 | [`vm/arch/`](vm/arch/) | Arch Linux VM harness for systemd-logind local tty sessions and default Polkit policy |
 | [`vm/permanent/`](vm/permanent/) | Arch VM harness and audit probe for permanent `applyDevicePolicy` tests |
