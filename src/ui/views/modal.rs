@@ -5,6 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::ui::app::App;
+use crate::ui::filter::DeviceFilterModal;
 use crate::ui::modal::{
     HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal, SearchModal,
 };
@@ -13,6 +14,7 @@ use crate::ui::text::sanitize;
 use crate::ui::theme::Theme;
 use crate::ui::views::panel;
 
+mod device_filter;
 mod offer;
 mod permanent;
 mod result;
@@ -25,7 +27,14 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::Help(help) => render_help(frame, area, help.scroll),
         Modal::PermanentWarning(warning) => render_permanent_warning(frame, app, warning, area),
         Modal::Search(search) => render_search(frame, app, search, area),
+        Modal::DeviceFilter(filter) => render_device_filter(frame, app, filter, area),
     }
+}
+
+fn render_device_filter(frame: &mut Frame, app: &App, modal: &DeviceFilterModal, area: Rect) {
+    let lines = device_filter::filter_lines(app, modal);
+    let footer = device_filter::filter_footer();
+    render_panel(frame, area, " Filter Devices ", lines, footer, 0);
 }
 
 fn render_search(frame: &mut Frame, app: &App, modal: &SearchModal, area: Rect) {
@@ -150,6 +159,9 @@ fn help_lines() -> Vec<Line<'static>> {
         Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
         Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
         Line::from("Place column: E external | I internal | R root hub | ? unknown."),
+        Line::from(
+            "Devices: f filter modal, o toggle E/I order, c cycle Auto/Compact/Wide columns.",
+        ),
         Line::from("h: review mutation hold. ?: help."),
         Line::from(
             "Slash (/): search Devices, Events, Rules and Diagnostics. Esc clears an active search.",

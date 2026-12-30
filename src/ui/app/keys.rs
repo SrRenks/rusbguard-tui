@@ -3,6 +3,7 @@ use std::time::Instant;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::domain::action_guard::MutationHold;
+use crate::ui::filter::DeviceFilterModal;
 use crate::ui::modal::{
     HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
     PermanentWarningModal, SearchModal, offer_context,
@@ -30,6 +31,7 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::Hold(modal) => handle_hold_modal(app, modal, key),
         Modal::PermanentWarning(modal) => handle_permanent_warning_modal(app, modal, key),
         Modal::Search(_) => UiAction::None,
+        Modal::DeviceFilter(modal) => handle_device_filter_modal(app, modal, key),
         Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
@@ -47,6 +49,49 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
                 UiAction::None
             }
         },
+    }
+}
+
+fn handle_device_filter_modal(
+    app: &mut App,
+    mut modal: DeviceFilterModal,
+    key: KeyEvent,
+) -> UiAction {
+    match key.code {
+        KeyCode::Esc => UiAction::None,
+        KeyCode::Enter => {
+            app.set_device_filter(modal.draft);
+            UiAction::None
+        }
+        KeyCode::Up | KeyCode::Char('k') => {
+            modal.move_row(-1);
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            modal.move_row(1);
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Left | KeyCode::Char('h') => {
+            modal.cycle_value(-1);
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Right | KeyCode::Char('l') => {
+            modal.cycle_value(1);
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+        KeyCode::Char('c' | 'C') => {
+            modal.clear();
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
+        _ => {
+            app.modal = Some(Modal::DeviceFilter(modal));
+            UiAction::None
+        }
     }
 }
 

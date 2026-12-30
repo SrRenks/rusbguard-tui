@@ -8,6 +8,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Devices table now starts with a colored single-character `Place` column (`E` external, `I` internal, `R` root hub, `?` unknown) and hides `VID:PID` on narrow tables.
+- Devices column filters (`f`), placement order toggle (`o`), column presets (`c`), live filter match counts, context-dimming for tree ancestors, and placement summaries in confirmation and permanent-policy warning modals.
 
 ## [0.5.0] - 2026-12-29
 

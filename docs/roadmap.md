@@ -25,6 +25,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Devices tree view | Implemented and enabled by default; hubs, docks and downstream devices appear as a hierarchy |
 | Device placement | Implemented with a colored single-character `Place` column and Inspector evidence: internal, external, hub/dock and unknown |
 | Device placement order | Implemented: external first, internal last, unknown between and root hub last in flat list; tree siblings ordered |
+| Device filters and sorting | Implemented: `f` column filters, sort fields, direction, live counts, `o` order toggle and `c` column presets |
 | Responsive Devices layout | Implemented: landscape side split, vertical bottom Inspector, narrow table-only |
 | Global search | Implemented with `/` across Devices, Events, Rules and Diagnostics |
 | Devices flat list | Implemented via `t` toggle |

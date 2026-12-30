@@ -103,6 +103,12 @@ rows, horizontal side-by-side splitting at 100+ columns, or table-only on
 narrow layouts. Flat lists sort by placement rank; tree collection sorts
 siblings by the same rank while preserving root hubs as hierarchy roots.
 
+`ui::filter` holds Devices filter, sort, order and column preset state. Filters
+combine with `/` search and apply to lists and tree rows; ancestor rows kept for
+context are marked and rendered muted. Sorting applies to flat lists and tree
+siblings. These controls are UI-only and never send commands or alter
+authorization.
+
 ## Guarded mutations
 
 Every temporary allow or block follows the same path:

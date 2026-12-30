@@ -82,12 +82,17 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         String::new()
     };
-    let count = if app.search_active() {
+    let filter_suffix = app
+        .device_filter_summary()
+        .map(|summary| format!(" | {summary}"))
+        .unwrap_or_default();
+    let count = if app.device_filtering_active() {
         format!("{}/{}", app.visible_devices().len(), state.device_count())
     } else {
         state.device_count().to_string()
     };
-    let title = format!(" Devices ({count}) | {mode}{search_suffix} | Enter/i details ");
+    let title =
+        format!(" Devices ({count}) | {mode}{search_suffix}{filter_suffix} | Enter/i details ");
     if state.device_count() == 0 {
         let message = if state.devices_are_fresh() {
             "No USB devices reported by USBGuard. Press r to refresh; ? for help."
@@ -101,13 +106,9 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     let (rows, selected) = match app.device_view() {
         DeviceView::List => {
             let visible = app.visible_devices();
-            if app.search_active() && visible.is_empty() {
+            if app.device_filtering_active() && visible.is_empty() {
                 frame.render_widget(
-                    Paragraph::new(format!(
-                        "No devices match search \"{}\".",
-                        sanitize(app.search_query(), 40)
-                    ))
-                    .block(panel(title)),
+                    Paragraph::new(empty_devices_message(app)).block(panel(title)),
                     area,
                 );
                 return;
@@ -121,13 +122,9 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         DeviceView::Tree => {
             let layout = tree_layout.unwrap_or(TopologyLayout::Tree);
             let entries = topology::tree_rows(app);
-            if app.search_active() && entries.is_empty() {
+            if app.device_filtering_active() && entries.is_empty() {
                 frame.render_widget(
-                    Paragraph::new(format!(
-                        "No devices match search \"{}\".",
-                        sanitize(app.search_query(), 40)
-                    ))
-                    .block(panel(title)),
+                    Paragraph::new(empty_devices_message(app)).block(panel(title)),
                     area,
                 );
                 return;
@@ -139,13 +136,16 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
             (rows, app.topology_selected_index())
         }
     };
-    let show_vid = area.width >= 88;
-    let rows = rows.into_iter().map(|row| table_row(app, row, show_vid));
+    let columns = app.device_columns(area.width);
+    let rows = rows.into_iter().map(|row| table_row(app, row, columns));
     let mut headers = vec!["Place", "ID", "Status", "Device"];
-    if show_vid {
+    if columns.show_vid {
         headers.push("VID:PID");
     }
-    headers.extend(["Port", "Reject"]);
+    if columns.show_port {
+        headers.push("Port");
+    }
+    headers.push("Reject");
     let header = Row::new(headers).style(app.theme().heading());
     let mut constraints = vec![
         Constraint::Length(5),
@@ -153,10 +153,12 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
         Constraint::Length(8),
         Constraint::Min(13),
     ];
-    if show_vid {
+    if columns.show_vid {
         constraints.push(Constraint::Length(9));
     }
-    constraints.push(Constraint::Length(6));
+    if columns.show_port {
+        constraints.push(Constraint::Length(6));
+    }
     constraints.push(Constraint::Length(9));
     let table = Table::new(rows, constraints)
         .header(header)
@@ -168,7 +170,7 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_stateful_widget(table, area, &mut state);
 }
 
-fn table_row(app: &App, row: DeviceRow, show_vid: bool) -> Row<'static> {
+fn table_row(app: &App, row: DeviceRow, columns: crate::ui::filter::DeviceColumns) -> Row<'static> {
     let (status, style) = match row.target {
         Some(_) => (status_text(row.target), app.theme().target(row.target)),
         None => ("-".to_owned(), app.theme().muted()),
@@ -179,10 +181,12 @@ fn table_row(app: &App, row: DeviceRow, show_vid: bool) -> Row<'static> {
         Cell::from(status).style(style),
         Cell::from(row.device).style(row.device_style),
     ];
-    if show_vid {
+    if columns.show_vid {
         cells.push(Cell::from(row.vid_pid));
     }
-    cells.push(Cell::from(row.port));
+    if columns.show_port {
+        cells.push(Cell::from(row.port));
+    }
     cells.push(Cell::from(row.reject));
     Row::new(cells)
 }
@@ -217,13 +221,11 @@ fn tree_row(app: &App, entry: &topology::TreeRow<'_>, layout: TopologyLayout) ->
     let node = entry.node;
     let label = sanitize(&node.label, 48);
     let hub_marker = topology::node_marker(node.kind);
-    let device_style = animation_style(app, node.device_id).unwrap_or_else(|| {
-        if node.origin == TopologyOrigin::Placeholder {
-            app.theme().muted()
-        } else {
-            app.theme().base()
-        }
-    });
+    let device_style = if entry.context || node.origin == TopologyOrigin::Placeholder {
+        app.theme().muted()
+    } else {
+        animation_style(app, node.device_id).unwrap_or_else(|| app.theme().base())
+    };
     let device = match layout {
         TopologyLayout::Tree => format!("{}{hub_marker}{label}", entry.prefix),
         TopologyLayout::PathTable => {
@@ -280,6 +282,17 @@ fn animation_style(app: &App, device_id: Option<DeviceId>) -> Option<Style> {
         app.theme().muted()
     };
     Some(style.add_modifier(Modifier::BOLD))
+}
+
+fn empty_devices_message(app: &App) -> String {
+    if app.search_active() {
+        format!(
+            "No devices match search \"{}\".",
+            sanitize(app.search_query(), 40)
+        )
+    } else {
+        "No devices match the active filter.".to_owned()
+    }
 }
 
 fn render_inspector(frame: &mut Frame, app: &App, area: Rect) {

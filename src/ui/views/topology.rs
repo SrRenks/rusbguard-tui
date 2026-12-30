@@ -19,6 +19,7 @@ pub struct TreeRow<'a> {
     pub prefix: String,
     pub has_children: bool,
     pub expanded: bool,
+    pub context: bool,
 }
 
 pub fn choose_layout(max_depth: usize, width: u16) -> TopologyLayout {
@@ -33,7 +34,7 @@ pub fn choose_layout(max_depth: usize, width: u16) -> TopologyLayout {
 pub fn tree_rows(app: &App) -> Vec<TreeRow<'_>> {
     let collapsed = app.topology_collapsed();
     let mut rows = Vec::new();
-    if app.search_active() {
+    if app.device_filtering_active() {
         let roots: Vec<&TopologyNode> = app
             .topology()
             .roots
@@ -51,7 +52,7 @@ pub fn tree_rows(app: &App) -> Vec<TreeRow<'_>> {
 }
 
 fn subtree_matches(app: &App, node: &TopologyNode) -> bool {
-    app.topology_node_search_matches(node)
+    app.topology_node_matches_visible_filters(node)
         || node
             .children
             .iter()
@@ -72,7 +73,8 @@ fn collect_filtered<'a>(
             .iter()
             .filter(|child| subtree_matches(app, child))
             .collect();
-        sort_nodes(app, &mut children);
+        app.sort_topology_nodes(&mut children);
+        let direct = app.topology_node_matches_visible_filters(node);
         let has_children = !children.is_empty();
         let is_last = index + 1 == total;
         rows.push(TreeRow {
@@ -80,6 +82,7 @@ fn collect_filtered<'a>(
             prefix: guide_prefix(guides, is_last, has_children, true),
             has_children,
             expanded: true,
+            context: !direct,
         });
         if has_children {
             guides.push(is_last);
@@ -107,32 +110,16 @@ fn collect<'a>(
             prefix: guide_prefix(guides, is_last, has_children, expanded),
             has_children,
             expanded,
+            context: false,
         });
         if expanded {
             guides.push(is_last);
             let mut children: Vec<&'a TopologyNode> = node.children.iter().collect();
-            sort_nodes(app, &mut children);
+            app.sort_topology_nodes(&mut children);
             collect(app, &children, collapsed, guides, rows);
             guides.pop();
         }
     }
-}
-
-fn sort_nodes(app: &App, nodes: &mut [&TopologyNode]) {
-    nodes.sort_by_key(|node| node_sort_rank(app, node));
-}
-
-fn node_sort_rank(app: &App, node: &TopologyNode) -> u8 {
-    let own = node
-        .device_id
-        .and_then(|id| app.state().device(id))
-        .map(|device| app.placement_for_device(device).sort_rank())
-        .unwrap_or_else(|| if node.kind.is_hub() { 3 } else { 2 });
-    node.children
-        .iter()
-        .map(|child| node_sort_rank(app, child))
-        .min()
-        .map_or(own, |child_rank| own.min(child_rank))
 }
 
 fn guide_prefix(guides: &[bool], is_last: bool, has_children: bool, expanded: bool) -> String {

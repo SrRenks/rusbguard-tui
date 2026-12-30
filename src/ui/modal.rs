@@ -6,6 +6,7 @@ use crate::domain::device::{AuthorizationTarget, DeviceRecord};
 use crate::domain::engine::{EngineError, OfferSubject, OfferView, OperationReport};
 use crate::domain::identity::DeviceId;
 use crate::domain::state::ReadOnlyState;
+use crate::ui::filter::DeviceFilterModal;
 use crate::ui::session::UsbGuardCli;
 use crate::ui::text::sanitize;
 
@@ -232,6 +233,7 @@ pub enum Modal {
     Help(HelpModal),
     PermanentWarning(PermanentWarningModal),
     Search(SearchModal),
+    DeviceFilter(DeviceFilterModal),
 }
 
 #[derive(Debug, Default)]
@@ -312,6 +314,7 @@ impl Modal {
             Modal::Help(_) => "help",
             Modal::PermanentWarning(_) => "permanent_warning",
             Modal::Search(_) => "search",
+            Modal::DeviceFilter(_) => "device_filter",
         }
     }
 
@@ -323,6 +326,7 @@ impl Modal {
             Modal::Help(modal) => modal.scroll_by(delta),
             Modal::PermanentWarning(modal) => modal.scroll_by(delta),
             Modal::Search(_) => {}
+            Modal::DeviceFilter(_) => {}
         }
     }
 }

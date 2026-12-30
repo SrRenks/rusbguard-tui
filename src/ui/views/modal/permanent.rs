@@ -33,9 +33,15 @@ pub(super) fn warning_lines(app: &App, modal: &PermanentWarningModal) -> Vec<Lin
                 .unwrap_or_else(|| "not provided".to_owned()),
         ),
         field("Current target", target_text(modal.current_target)),
-        heading("USBGuard CLI version".to_owned()),
-        Line::from(modal.cli.summary()),
     ];
+    if let Some(device) = app.state().device(modal.device_id) {
+        lines.push(field(
+            "Placement",
+            app.placement_for_device(device).summary(),
+        ));
+    }
+    lines.push(heading("USBGuard CLI version".to_owned()));
+    lines.push(Line::from(modal.cli.summary()));
     if let Some(command) = &modal.command {
         lines.push(heading("Exact command for this device".to_owned()));
         lines.push(Line::from(Span::styled(

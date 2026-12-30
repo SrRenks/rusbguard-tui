@@ -2,6 +2,7 @@
 //! reachable from this module.
 
 pub mod app;
+pub mod filter;
 pub mod modal;
 pub mod privacy;
 pub mod render;
@@ -14,6 +15,8 @@ pub mod views;
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_filters;
 #[cfg(test)]
 mod tests_review;
 

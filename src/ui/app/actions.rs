@@ -62,7 +62,7 @@ impl App {
     }
 
     fn selected_action_device_id(&mut self) -> Option<DeviceId> {
-        if self.search_active()
+        if self.device_filtering_active()
             && match self.tab {
                 Tab::Devices if self.device_view == DeviceView::Tree => {
                     self.visible_paths().is_empty()
@@ -71,7 +71,12 @@ impl App {
                 _ => false,
             }
         {
-            self.notice = Some("No device matches search.".to_owned());
+            let message = if self.search_active() {
+                "No device matches search."
+            } else {
+                "No device matches the active filter."
+            };
+            self.notice = Some(message.to_owned());
             return None;
         }
         match self.tab {
