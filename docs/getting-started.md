@@ -94,7 +94,7 @@ complete searchable-by-scrolling keybind reference.
 | `?` | Open keyboard help |
 | `r` | Request an immediate refresh |
 | `PgUp`, `PgDn` | Scroll details, help or a modal |
-| `q`, `Ctrl+C` | Quit when no mutation or hold is active |
+| `q`, `Ctrl+C` | Quit; cancels an unconfirmed offer; pending authorization or hold opens a Wait / Quit anyway choice |
 
 Actions apply to the selected USB device only. Selecting a hub and blocking it
 warns about downstream USBGuard devices; the operation is not recursive.
@@ -240,12 +240,31 @@ Before the prompt, the terminal shows:
 ```text
 Polkit authentication required for USBGuard.
 Type your account password at the prompt below and press Enter.
-Press Ctrl+C to cancel. The TUI returns after authentication.
+Press Ctrl+C to cancel authentication and return to the TUI.
 ```
 
 Type the account password and press Enter to approve. Failure to start or
 register the agent fails closed before dispatch. The application never reads
 or stores the password and does not manage a desktop agent.
+
+`SIGHUP` and `SIGTERM` still perform full terminal cleanup and shutdown.
+During a temporary TTY prompt, `Ctrl+C` cancels only that authentication
+request and returns to the live TUI with `Authentication cancelled; waiting
+for operation outcome...`.
+
+## Quitting with a pending operation
+
+`q` and `Ctrl+C` cancel an unconfirmed offer or an awaiting offer request
+without sending a mutation. If a mutation request was already sent to USBGuard
+or a mutation hold is active, the TUI opens a modal with:
+
+- **Wait** (default): keep the TUI open for the operation outcome.
+- **Quit anyway**: exit the TUI and reconcile USBGuard state on the next start.
+
+Closing cannot revert a mutation already sent. External/desktop Polkit prompts
+cannot be cancelled from the TUI; use Wait or close the external prompt and
+then choose. A mutation hold can still be acknowledged with `h` when
+reconciled.
 
 The Diagnostics tab reports display and terminal facts, `pkttyagent` availability
 and guidance without claiming that an agent is running.

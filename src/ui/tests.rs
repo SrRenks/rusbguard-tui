@@ -517,7 +517,16 @@ fn hold_modal_and_help_modal_render_reconciliation_state() {
     let help = render_text(&app, 100, 36);
     assert!(help.contains("Keyboard help"));
     assert!(help.contains("temporary allow"));
-    assert!(help.contains("Permanent device actions are disabled"));
+    let mut saw_permanent = help.contains("Permanent device actions are disabled");
+    for _ in 0..20 {
+        if saw_permanent {
+            break;
+        }
+        press(&mut app, KeyCode::PageDown);
+        saw_permanent =
+            render_text(&app, 100, 36).contains("Permanent device actions are disabled");
+    }
+    assert!(saw_permanent);
 }
 
 #[test]

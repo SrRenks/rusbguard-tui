@@ -7,6 +7,10 @@ use super::App;
 
 impl App {
     pub fn apply_offer(&mut self, result: Result<OfferView, EngineError>) {
+        if self.discard_next_offer {
+            self.discard_next_offer = false;
+            return;
+        }
         self.awaiting_offer = false;
         match result {
             Ok(view) => {
@@ -24,6 +28,7 @@ impl App {
 
     pub fn apply_operation(&mut self, result: Result<OperationReport, EngineError>) {
         self.awaiting_offer = false;
+        self.discard_next_offer = false;
         self.operation_pending = false;
         self.hold_pending = result.as_ref().is_ok_and(|report| report.hold_active);
         self.notice = None;
@@ -69,6 +74,7 @@ impl App {
             self.state.set_disconnected("backend worker stopped");
         }
         self.awaiting_offer = false;
+        self.discard_next_offer = false;
         self.operation_pending = false;
         self.hold_pending = false;
         self.invalidate_offer_if_state_changed();
@@ -77,6 +83,7 @@ impl App {
 
     pub fn command_failed(&mut self, message: impl Into<String>) {
         self.awaiting_offer = false;
+        self.discard_next_offer = false;
         self.operation_pending = false;
         self.hold_pending = false;
         self.notice = Some(message.into());

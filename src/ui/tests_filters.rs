@@ -546,3 +546,28 @@ fn footer_is_limited_to_status_and_help_hint() {
     assert!(!text.contains("a/b allow/block"), "{text}");
     assert!(!text.contains("Inspector: i/Esc back"), "{text}");
 }
+
+#[test]
+fn pending_operation_modal_renders_wait_and_quit_anyway() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    press(&mut app, KeyCode::Char('a'));
+    app.apply_offer(Ok(device_offer_for(
+        &state,
+        DeviceId::new(1),
+        DeviceAction::Allow,
+    )));
+    press(&mut app, KeyCode::Tab);
+    press(&mut app, KeyCode::Enter);
+    assert!(app.operation_pending());
+    press(&mut app, KeyCode::Char('q'));
+    let text = render_text(&app, 100, 30);
+    assert!(text.contains("Pending operation"), "{text}");
+    assert!(text.contains("cannot revert"), "{text}");
+    assert!(text.contains("Wait"), "{text}");
+    assert!(text.contains("Quit anyway"), "{text}");
+    press(&mut app, KeyCode::Esc);
+    assert!(app.modal().is_none());
+    assert!(app.operation_pending());
+}

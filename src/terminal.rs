@@ -272,6 +272,22 @@ fn handle_confirmation(
     let mut disconnected = false;
     loop {
         if let Some(signal) = watcher.requested() {
+            if signal == TerminationSignal::Interrupt {
+                agent.stop();
+                guard.resume()?;
+                reset_screen(terminal)?;
+                watcher.clear_interrupt();
+                for event in buffered.drain(..) {
+                    apply_worker_event(app, event);
+                }
+                if disconnected {
+                    app.worker_stopped();
+                }
+                app.set_notice(
+                    "Authentication cancelled; waiting for operation outcome.".to_owned(),
+                );
+                return Ok(None);
+            }
             agent.stop();
             guard.resume()?;
             let _ = reset_screen(terminal);
@@ -326,7 +342,7 @@ fn write_tty_auth_notice() -> std::io::Result<()> {
     )?;
     writeln!(
         stdout,
-        "Press Ctrl+C to cancel. The TUI returns after authentication.\n"
+        "Press Ctrl+C to cancel authentication and return to the TUI.\n"
     )?;
     stdout.flush()
 }

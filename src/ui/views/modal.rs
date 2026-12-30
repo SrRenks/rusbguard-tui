@@ -7,7 +7,10 @@ use ratatui::widgets::{Clear, Paragraph, Wrap};
 use crate::ui::app::App;
 use crate::ui::filter::DeviceFilterModal;
 use crate::ui::modal::{EventFilterModal, RuleFilterModal};
-use crate::ui::modal::{HoldModal, Modal, OfferModal, OutcomeModal, PermanentWarningModal};
+use crate::ui::modal::{
+    HoldModal, Modal, OfferModal, OutcomeModal, PendingQuitFocus, PendingQuitModal,
+    PendingQuitReason, PermanentWarningModal,
+};
 use crate::ui::privacy::MASK;
 use crate::ui::text::sanitize;
 use crate::ui::theme::Theme;
@@ -30,6 +33,48 @@ pub fn render(frame: &mut Frame, app: &App, modal: &Modal, area: Rect) {
         Modal::DeviceFilter(filter) => render_device_filter(frame, app, filter, area),
         Modal::EventFilter(filter) => render_event_filter(frame, app, filter, area),
         Modal::RuleFilter(filter) => render_rule_filter(frame, app, filter, area),
+        Modal::PendingQuit(modal) => render_pending_quit(frame, app, modal, area),
+    }
+}
+
+fn render_pending_quit(frame: &mut Frame, app: &App, modal: &PendingQuitModal, area: Rect) {
+    let lines = pending_quit_lines(modal);
+    let buttons = vec![
+        Line::from(vec![
+            button(modal.focus == PendingQuitFocus::Wait, "Wait", app.theme()),
+            Span::raw("  "),
+            button(
+                modal.focus == PendingQuitFocus::QuitAnyway,
+                "Quit anyway",
+                app.theme(),
+            ),
+        ]),
+        Line::from("Esc/q: wait | Tab/arrows: focus | Enter: activate"),
+    ];
+    render_panel(frame, area, " Pending operation ", lines, buttons, 0);
+}
+
+fn pending_quit_lines(modal: &PendingQuitModal) -> Vec<Line<'static>> {
+    match modal.reason {
+        PendingQuitReason::Operation => vec![
+            heading("Operation pending".to_owned()),
+            Line::from("A mutation request was already sent to USBGuard."),
+            Line::from("Closing now cannot revert it; the outcome may be unknown."),
+            Line::from(
+                "Wait for the operation outcome, or quit anyway and reconcile on next start.",
+            ),
+        ],
+        PendingQuitReason::HoldPending => vec![
+            heading("Hold state pending".to_owned()),
+            Line::from("Mutation hold state is still being delivered."),
+            Line::from("Quitting now may leave the hold untracked until the next start."),
+        ],
+        PendingQuitReason::HoldActive => vec![
+            heading("Unresolved mutation hold".to_owned()),
+            Line::from("A mutation outcome is unresolved (mutation hold active)."),
+            Line::from("Closing now cannot revert it; the next start refreshes USBGuard state."),
+            Line::from("Acknowledge the hold when it reconciles, or quit anyway."),
+        ],
     }
 }
 
@@ -137,7 +182,10 @@ fn help_lines() -> Vec<Line<'static>> {
     vec![
         heading("Keyboard help".to_owned()),
         Line::from("Global"),
-        Line::from("  ?: help | q / Ctrl+C: quit | r: refresh | h: mutation hold | v: reveal"),
+        Line::from(
+            "  ?: help | q / Ctrl+C: quit or cancel pending offer | Wait/Quit choice for pending auth or hold",
+        ),
+        Line::from("  r: refresh | h: mutation hold | v: reveal"),
         Line::from(
             "  1-4: Devices/Events/Rules/Diagnostics | Tab / Shift+Tab: next or previous tab",
         ),
@@ -161,13 +209,16 @@ fn help_lines() -> Vec<Line<'static>> {
         Line::from("Search"),
         Line::from("  /: inline live search bar at the bottom; Enter apply; Esc cancel or clear"),
         Line::from("  Backspace edits; Ctrl+U clears the query; live counts appear in the bar"),
+        Line::from(
+            "  Ctrl+C during a temporary TTY Polkit prompt cancels authentication and returns",
+        ),
         Line::from("Filter modals"),
         Line::from(
             "  Up/Down: row | Left/Right: value | Enter: apply | Esc: cancel | c: clear all",
         ),
         Line::from("Confirmation and warning modals"),
         Line::from(
-            "  Cancel/Close focused first; Tab/Shift+Tab/arrows move focus; Enter activates; Esc cancels",
+            "  Cancel/Close focused first; Tab/Shift+Tab/arrows move focus; Enter activates; Esc/q/Ctrl+C cancels",
         ),
         Line::from(
             "  Permanent warning: Esc/Enter back; PgUp/PgDn or Up/Down scroll; never sends a mutation",

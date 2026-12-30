@@ -5,12 +5,22 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Footer now shows only operation/update status and `? Help`; full keybindings live in the scrollable Help modal.
+- Pending-operation quit flow avoids the Polkit/hold soft lock: `q`/`Ctrl+C` cancel unconfirmed offers, temporary TTY Polkit prompts cancel authentication and return to the TUI, and already-dispatched requests or active holds open a default-Wait modal with an explicit Quit anyway choice.
+- Pending-operation and hold quit warnings state that closing cannot revert a mutation already sent to USBGuard.
+
+### Fixed
+
+- `Ctrl+C` during the temporary TTY Polkit prompt now cancels only the pending authentication and returns to the live TUI instead of exiting the process; `SIGHUP` and `SIGTERM` still perform full shutdown cleanup.
+- `q`/`Ctrl+C` no longer leave the TUI stuck when external Polkit authorization is waiting or a mutation hold is unresolved; users can wait or choose explicit Quit anyway and reconcile USBGuard state on the next start.
+
 ## [0.7.0] - 2026-12-30
 
 ### Changed
 
 - Search now renders as an inline footer bar while the active view stays visible and updates live as you type.
-- Footer now shows only operation/update status and `? Help`; full keybindings live in the scrollable Help modal.
 - Placement colors use higher-contrast bold Green for `E` external and bold Magenta for `I` internal; unknown is bold Yellow and root hub stays muted.
 - Topology views use box-drawing tree connectors (`├──`, `└──`, `│`) with `[+]`/`[-]` folds, `[hub]` tags and `>` selection.
 

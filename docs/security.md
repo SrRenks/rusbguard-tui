@@ -61,6 +61,12 @@ password instructions before the prompt. Auto mode fails closed before dispatch
 if the agent cannot start or register, and it keeps the single-dispatch,
 timeout and hold rules.
 
+Quit cancellation follows the same boundary: unconfirmed offers and temporary
+TTY authentication requests can be cancelled before dispatch, while a mutation
+already sent to USBGuard cannot be reverted. Pending external authorization and
+mutation holds offer Wait or explicit Quit anyway; quitting does not claim a
+rollback, and the next start reconciles USBGuard state.
+
 Permanent device allow and block are disabled in the domain, backend, UI and
 help. USBGuard 1.1.4 permanent calls upsert existing rules, can leave in-memory
 policy mutations after save failures, depend on daemon configuration not visible

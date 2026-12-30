@@ -237,6 +237,7 @@ pub enum Modal {
     DeviceFilter(DeviceFilterModal),
     EventFilter(EventFilterModal),
     RuleFilter(RuleFilterModal),
+    PendingQuit(PendingQuitModal),
 }
 
 #[derive(Debug, Default)]
@@ -247,6 +248,41 @@ pub struct HelpModal {
 #[derive(Debug)]
 pub struct SearchModal {
     pub previous: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingQuitReason {
+    Operation,
+    HoldPending,
+    HoldActive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingQuitFocus {
+    Wait,
+    QuitAnyway,
+}
+
+#[derive(Debug)]
+pub struct PendingQuitModal {
+    pub reason: PendingQuitReason,
+    pub focus: PendingQuitFocus,
+}
+
+impl PendingQuitModal {
+    pub fn new(reason: PendingQuitReason) -> Self {
+        Self {
+            reason,
+            focus: PendingQuitFocus::Wait,
+        }
+    }
+
+    pub fn cycle_focus(&mut self) {
+        self.focus = match self.focus {
+            PendingQuitFocus::Wait => PendingQuitFocus::QuitAnyway,
+            PendingQuitFocus::QuitAnyway => PendingQuitFocus::Wait,
+        };
+    }
 }
 
 #[derive(Debug)]
@@ -368,6 +404,7 @@ impl Modal {
             Modal::DeviceFilter(_) => "device_filter",
             Modal::EventFilter(_) => "event_filter",
             Modal::RuleFilter(_) => "rule_filter",
+            Modal::PendingQuit(_) => "pending_quit",
         }
     }
 
@@ -382,6 +419,7 @@ impl Modal {
             Modal::DeviceFilter(_) => {}
             Modal::EventFilter(_) => {}
             Modal::RuleFilter(_) => {}
+            Modal::PendingQuit(_) => {}
         }
     }
 }
