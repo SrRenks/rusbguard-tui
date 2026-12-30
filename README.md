@@ -39,7 +39,8 @@ until acknowledged.
   label style without adding extra symbols.
 - Devices table columns in both views: `Place`, `ID`, `Status`, `Device`,
   `VID:PID`, `Port`, `Reject`. `Place` is the first column and uses one colored
-  character: `E` external, `I` internal, `R` root hub, `?` unknown.
+  character: `E` external (bold green), `I` internal (bold magenta), `R` root
+  hub (muted) and `?` unknown (bold yellow).
   `VID:PID` hides on narrow tables so device names stay readable. Status colors
   and reject notes remain.
 - Flat list toggle with `t`; selection maps by USBGuard device ID when possible.

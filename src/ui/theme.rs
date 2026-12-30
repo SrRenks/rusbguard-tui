@@ -145,10 +145,19 @@ impl Theme {
 
     pub const fn placement(self, exposure: PlacementExposure) -> Style {
         match exposure {
-            PlacementExposure::External => self.semantic(Color::Cyan),
-            PlacementExposure::Internal => self.semantic(Color::Blue),
+            PlacementExposure::External => self.strong_semantic(Color::Green),
+            PlacementExposure::Internal => self.strong_semantic(Color::Magenta),
             PlacementExposure::RootHub => self.muted(),
-            PlacementExposure::Unknown => self.warning(),
+            PlacementExposure::Unknown => self.strong_semantic(Color::Yellow),
+        }
+    }
+
+    const fn strong_semantic(self, color: Color) -> Style {
+        match self.mode {
+            ColorMode::None => Style::new().add_modifier(Modifier::BOLD),
+            ColorMode::Ansi16 | ColorMode::Ansi256 | ColorMode::TrueColor => {
+                Style::new().fg(color).add_modifier(Modifier::BOLD)
+            }
         }
     }
 

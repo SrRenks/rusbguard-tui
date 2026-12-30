@@ -130,9 +130,10 @@ Devices and Inspector details show where a device is physically connected:
 - **unknown / ? hub**: evidence is missing or cannot safely prove placement.
 
 The Devices table starts with a colored single-character `Place` column:
-`E` external, `I` internal, `R` root hub and `?` unknown. Color is never the
-only signal, and the character remains readable with `NO_COLOR`. `VID:PID`
-hides on narrow tables so device names stay readable. Inspector details always
+`E` external (bold green), `I` internal (bold magenta), `R` root hub (muted)
+and `?` unknown (bold yellow). Color is never the only signal, and the
+character remains readable with `NO_COLOR`. `VID:PID` hides on narrow tables
+so device names stay readable. Inspector details always
 show the full placement summary and evidence (`USBGuard connect type`, sysfs
 `removable`, direct versus hub/dock path). This metadata is display-only and
 never changes authorization decisions.
