@@ -74,7 +74,7 @@ authorization.
 Tree rows use the same Devices columns, target status colors, reject notes,
 port values and inspector split as the flat list; hierarchy uses tree
 connectors and fold markers in the Device column, with plain device labels and
-one square marker (`■`) for hubs and docks. Placeholders are muted, and devices
+a muted `[hub]` tag for hubs and docks. Placeholders are muted, and devices
 added after the initial connected snapshot pulse their label style for about
 1.8 seconds without extra symbols. Deep or narrow terminals
 replace the indentation with a compact path label in the Device column. Details

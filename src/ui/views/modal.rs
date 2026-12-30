@@ -212,7 +212,7 @@ pub(super) fn field<'a>(label: &'a str, value: impl Into<String>) -> Line<'a> {
 
 pub(super) fn button(focused: bool, label: &str, theme: Theme) -> Span<'static> {
     if focused {
-        Span::styled(format!("▶ [ {label} ]"), theme.focus())
+        Span::styled(format!("> [ {label} ]"), theme.focus())
     } else {
         Span::raw(format!("  {label}  "))
     }

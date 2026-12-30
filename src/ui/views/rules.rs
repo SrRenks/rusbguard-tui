@@ -76,7 +76,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     .header(header)
     .block(panel(title))
     .column_spacing(1)
-    .highlight_symbol("▶ ")
+    .highlight_symbol("> ")
     .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(app.selected_visible_rule_index());
     frame.render_stateful_widget(table, area, &mut state);

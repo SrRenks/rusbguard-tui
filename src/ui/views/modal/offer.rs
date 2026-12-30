@@ -327,7 +327,7 @@ pub(super) fn offer_buttons(modal: &OfferModal, theme: Theme) -> Vec<Line<'stati
     if let Some(rule_id) = modal.rule_id() {
         let input = format!("Rule ID: {}_ (need {})", modal.rule_input, rule_id);
         spans.push(if modal.focus == OfferFocus::RuleId {
-            Span::styled(format!("▶ [ {input} ]"), theme.focus())
+            Span::styled(format!("> [ {input} ]"), theme.focus())
         } else {
             Span::raw(format!("  {input}  "))
         });
