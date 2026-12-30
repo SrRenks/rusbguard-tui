@@ -40,7 +40,7 @@ pub(super) fn filter_lines(app: &App, modal: &DeviceFilterModal) -> Vec<Line<'st
 
 pub(super) fn filter_footer() -> Vec<Line<'static>> {
     vec![
-        Line::from("Up/Down row | Left/Right value | Enter apply | Esc cancel | c clear all"),
-        Line::from("Filters combine with / search. Changes stay in this session."),
+        Line::from("Up/Down row | Left/Right value | Enter apply | Esc cancel"),
+        Line::from("c clears all; filters combine with / search."),
     ]
 }

@@ -167,6 +167,7 @@ impl App {
             .unwrap_or_else(|| if node.kind.is_hub() { 3 } else { 2 });
         node.children
             .iter()
+            .filter(|child| !self.device_filtering_active() || self.subtree_matches_visible(child))
             .map(|child| self.node_placement_rank(child, order))
             .min()
             .map_or(own, |child_rank| own.min(child_rank))
@@ -177,12 +178,20 @@ impl App {
             DeviceSort::Placement => node.path.clone(),
             DeviceSort::Id => node
                 .device_id
-                .map(|device_id| device_id.to_string())
+                .map(|device_id| format!("{:010}", device_id.get()))
                 .unwrap_or_else(|| node.path.clone()),
             DeviceSort::Status => target_text(node.target).to_owned(),
             DeviceSort::Device => node.label.to_lowercase(),
-            DeviceSort::Port => node.port.clone().unwrap_or_else(|| node.path.clone()),
+            DeviceSort::Port => node.path.clone(),
         }
+    }
+
+    fn subtree_matches_visible(&self, node: &TopologyNode) -> bool {
+        self.topology_node_matches_visible_filters(node)
+            || node
+                .children
+                .iter()
+                .any(|child| self.subtree_matches_visible(child))
     }
 }
 

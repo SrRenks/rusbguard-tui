@@ -4,9 +4,10 @@ use ratatui::backend::TestBackend;
 use std::collections::BTreeMap;
 
 use crate::domain::action_guard::DeviceAction;
-use crate::domain::backend::BackendEvent;
+use crate::domain::backend::{BackendEvent, RawDevice};
 use crate::domain::device::AuthorizationTarget;
-use crate::domain::identity::{DeviceId, RuleId};
+use crate::domain::identity::{ConnectionGeneration, DeviceId, RuleId};
+use crate::domain::state::ReadOnlyState;
 use crate::ui::app::App;
 use crate::ui::filter::{
     AttachmentFilter, DeviceFilterState, DeviceSort, PlacementFilter, RejectFilter, SortDirection,
@@ -417,4 +418,91 @@ fn inspector_shows_recent_events_for_selected_device() {
     assert!(text.contains("policy-changed"), "{text}");
     assert!(text.contains("allow -> block"), "{text}");
     assert!(text.contains("rule #3"), "{text}");
+}
+
+#[test]
+fn filtered_tree_fold_keys_stay_inactive_and_context_actions_are_blocked() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    app.set_device_filter(DeviceFilterState {
+        placement: PlacementFilter::External,
+        ..DeviceFilterState::default()
+    });
+    press(&mut app, KeyCode::Up);
+    assert_eq!(app.topology_selected_path(), Some("usb1"));
+    let collapsed = app.topology_collapsed().clone();
+    press(&mut app, KeyCode::Char(' '));
+    assert_eq!(app.topology_collapsed(), &collapsed);
+    assert_eq!(
+        app.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE)),
+        crate::ui::UiAction::None
+    );
+    assert!(app.notice().unwrap().contains("context only"));
+    press(&mut app, KeyCode::Right);
+    assert_eq!(app.topology_selected_path(), Some("1-3"));
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.device_filters_active());
+}
+
+#[test]
+fn list_full_inspector_hides_filtered_out_device_and_filters_mix_messages() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    press(&mut app, KeyCode::Char('t'));
+    press(&mut app, KeyCode::Char('i'));
+    app.set_device_filter(DeviceFilterState {
+        placement: PlacementFilter::RootHub,
+        status: StatusFilter::Block,
+        ..DeviceFilterState::default()
+    });
+    let text = render_text(&app, 100, 30);
+    assert!(text.contains("Select a device to inspect it."), "{text}");
+    assert!(!text.contains("Integrated Camera"), "{text}");
+    press(&mut app, KeyCode::Char('i'));
+    app.set_search_query("camera".to_owned());
+    let empty = render_text(&app, 100, 30);
+    assert!(
+        empty.contains("No devices match the current search and filter."),
+        "{empty}"
+    );
+}
+
+#[test]
+fn filter_modal_footer_fits_minimum_terminal_width() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    press(&mut app, KeyCode::Char('f'));
+    let text = render_text(&app, 60, 16);
+    assert!(text.contains("Esc cancel"), "{text}");
+    assert!(text.contains("c clears all"), "{text}");
+}
+
+#[test]
+fn tree_id_sort_uses_numeric_order_for_multi_digit_ids() {
+    let mut state = ReadOnlyState::new(ConnectionGeneration::new(1));
+    state.set_connected(ConnectionGeneration::new(1));
+    state.replace_devices(vec![
+        RawDevice {
+            id: DeviceId::new(10),
+            rule: "allow id 1111:0001 name \"Ten\" via-port \"1-3\"".to_owned(),
+            metadata: None,
+        },
+        RawDevice {
+            id: DeviceId::new(2),
+            rule: "allow id 1111:0002 name \"Two\" via-port \"1-2\"".to_owned(),
+            metadata: None,
+        },
+    ]);
+    let mut app = App::new();
+    app.replace_state(state);
+    app.set_device_filter(DeviceFilterState {
+        sort: DeviceSort::Id,
+        ..DeviceFilterState::default()
+    });
+    let rows = topology::tree_rows(&app);
+    let ids: Vec<u32> = rows
+        .iter()
+        .filter_map(|row| row.node.device_id.map(DeviceId::get))
+        .collect();
+    assert_eq!(ids, vec![2, 10]);
 }

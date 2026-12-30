@@ -63,7 +63,7 @@ impl App {
         if !node.has_children() {
             return;
         }
-        if !self.search_active() && self.topology_collapsed.contains(&node.path) {
+        if !self.device_filtering_active() && self.topology_collapsed.contains(&node.path) {
             self.topology_collapsed.remove(&node.path);
             return;
         }
@@ -82,7 +82,7 @@ impl App {
         let Some(node) = self.topology_selected_node().cloned() else {
             return;
         };
-        if !self.search_active()
+        if !self.device_filtering_active()
             && node.has_children()
             && !self.topology_collapsed.contains(&node.path)
         {
@@ -98,7 +98,7 @@ impl App {
     }
 
     pub fn topology_toggle_fold(&mut self) {
-        if self.search_active() {
+        if self.device_filtering_active() {
             return;
         }
         let Some(node) = self.topology_selected_node().cloned() else {

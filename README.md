@@ -96,7 +96,7 @@ until acknowledged.
   (direct or hub/dock), status, reject impact, sort field, direction and
   columns. `o` toggles external-first/internal-first placement order and `c`
   cycles Auto/Compact/Wide columns. Filters combine with `/` search, and tree
-  context ancestors are dimmed.
+  context ancestors are dimmed and cannot be action targets while filtering.
 - Events and Rules column filters: `f` on Events filters kind, target, device
   presence and rule presence; `f` on Rules filters target, persistence,
   provenance and parse status. Both show live match counts and clear with Esc.

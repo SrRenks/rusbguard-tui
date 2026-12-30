@@ -68,9 +68,7 @@ fn filter_row(app: &App, selected: bool, label: &str, value: String) -> Line<'st
 
 pub(super) fn filter_footer(kind: &str) -> Vec<Line<'static>> {
     vec![
-        Line::from("Up/Down row | Left/Right value | Enter apply | Esc cancel | c clear all"),
-        Line::from(format!(
-            "{kind} filters combine with / search and stay in this session."
-        )),
+        Line::from("Up/Down row | Left/Right value | Enter apply | Esc cancel"),
+        Line::from(format!("{kind} filters combine with / search; c clears.")),
     ]
 }
