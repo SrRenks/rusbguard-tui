@@ -47,6 +47,8 @@ until acknowledged.
 - Device details for manufacturer, product, VID:PID, class, speed, interfaces
   and drivers, parent hub, port path, kernel authorization, runtime power and
   USBGuard evaluation fields.
+- Inspector also shows up to four recent session events for the selected
+  device; event detail follows the current reveal masking state.
 - Device placement is shown directly in the Devices table (`Place` column) and
   in Inspector details. It distinguishes internal devices on direct ports,
   external devices, and devices through a hub or dock, using USBGuard connect

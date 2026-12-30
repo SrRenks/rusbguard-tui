@@ -137,6 +137,9 @@ show the full placement summary and evidence (`USBGuard connect type`, sysfs
 `removable`, direct versus hub/dock path). This metadata is display-only and
 never changes authorization decisions.
 
+Inspector details include the latest session events for the selected device
+(up to four), with masked event detail unless reveal is active.
+
 Devices are ordered with external devices at the top and internal devices at
 the bottom. Unknown exposure sits between them, and root hubs are last in the
 flat list. In the tree view sibling hubs and devices follow the same ordering,
