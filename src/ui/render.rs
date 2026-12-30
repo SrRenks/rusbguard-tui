@@ -5,6 +5,7 @@ use ratatui::widgets::{Paragraph, Tabs};
 
 use crate::domain::state::ConnectionStatus;
 use crate::ui::app::{App, DeviceView, Tab};
+use crate::ui::modal::Modal;
 use crate::ui::privacy::display_text;
 use crate::ui::text::sanitize;
 use crate::ui::views;
@@ -23,7 +24,10 @@ pub fn render(frame: &mut Frame, app: &App) {
         );
         return;
     }
-    if let Some(modal) = app.modal() {
+    let search_editing = matches!(app.modal(), Some(Modal::Search(_)));
+    if let Some(modal) = app.modal()
+        && !search_editing
+    {
         views::modal::render(frame, app, modal, area);
         return;
     }
@@ -38,7 +42,7 @@ pub fn render(frame: &mut Frame, app: &App) {
         .split(area);
     render_header(frame, app, chunks[0]);
     render_body(frame, app, chunks[1]);
-    render_footer(frame, app, chunks[2]);
+    render_footer(frame, app, chunks[2], search_editing);
 }
 
 fn render_header(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
@@ -92,9 +96,12 @@ fn render_body(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     }
 }
 
-fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let status = status_line(app);
-    let context = context_keys(app);
+fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect, search_editing: bool) {
+    let (status, context) = if search_editing {
+        (search_bar_line(app), search_controls_line())
+    } else {
+        (status_line(app), context_keys(app))
+    };
     let global = Span::styled(
         "q quit | r refresh | / search | 1-4 tabs | Tab cycle | Up/Down select",
         app.theme().muted(),
@@ -103,6 +110,24 @@ fn render_footer(frame: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         Paragraph::new(vec![status, context, Line::from(global)]),
         area,
     );
+}
+
+fn search_bar_line(app: &App) -> Line<'static> {
+    let query = if app.search_query().is_empty() {
+        "<type to search>_".to_owned()
+    } else {
+        format!("{}_", sanitize(app.search_query(), 40))
+    };
+    Line::from(vec![
+        Span::styled("/ ", app.theme().accent()),
+        Span::styled(query, app.theme().focus()),
+        Span::raw("  "),
+        Span::styled(app.search_summary(), app.theme().accent()),
+    ])
+}
+
+fn search_controls_line() -> Line<'static> {
+    Line::from("Enter apply | Esc cancel | Ctrl+U clear | live on all tabs")
 }
 
 fn status_line(app: &App) -> Line<'static> {

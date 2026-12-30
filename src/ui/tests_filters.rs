@@ -506,3 +506,28 @@ fn tree_id_sort_uses_numeric_order_for_multi_digit_ids() {
         .collect();
     assert_eq!(ids, vec![2, 10]);
 }
+
+#[test]
+fn search_editing_renders_inline_bar_with_live_results() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    press(&mut app, KeyCode::Char('/'));
+    for character in "camera".chars() {
+        press(&mut app, KeyCode::Char(character));
+    }
+    let text = render_text(&app, 110, 35);
+    assert!(text.contains("Place"), "{text}");
+    assert!(text.contains("Devices (1/5)"), "{text}");
+    assert!(text.contains("Integrated"), "{text}");
+    assert!(text.contains("/ camera_"), "{text}");
+    assert!(text.contains("1/5 devices"), "{text}");
+    assert!(text.contains("Enter apply | Esc cancel"), "{text}");
+    press(&mut app, KeyCode::Char('x'));
+    let no_match = render_text(&app, 110, 35);
+    assert!(no_match.contains("/ camerax_"), "{no_match}");
+    assert!(no_match.contains("0/5 devices"), "{no_match}");
+    assert!(no_match.contains("No devices match search"), "{no_match}");
+    press(&mut app, KeyCode::Esc);
+    assert!(app.search_query().is_empty());
+    assert!(app.modal().is_none());
+}

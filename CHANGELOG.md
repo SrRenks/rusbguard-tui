@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Search now renders as an inline footer bar while the active view stays visible and updates live as you type.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added

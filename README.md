@@ -88,10 +88,11 @@ until acknowledged.
 ### Operations and terminal UX
 
 - Four tabs: Devices, Events, Rules, Diagnostics (`1` to `4`, `Tab` cycle).
-- `/` opens a global search that filters Devices, Events, Rules and
-  Diagnostics. Type to filter live; Enter applies, Esc cancels or clears,
-  Backspace edits, Ctrl+U clears. Tree search keeps matching devices and their
-  ancestors; masked sensitive values are not searchable until revealed.
+- `/` opens an inline search bar at the bottom while the current view stays on
+  screen and updates live as you type. Enter applies, Esc cancels or clears,
+  Backspace edits, Ctrl+U clears and the bar shows the live match count. Tree
+  search keeps matching devices and their ancestors; masked sensitive values
+  are not searchable until revealed.
 - Devices column filters: `f` opens a filter modal for placement, attachment
   (direct or hub/dock), status, reject impact, sort field, direction and
   columns. `o` toggles external-first/internal-first placement order and `c`

@@ -95,11 +95,12 @@ reject-analysis decisions. The Devices table starts with a colored single
 character `Place` column (`E`, `I`, `R`, `?`), and Inspector details show the
 summary and evidence.
 
-Search is UI-only state in `ui::app::search`; `/` opens a modal input and
-filters the current tab's displayed fields while typing. Tree search keeps
-matching nodes and ancestors; list, Events and Rules navigation skips hidden
-rows. Rule and Events matching uses masked display text unless reveal is
-active. Search never sends a worker command or changes authorization state.
+Search is UI-only state in `ui::app::search`; `/` opens an inline footer bar
+while the active view remains visible and filters the current tab's displayed
+fields on every keystroke. Tree search keeps matching nodes and ancestors;
+list, Events and Rules navigation skips hidden rows. Rule and Events matching
+uses masked display text unless reveal is active. Search never sends a worker
+command or changes authorization state.
 
 The Devices view chooses its layout from the available rectangle: full-screen
 Inspector on request, vertical stacking when `height > width` and at least 24
