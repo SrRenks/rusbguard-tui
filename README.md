@@ -115,6 +115,10 @@ until acknowledged.
   afterwards. The password prompt appears in the active terminal; type the
   account password and press Enter, or press Ctrl+C to cancel. Use
   `--auth-agent external` to force an existing agent.
+- `Ctrl+C` at the temporary TTY Polkit prompt cancels authentication and
+  returns to the TUI. When a mutation request was already sent or a mutation
+  hold is active, `q`/`Ctrl+C` open a default-Wait modal with an explicit
+  Quit anyway choice; closing cannot revert a request already sent.
 - Privacy masking by default for serials, device hashes, parent hashes and raw
   rules; `v` reveals values for the active tab only and resets on tab change.
 - Confirmation and permanent-policy warning modals show the selected device
@@ -221,7 +225,7 @@ then, use the verified GitHub release package or build from source.
 | `h` | Review an active mutation hold |
 | `?` | Keyboard help |
 | `r` | Refresh |
-| `q`, `Ctrl+C` | Quit when no mutation or hold is active |
+| `q`, `Ctrl+C` | Quit; cancels an unconfirmed offer; pending authorization or hold opens a Wait / Quit anyway choice |
 
 ```sh
 $ rusbguard-tui --version
@@ -249,7 +253,11 @@ a confirmed temporary mutation, never at startup. It binds the text agent to
 the exact application process and does not pass `--fallback`, so the prompt
 appears in the terminal where you are typing even when another graphical
 session exists. The screen prints instructions before the Polkit prompt: enter
-your account password and press Enter, or press Ctrl+C to cancel.
+your account password and press Enter, or press Ctrl+C to cancel
+authentication and return to the TUI. While an external Polkit authorization
+is waiting or a mutation hold is active, `q`/`Ctrl+C` open a default-Wait
+modal with an explicit Quit anyway choice; closing cannot revert a mutation
+already sent to USBGuard.
 
 `Shift+A` and `Shift+B` never send a mutation. The warning explains why
 rusbguard-tui does not run permanent actions, shows the selected device ID,

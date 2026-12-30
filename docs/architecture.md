@@ -107,6 +107,14 @@ The always-visible footer is limited to operation/update status and the
 `? Help` hint; complete keybindings live in the scrollable Help modal. During
 inline search editing, the footer temporarily becomes the search input bar.
 
+Quit and cancellation are phase-aware. Offer requests and unconfirmed offers
+cancel without dispatching a mutation. During the temporary TTY Polkit prompt,
+the signal watcher consumes `SIGINT`, stops the temporary agent, restores the
+TUI and shows the resulting cancellation status without exiting. External
+Polkit waits and mutation holds open a Pending operation modal with Wait
+(default) and Quit anyway; the modal states that a dispatched mutation cannot
+be reverted. The worker/engine still own outcome-unknown reconciliation.
+
 The Devices view chooses its layout from the available rectangle: full-screen
 Inspector on request, vertical stacking when `height > width` and at least 24
 rows, horizontal side-by-side splitting at 100+ columns, or table-only on

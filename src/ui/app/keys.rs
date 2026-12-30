@@ -7,7 +7,7 @@ use crate::ui::filter::DeviceFilterModal;
 use crate::ui::modal::{EventFilterModal, RuleFilterModal};
 use crate::ui::modal::{
     HoldFocus, HoldModal, Modal, OfferFocus, OfferModal, OutcomeFocus, OutcomeModal,
-    PermanentWarningModal, SearchModal, offer_context,
+    PendingQuitFocus, PendingQuitModal, PermanentWarningModal, SearchModal, offer_context,
 };
 
 use super::{App, UiAction};
@@ -35,6 +35,7 @@ pub(super) fn handle_modal_key(app: &mut App, key: KeyEvent) -> UiAction {
         Modal::DeviceFilter(modal) => handle_device_filter_modal(app, modal, key),
         Modal::EventFilter(modal) => handle_event_filter_modal(app, modal, key),
         Modal::RuleFilter(modal) => handle_rule_filter_modal(app, modal, key),
+        Modal::PendingQuit(modal) => handle_pending_quit_modal(app, modal, key),
         Modal::Help(mut modal) => match key.code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') => UiAction::None,
             KeyCode::PageUp | KeyCode::Up | KeyCode::Char('k') => {
@@ -253,7 +254,11 @@ fn handle_offer_modal(app: &mut App, mut modal: OfferModal, key: KeyEvent) -> Ui
         return UiAction::None;
     }
     match key.code {
-        KeyCode::Esc => {
+        KeyCode::Esc | KeyCode::Char('q') => {
+            app.notice = Some("Cancelled; nothing was sent.".to_owned());
+            UiAction::None
+        }
+        KeyCode::Char('c' | 'C') if key.modifiers.contains(KeyModifiers::CONTROL) => {
             app.notice = Some("Cancelled; nothing was sent.".to_owned());
             UiAction::None
         }
@@ -300,6 +305,35 @@ fn handle_offer_modal(app: &mut App, mut modal: OfferModal, key: KeyEvent) -> Ui
         }
         _ => {
             app.modal = Some(Modal::Offer(modal));
+            UiAction::None
+        }
+    }
+}
+
+fn handle_pending_quit_modal(
+    app: &mut App,
+    mut modal: PendingQuitModal,
+    key: KeyEvent,
+) -> UiAction {
+    match key.code {
+        KeyCode::Esc | KeyCode::Char('q') => UiAction::None,
+        KeyCode::Char('c' | 'C') if key.modifiers.contains(KeyModifiers::CONTROL) => UiAction::None,
+        KeyCode::Tab
+        | KeyCode::BackTab
+        | KeyCode::Left
+        | KeyCode::Right
+        | KeyCode::Up
+        | KeyCode::Down => {
+            modal.cycle_focus();
+            app.modal = Some(Modal::PendingQuit(modal));
+            UiAction::None
+        }
+        KeyCode::Enter => match modal.focus {
+            PendingQuitFocus::Wait => UiAction::None,
+            PendingQuitFocus::QuitAnyway => UiAction::Quit,
+        },
+        _ => {
+            app.modal = Some(Modal::PendingQuit(modal));
             UiAction::None
         }
     }

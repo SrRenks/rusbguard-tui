@@ -78,6 +78,16 @@ impl SignalWatcher {
     pub fn requested(&self) -> Option<TerminationSignal> {
         TerminationSignal::from_number(self.signal.load(Ordering::Acquire))
     }
+
+    /// Clear a pending SIGINT after it was used to cancel an interactive prompt.
+    /// Returns true only when the stored signal was SIGINT.
+    pub fn clear_interrupt(&self) -> bool {
+        self.requested() == Some(TerminationSignal::Interrupt)
+            && self
+                .signal
+                .compare_exchange(libc::SIGINT, 0, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+    }
 }
 
 fn watch_signals(flag: Arc<AtomicI32>, ready: mpsc::SyncSender<Result<(), String>>) {
@@ -119,7 +129,6 @@ fn watch_signals(flag: Arc<AtomicI32>, ready: mpsc::SyncSender<Result<(), String
         if ready.send(Ok(())).is_err() {
             return;
         }
-        let mut first: Option<TerminationSignal> = None;
         loop {
             let received = tokio::select! {
                 signal = hangup.recv() => signal.map(|()| TerminationSignal::Hangup),
@@ -129,10 +138,8 @@ fn watch_signals(flag: Arc<AtomicI32>, ready: mpsc::SyncSender<Result<(), String
             let Some(received) = received else {
                 break;
             };
-            if first.is_none() {
-                first = Some(received);
-                flag.store(received.number(), Ordering::Release);
-            }
+            let _ =
+                flag.compare_exchange(0, received.number(), Ordering::AcqRel, Ordering::Acquire);
             // Keep consuming signals while the normal terminal loop exits so
             // Tokio's installed handlers do not silently absorb later signals.
         }
@@ -149,5 +156,21 @@ mod tests {
         assert_eq!(TerminationSignal::Interrupt.exit_code(), 130);
         assert_eq!(TerminationSignal::Terminate.exit_code(), 143);
         assert_eq!(TerminationSignal::Terminate.name(), "SIGTERM");
+    }
+
+    #[test]
+    fn interrupt_can_be_cleared_but_termination_signals_cannot() {
+        let interrupt = SignalWatcher {
+            signal: Arc::new(AtomicI32::new(libc::SIGINT)),
+        };
+        assert!(interrupt.clear_interrupt());
+        assert_eq!(interrupt.requested(), None);
+        assert!(!interrupt.clear_interrupt());
+
+        let terminate = SignalWatcher {
+            signal: Arc::new(AtomicI32::new(libc::SIGTERM)),
+        };
+        assert!(!terminate.clear_interrupt());
+        assert_eq!(terminate.requested(), Some(TerminationSignal::Terminate));
     }
 }

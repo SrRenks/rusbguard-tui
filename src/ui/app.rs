@@ -10,7 +10,7 @@ use crate::domain::identity::{DeviceId, RuleId};
 use crate::domain::placement::{DevicePlacement, classify_device};
 use crate::domain::topology::Topology;
 use crate::ui::filter::DeviceFilterState;
-use crate::ui::modal::{HelpModal, Modal};
+use crate::ui::modal::{HelpModal, Modal, PendingQuitModal, PendingQuitReason};
 use crate::ui::session::{SessionEnvironment, UsbGuardCli};
 use crate::ui::tab_filter::{EventFilterState, RuleFilterState};
 use crate::ui::theme::Theme;
@@ -104,6 +104,7 @@ pub struct App {
     operation_pending: bool,
     hold_pending: bool,
     awaiting_offer: bool,
+    discard_next_offer: bool,
     last_context: Option<String>,
     topology: Topology,
     topology_selected: Option<String>,
@@ -159,6 +160,7 @@ impl App {
             operation_pending: false,
             hold_pending: false,
             awaiting_offer: false,
+            discard_next_offer: false,
             last_context: None,
             topology: Topology::default(),
             topology_selected: None,
@@ -435,6 +437,9 @@ impl App {
 
     pub fn handle_key(&mut self, key: KeyEvent) -> UiAction {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+            if matches!(self.modal, Some(Modal::Offer(_) | Modal::PendingQuit(_))) {
+                return keys::handle_modal_key(self, key);
+            }
             return self.try_quit();
         }
         if self.modal.is_some() {
@@ -624,7 +629,8 @@ impl App {
                 | Modal::Search(_)
                 | Modal::DeviceFilter(_)
                 | Modal::EventFilter(_)
-                | Modal::RuleFilter(_),
+                | Modal::RuleFilter(_)
+                | Modal::PendingQuit(_),
             ) => false,
             None => self.tab == Tab::Diagnostics,
         }
@@ -632,17 +638,27 @@ impl App {
 
     fn try_quit(&mut self) -> UiAction {
         if self.operation_pending {
-            self.notice = Some("Mutation in progress; wait for the operation outcome.".to_owned());
+            self.modal = Some(Modal::PendingQuit(PendingQuitModal::new(
+                PendingQuitReason::Operation,
+            )));
             return UiAction::None;
         }
         if self.hold_pending {
-            self.notice = Some(
-                "Mutation hold state is still being delivered; wait before quitting.".to_owned(),
-            );
+            self.modal = Some(Modal::PendingQuit(PendingQuitModal::new(
+                PendingQuitReason::HoldPending,
+            )));
             return UiAction::None;
         }
         if self.hold.is_some() {
-            self.notice = Some("Mutation hold active; acknowledge it before quitting.".to_owned());
+            self.modal = Some(Modal::PendingQuit(PendingQuitModal::new(
+                PendingQuitReason::HoldActive,
+            )));
+            return UiAction::None;
+        }
+        if self.awaiting_offer {
+            self.awaiting_offer = false;
+            self.discard_next_offer = true;
+            self.notice = Some("Offer request cancelled; nothing was sent.".to_owned());
             return UiAction::None;
         }
         UiAction::Quit

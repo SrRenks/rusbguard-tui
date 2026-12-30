@@ -2,7 +2,7 @@ use super::*;
 use crate::domain::action_guard::{GuardError, MutationOutcome, OfferId};
 use crate::domain::engine::{EngineError, OfferSubject};
 use crate::domain::identity::RuleId;
-use crate::ui::modal::{HoldFocus, Modal, OfferFocus, OutcomeFocus};
+use crate::ui::modal::{HoldFocus, Modal, OfferFocus, OutcomeFocus, PendingQuitFocus};
 use crate::ui::session::UsbGuardCli;
 use crate::ui::test_support::{
     candidate_state, device_offer, device_offer_for, hold, placement_state, ready_state, report,
@@ -337,6 +337,7 @@ fn device_offer_requires_modal_confirmation_and_defaults_to_cancel() {
     );
     assert!(app.operation_pending());
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
     app.apply_operation(Ok(report(MutationOutcome::ObservedApplied, 5)));
     assert!(matches!(app.modal(), Some(Modal::Outcome(_))));
     press(&mut app, KeyCode::Esc);
@@ -468,10 +469,14 @@ fn stale_state_and_hold_block_actions_and_quit() {
     assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
     assert!(app.notice().unwrap().contains("outcome unknown"));
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
-    assert!(app.notice().unwrap().contains("acknowledge"));
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     app.apply_hold(Some(hold(true)));
     assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
     assert!(app.notice().unwrap().contains("acknowledge"));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     app.apply_hold(None);
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
 }
@@ -723,12 +728,14 @@ fn operation_hold_gap_blocks_quit_and_actions_until_hold_event() {
     app.apply_operation(Ok(report(MutationOutcome::OutcomeUnknown, 12)));
     assert_eq!(press(&mut app, KeyCode::Esc), UiAction::None);
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
-    assert!(app.notice().unwrap().contains("hold state"));
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
     assert!(app.notice().unwrap().contains("hold state"));
     app.apply_hold(Some(hold(false)));
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
-    assert!(app.notice().unwrap().contains("Mutation hold active"));
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     app.apply_hold(None);
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
 }
@@ -753,13 +760,105 @@ fn hold_survives_reconnect_and_navigation_until_acknowledged() {
     assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
     assert!(app.notice().unwrap().contains("mutation outcome unknown"));
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     app.apply_hold(Some(hold(true)));
     assert_eq!(press(&mut app, KeyCode::Char('b')), UiAction::None);
     assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Esc);
     app.apply_hold_ack(Ok(()));
     app.apply_hold(None);
     assert!(matches!(
         press(&mut app, KeyCode::Char('b')),
         UiAction::RequestDeviceOffer { .. }
     ));
+}
+
+#[test]
+fn pending_operation_quit_modal_defaults_wait_and_allows_quit_anyway() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    assert!(matches!(
+        press(&mut app, KeyCode::Char('a')),
+        UiAction::RequestDeviceOffer { .. }
+    ));
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Allow)));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        press(&mut app, KeyCode::Enter),
+        UiAction::ConfirmOffer { .. }
+    ));
+    assert!(app.operation_pending());
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::PendingQuit(modal))
+            if modal.focus == PendingQuitFocus::Wait
+                && modal.reason == crate::ui::modal::PendingQuitReason::Operation
+    ));
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::None);
+    assert!(app.modal().is_none());
+    assert!(app.operation_pending());
+    let action = app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert_eq!(action, UiAction::None);
+    assert_eq!(app.modal().map(Modal::kind), Some("pending_quit"));
+    press(&mut app, KeyCode::Tab);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::PendingQuit(modal)) if modal.focus == PendingQuitFocus::QuitAnyway
+    ));
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::Quit);
+}
+
+#[test]
+fn hold_quit_modal_allows_explicit_quit_anyway() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    app.apply_hold(Some(hold(false)));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(matches!(
+        app.modal(),
+        Some(Modal::PendingQuit(modal))
+            if modal.reason == crate::ui::modal::PendingQuitReason::HoldActive
+    ));
+    press(&mut app, KeyCode::Tab);
+    assert_eq!(press(&mut app, KeyCode::Enter), UiAction::Quit);
+}
+
+#[test]
+fn offer_modal_q_and_ctrl_c_cancel_without_mutation() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Allow)));
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("Cancelled"));
+    assert!(!app.operation_pending());
+
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Allow)));
+    let action = app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert_eq!(action, UiAction::None);
+    assert!(app.modal().is_none());
+    assert!(app.notice().unwrap().contains("Cancelled"));
+}
+
+#[test]
+fn awaiting_offer_q_cancels_and_ignores_late_offer() {
+    let state = ready_state();
+    let mut app = App::new();
+    app.replace_state(state.clone());
+    assert!(matches!(
+        press(&mut app, KeyCode::Char('a')),
+        UiAction::RequestDeviceOffer { .. }
+    ));
+    assert!(app.awaiting_offer());
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::None);
+    assert!(!app.awaiting_offer());
+    assert!(app.notice().unwrap().contains("cancelled"));
+    app.apply_offer(Ok(device_offer(&state, DeviceAction::Allow)));
+    assert!(app.modal().is_none());
+    assert_eq!(press(&mut app, KeyCode::Char('q')), UiAction::Quit);
 }
