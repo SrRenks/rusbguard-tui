@@ -194,13 +194,14 @@ The Devices view adjusts to the terminal shape:
 
 ## Search
 
-Press `/` on any tab to open search. Typing filters live across Devices,
-Events, Rules and Diagnostics; Enter applies and closes the search prompt,
-Esc cancels and restores the previous query, Backspace edits, and Ctrl+U clears
-the query. With search applied, Esc clears it before other actions. Devices
-tree search keeps matching devices and their ancestors; Events and Rules
-selection skips hidden rows. Search matches displayed fields, so masked serials,
-hashes and raw rules are not matched until reveal is enabled.
+Press `/` on any tab to open the inline search bar at the bottom. The active
+view stays on screen and updates live as you type; the bar shows the query and
+live match count. Enter applies and closes the bar, Esc cancels and restores
+the previous query, Backspace edits, and Ctrl+U clears the query. With search
+applied, Esc clears it before other actions. Devices tree search keeps matching
+devices and their ancestors; Events and Rules selection skips hidden rows.
+Search matches displayed fields, so masked serials, hashes and raw rules are
+not matched until reveal is enabled.
 
 ## Polkit in TTY and SSH sessions
 

@@ -38,6 +38,31 @@ impl App {
         matches_text(normalized(&self.search_query).as_deref(), text)
     }
 
+    pub fn search_editing(&self) -> bool {
+        matches!(self.modal, Some(Modal::Search(_)))
+    }
+
+    pub fn search_summary(&self) -> String {
+        match self.tab {
+            Tab::Devices => format!(
+                "{}/{} devices",
+                self.visible_devices().len(),
+                self.state.device_count()
+            ),
+            Tab::Events => format!(
+                "{}/{} events",
+                self.visible_event_indices().len(),
+                self.state.events().len()
+            ),
+            Tab::Rules => format!(
+                "{}/{} rules",
+                self.visible_rule_indices().len(),
+                self.state.rules().len()
+            ),
+            Tab::Diagnostics => "Diagnostics lines".to_owned(),
+        }
+    }
+
     pub fn open_search(&mut self) {
         let previous = self.search_query.clone();
         self.modal = Some(Modal::Search(SearchModal::new(previous)));
