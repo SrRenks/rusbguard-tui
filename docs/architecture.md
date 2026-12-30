@@ -71,6 +71,10 @@ Hub and root hub actions warn about downstream USBGuard devices and are never
 recursive. Interface nodes do not exist because interfaces share their device
 authorization.
 
+Inspector details include up to four recent session events whose `device_id`
+matches the selected device. Event detail uses the same display masking as the
+Events tab.
+
 Tree rows use the same Devices columns, target status colors, reject notes,
 port values and inspector split as the flat list; hierarchy uses tree
 connectors and fold markers in the Device column, with plain device labels and

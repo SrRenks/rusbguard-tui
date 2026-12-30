@@ -5,11 +5,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
 use crate::domain::device::{AuthorizationTarget, DeviceRecord};
+use crate::domain::identity::DeviceId;
+use crate::domain::state::EventRecord;
 use crate::domain::topology::{TopologyNode, TopologyNodeKind, TopologyOrigin};
 use crate::ui::app::App;
-use crate::ui::privacy::{MASK, masked_text};
+use crate::ui::privacy::{MASK, display_text, masked_text};
 use crate::ui::text::sanitize;
-use crate::ui::views::{panel, reject_detail};
+use crate::ui::views::{events::change_text, panel, reject_detail};
 
 pub fn render(
     frame: &mut Frame,
@@ -81,6 +83,7 @@ fn device_lines(
     lines.extend(interface_lines(app, device));
     lines.extend(power_lines(device));
     lines.extend(policy_lines(app, device));
+    lines.extend(recent_events_lines(app, device.id));
     lines.push(Line::from(
         "Interfaces belong to this USB device; allow/block applies to the whole device. Interfaces have no separate action.",
     ));
@@ -93,6 +96,40 @@ fn device_lines(
     lines.push(Line::from(
         "Session ID is not a persistent identity; serial, hashes and raw rules are masked by default. Metadata is read-only and never used for authorization.",
     ));
+    lines
+}
+
+fn recent_events_lines(app: &App, device_id: DeviceId) -> Vec<Line<'static>> {
+    let mut lines = vec![heading("Recent events".to_owned())];
+    let events: Vec<&EventRecord> = app
+        .state()
+        .events()
+        .iter()
+        .rev()
+        .filter(|event| event.device_id == Some(device_id))
+        .take(4)
+        .collect();
+    if events.is_empty() {
+        lines.push(Line::from("No events for this device in this session."));
+        return lines;
+    }
+    let reveal = app.reveal_sensitive();
+    for event in events {
+        let mut parts = vec![
+            format!("#{} {}", event.sequence, event.kind.as_str()),
+            change_text(event),
+        ];
+        if let Some(rule_id) = event.rule_id {
+            parts.push(format!("rule #{rule_id}"));
+        }
+        if let Some(detail) = event.detail.as_deref() {
+            let detail = display_text(detail, 80, reveal);
+            if !detail.trim().is_empty() {
+                parts.push(detail);
+            }
+        }
+        lines.push(Line::from(format!("  {}", parts.join(" | "))));
+    }
     lines
 }
 

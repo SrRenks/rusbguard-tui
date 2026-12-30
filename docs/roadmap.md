@@ -34,6 +34,7 @@ This page tracks the current scope, deferred work and validation limits for
 | Permanent device actions | Automatic mutation disabled by [decision 0002](decisions/0002-permanent-device-actions-disabled.md); Shift+A/B shows a read-only warning and version-gated CLI command |
 | TTY Polkit fallback | Implemented as default `--auth-agent auto`: session agent on desktop, temporary exact-process `pkttyagent` on local TTY, terminal suspend/resume and cleanup; `external` override remains |
 | Device details, privacy masking and reveal | Implemented in both Devices views |
+| Inspector recent events | Implemented: up to four recent session events for the selected device |
 | Rules, events and diagnostics | Implemented; diagnostics reports Polkit and terminal facts |
 | Theme and color controls | Implemented with `NO_COLOR`, ANSI, 256 and truecolor modes |
 | Arch packaging and deterministic archive | Implemented; see [packaging](packaging.md) |

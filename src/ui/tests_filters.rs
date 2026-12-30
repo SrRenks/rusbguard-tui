@@ -398,3 +398,23 @@ fn rule_filter_modal_filters_columns_and_empty_state() {
     });
     assert_eq!(app.visible_rules().len(), 1);
 }
+
+#[test]
+fn inspector_shows_recent_events_for_selected_device() {
+    let mut state = ready_state();
+    state.record_event(BackendEvent::DevicePolicyChanged {
+        id: DeviceId::new(1),
+        target_old: AuthorizationTarget::Allow,
+        target_new: AuthorizationTarget::Block,
+        device_rule: "block id 1d6b:0002".to_owned(),
+        rule_id: RuleId::new(3),
+        attributes: BTreeMap::new(),
+    });
+    let mut app = App::new();
+    app.replace_state(state);
+    let text = render_text(&app, 150, 70);
+    assert!(text.contains("Recent events"), "{text}");
+    assert!(text.contains("policy-changed"), "{text}");
+    assert!(text.contains("allow -> block"), "{text}");
+    assert!(text.contains("rule #3"), "{text}");
+}

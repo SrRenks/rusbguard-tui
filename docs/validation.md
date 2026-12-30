@@ -68,8 +68,8 @@ release are retained under [evidence](evidence/index.md):
   Events navigation order, filtered tree keys, clearing search selection and
   external-first device ordering are covered by UI tests. Responsive layout
   tests cover landscape side split, vertical bottom Inspector and table-only.
-  Events navigation order, filtered tree keys and clearing search selection are
-  covered by UI tests.
+  Filter modal, sort, column preset and recent-event inspector tests are in
+  `src/ui/tests_filters.rs`.
 
 ## Disposable VM validation
 
