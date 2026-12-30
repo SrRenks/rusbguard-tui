@@ -13,7 +13,7 @@ tags: ["tutorial", "installation", "usage"]
 # Getting started
 
 This guide covers prerequisites, installation, first run, Devices tree usage and
-Polkit authorization for `rusbguard-tui` 0.7.1.
+Polkit authorization for `rusbguard-tui` 0.7.2.
 
 ## Prerequisites
 
