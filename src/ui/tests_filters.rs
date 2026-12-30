@@ -531,3 +531,18 @@ fn search_editing_renders_inline_bar_with_live_results() {
     assert!(app.search_query().is_empty());
     assert!(app.modal().is_none());
 }
+
+#[test]
+fn footer_is_limited_to_status_and_help_hint() {
+    let mut app = App::new();
+    app.replace_state(ready_state());
+    let text = render_text(&app, 90, 24);
+    assert!(text.contains("? Help"), "{text}");
+    assert!(
+        text.contains("Ready. Operation idle | Data fresh"),
+        "{text}"
+    );
+    assert!(!text.contains("q quit | r refresh"), "{text}");
+    assert!(!text.contains("a/b allow/block"), "{text}");
+    assert!(!text.contains("Inspector: i/Esc back"), "{text}");
+}

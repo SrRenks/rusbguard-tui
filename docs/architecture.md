@@ -103,6 +103,10 @@ list, Events and Rules navigation skips hidden rows. Rule and Events matching
 uses masked display text unless reveal is active. Search never sends a worker
 command or changes authorization state.
 
+The always-visible footer is limited to operation/update status and the
+`? Help` hint; complete keybindings live in the scrollable Help modal. During
+inline search editing, the footer temporarily becomes the search input bar.
+
 The Devices view chooses its layout from the available rectangle: full-screen
 Inspector on request, vertical stacking when `height > width` and at least 24
 rows, horizontal side-by-side splitting at 100+ columns, or table-only on

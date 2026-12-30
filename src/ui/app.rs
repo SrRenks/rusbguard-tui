@@ -357,6 +357,10 @@ impl App {
         self.operation_pending
     }
 
+    pub fn hold_pending(&self) -> bool {
+        self.hold_pending
+    }
+
     pub fn awaiting_offer(&self) -> bool {
         self.awaiting_offer
     }
