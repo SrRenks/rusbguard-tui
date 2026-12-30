@@ -43,7 +43,9 @@ until acknowledged.
   character: `E` external (bold green), `I` internal (bold magenta), `R` root
   hub (muted) and `?` unknown (bold yellow).
   `VID:PID` hides on narrow tables so device names stay readable. Status colors
-  and reject notes remain.
+  and reject notes remain. In compact terminal mode, 48–59 columns keep
+  `Place`, `ID`, `Status`, `Device`, `Reject`; 40–47 columns keep `Place`,
+  `Status`, `Device`.
 - Flat list toggle with `t`; selection maps by USBGuard device ID when possible.
 - Tree controls: `Left` and `Right` fold or navigate, `Space` toggles a fold.
 - Device details for manufacturer, product, VID:PID, class, speed, interfaces
@@ -129,6 +131,11 @@ until acknowledged.
 - Event-driven redraws with one-second refresh only for clock-bearing views.
 - Terminal state is restored on normal exit, errors, resize, panic and external
   SIGTERM, SIGHUP or SIGINT.
+- Adaptive layout follows local, tmux and SSH/Termux resizes. Normal mode uses
+  60×16 or larger; compact mode covers 40×10 through 59 columns or 10–15 rows
+  with one-line tabs, compact status text, fewer table columns and compact
+  filter modals. Below 40×10 the notice keeps `q`/`Ctrl+C` available. Help and
+  scrollable modals clamp their offsets after resize.
 
 ## Requirements
 

@@ -71,6 +71,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     };
 
     let reveal = app.reveal_sensitive();
+    let compact = area.width < 60;
     let rows = events.iter().map(|event| {
         let device = match (event.device_id, &event.device_label) {
             (Some(id), Some(label)) => {
@@ -89,36 +90,54 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             .as_deref()
             .map(|detail| display_text(detail, 80, reveal))
             .unwrap_or_default();
-        Row::new(vec![
-            Cell::from(event.sequence.to_string()),
-            Cell::from(event.kind.as_str()),
-            Cell::from(device),
-            Cell::from(change),
-            Cell::from(rule_id),
-            Cell::from(detail),
-        ])
+        if compact {
+            Row::new(vec![
+                Cell::from(event.kind.as_str()),
+                Cell::from(device),
+                Cell::from(change),
+            ])
+        } else {
+            Row::new(vec![
+                Cell::from(event.sequence.to_string()),
+                Cell::from(event.kind.as_str()),
+                Cell::from(device),
+                Cell::from(change),
+                Cell::from(rule_id),
+                Cell::from(detail),
+            ])
+        }
     });
-    let header = Row::new(vec!["#", "Kind", "Device", "Target", "Rule", "Detail"])
-        .style(app.theme().heading());
+    let headers = if compact {
+        vec!["Kind", "Device", "Target"]
+    } else {
+        vec!["#", "Kind", "Device", "Target", "Rule", "Detail"]
+    };
+    let header = Row::new(headers).style(app.theme().heading());
     let selected_sequence = app.selected_event_sequence();
     let selected = selected_sequence
         .and_then(|sequence| events.iter().position(|event| event.sequence == sequence));
-    let table = Table::new(
-        rows,
-        [
+    let constraints = if compact {
+        vec![
+            Constraint::Length(13),
+            Constraint::Min(11),
+            Constraint::Length(10),
+        ]
+    } else {
+        vec![
             Constraint::Length(5),
             Constraint::Length(17),
             Constraint::Min(18),
             Constraint::Length(18),
             Constraint::Length(6),
             Constraint::Min(14),
-        ],
-    )
-    .header(header)
-    .block(panel(title))
-    .column_spacing(1)
-    .highlight_symbol("> ")
-    .row_highlight_style(app.theme().selection());
+        ]
+    };
+    let table = Table::new(rows, constraints)
+        .header(header)
+        .block(panel(title))
+        .column_spacing(1)
+        .highlight_symbol("> ")
+        .row_highlight_style(app.theme().selection());
     let mut state = TableState::new().with_selected(selected);
     frame.render_stateful_widget(table, table_area, &mut state);
 }

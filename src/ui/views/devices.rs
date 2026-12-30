@@ -94,8 +94,11 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         state.device_count().to_string()
     };
-    let title =
-        format!(" Devices ({count}) | {mode}{search_suffix}{filter_suffix} | Enter/i details ");
+    let title = if area.width < 60 {
+        format!(" Devices ({count}) | {mode}{search_suffix}{filter_suffix} ")
+    } else {
+        format!(" Devices ({count}) | {mode}{search_suffix}{filter_suffix} | Enter/i details ")
+    };
     if state.device_count() == 0 {
         let message = if state.devices_are_fresh() {
             "No USB devices reported by USBGuard. Press r to refresh; ? for help."
@@ -141,28 +144,41 @@ fn render_table(frame: &mut Frame, app: &App, area: Rect) {
     };
     let columns = app.device_columns(area.width);
     let rows = rows.into_iter().map(|row| table_row(app, row, columns));
-    let mut headers = vec!["Place", "ID", "Status", "Device"];
+    let mut headers = vec!["Place"];
+    if columns.show_id {
+        headers.push("ID");
+    }
+    if columns.show_status {
+        headers.push("Status");
+    }
+    headers.push("Device");
     if columns.show_vid {
         headers.push("VID:PID");
     }
     if columns.show_port {
         headers.push("Port");
     }
-    headers.push("Reject");
+    if columns.show_reject {
+        headers.push("Reject");
+    }
     let header = Row::new(headers).style(app.theme().heading());
-    let mut constraints = vec![
-        Constraint::Length(5),
-        Constraint::Length(4),
-        Constraint::Length(8),
-        Constraint::Min(13),
-    ];
+    let mut constraints = vec![Constraint::Length(5)];
+    if columns.show_id {
+        constraints.push(Constraint::Length(4));
+    }
+    if columns.show_status {
+        constraints.push(Constraint::Length(8));
+    }
+    constraints.push(Constraint::Min(13));
     if columns.show_vid {
         constraints.push(Constraint::Length(9));
     }
     if columns.show_port {
         constraints.push(Constraint::Length(6));
     }
-    constraints.push(Constraint::Length(9));
+    if columns.show_reject {
+        constraints.push(Constraint::Length(9));
+    }
     let table = Table::new(rows, constraints)
         .header(header)
         .block(panel(title))
@@ -198,19 +214,23 @@ fn table_row(app: &App, row: DeviceRow, columns: crate::ui::filter::DeviceColumn
         ];
         Cell::from(Text::from(Line::from(spans)))
     };
-    let mut cells = vec![
-        Cell::from(row.placement).style(placement_style),
-        Cell::from(row.id).style(if context { muted } else { app.theme().base() }),
-        Cell::from(status).style(status_style),
-        device_cell,
-    ];
+    let mut cells = vec![Cell::from(row.placement).style(placement_style)];
+    if columns.show_id {
+        cells.push(Cell::from(row.id).style(if context { muted } else { app.theme().base() }));
+    }
+    if columns.show_status {
+        cells.push(Cell::from(status).style(status_style));
+    }
+    cells.push(device_cell);
     if columns.show_vid {
         cells.push(Cell::from(row.vid_pid).style(if context { muted } else { app.theme().base() }));
     }
     if columns.show_port {
         cells.push(Cell::from(row.port).style(if context { muted } else { app.theme().base() }));
     }
-    cells.push(Cell::from(row.reject).style(if context { muted } else { app.theme().base() }));
+    if columns.show_reject {
+        cells.push(Cell::from(row.reject).style(if context { muted } else { app.theme().base() }));
+    }
     Row::new(cells)
 }
 

@@ -148,6 +148,27 @@ fn wait_for_output(pty: &Pty, timeout: Duration) -> Vec<u8> {
     panic!("no terminal output within {timeout:?}");
 }
 
+fn wait_until_contains(pty: &Pty, needle: &[u8], timeout: Duration) -> Vec<u8> {
+    let deadline = Instant::now() + timeout;
+    let mut collected = Vec::new();
+    while Instant::now() < deadline {
+        collected.extend(read_available(pty.master));
+        if collected
+            .windows(needle.len())
+            .any(|window| window == needle)
+        {
+            return collected;
+        }
+        sleep(Duration::from_millis(20));
+    }
+    panic!(
+        "terminal output did not contain {:?}; got {} bytes: {:?}",
+        String::from_utf8_lossy(needle),
+        collected.len(),
+        String::from_utf8_lossy(&collected)
+    );
+}
+
 fn write_master(fd: RawFd, bytes: &[u8]) {
     let written = unsafe { libc::write(fd, bytes.as_ptr().cast(), bytes.len()) };
     assert_eq!(written as usize, bytes.len(), "pty write failed");
@@ -222,18 +243,35 @@ fn resize_keeps_process_alive_and_terminal_restored_on_quit() {
     let mut command = isolated_binary();
     attach_pty(&mut command, &pty);
     let mut child = command.spawn().expect("spawn binary");
-    let _ = wait_for_output(&pty, Duration::from_secs(5));
+    let _ = wait_until_contains(&pty, b"Devices", Duration::from_secs(5));
+    let _ = read_available(pty.master);
     set_winsize(pty.master, 20, 80);
     unsafe {
         libc::kill(child.id() as libc::pid_t, libc::SIGWINCH);
     }
-    sleep(Duration::from_millis(250));
+    let normal = wait_until_contains(&pty, b"Enter/i", Duration::from_secs(3));
+    assert!(!String::from_utf8_lossy(&normal).contains("Terminal too small"));
     let _ = read_available(pty.master);
     set_winsize(pty.master, 12, 50);
     unsafe {
         libc::kill(child.id() as libc::pid_t, libc::SIGWINCH);
     }
-    sleep(Duration::from_millis(250));
+    let compact = wait_until_contains(&pty, b"? Help", Duration::from_secs(3));
+    let compact_text = String::from_utf8_lossy(&compact);
+    assert!(!compact_text.contains("Terminal too small"));
+    assert!(!compact_text.contains("USBGuard TUI"));
+    let _ = read_available(pty.master);
+    set_winsize(pty.master, 9, 39);
+    unsafe {
+        libc::kill(child.id() as libc::pid_t, libc::SIGWINCH);
+    }
+    let _ = wait_until_contains(&pty, b"40x10", Duration::from_secs(3));
+    let _ = read_available(pty.master);
+    set_winsize(pty.master, 30, 100);
+    unsafe {
+        libc::kill(child.id() as libc::pid_t, libc::SIGWINCH);
+    }
+    let _ = wait_until_contains(&pty, b"Enter/i", Duration::from_secs(3));
     assert!(
         child.try_wait().expect("try_wait").is_none(),
         "TUI exited after resize"

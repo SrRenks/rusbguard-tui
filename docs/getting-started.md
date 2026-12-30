@@ -69,6 +69,24 @@ fold markers and a muted `[hub]` tag for hubs and docks. Row selection uses
 arrivals are easy to notice. Placeholder rows are muted. Deep or narrow
 layouts use the compact path table.
 
+## Terminal sizes and resizing
+
+The TUI reacts to terminal resizing through `SIGWINCH`/`Event::Resize` on local
+terminals, tmux panes and SSH/Termux PTYs:
+
+| Mode | Minimum size | Behavior |
+| --- | --- | --- |
+| Normal | 60×16 | Full header, footer, split layouts and all table columns |
+| Compact | 40×10 (below normal width or height) | One-line tab header, compact status/footer text, reduced columns, compact filter modals; all keys active |
+| Too small | Below 40×10 | Minimum-size notice; `q`/`Ctrl+C` still quit |
+
+Compact Devices columns are `Place, ID, Status, Device, Reject` at 48–59
+columns and `Place, Status, Device` at 40–47 columns. Events keep
+`Kind, Device, Target`; Rules keep `ID, Target, Rule`; Diagnostics wraps.
+Full details remain available in Inspector and confirmation modals.
+Scrollable modals and Help clamp scroll offsets on resize, and Help reflows
+its key/description columns to the new width.
+
 ## Controls
 
 The footer shows operation/update status and `? Help` only. Press `?` for the

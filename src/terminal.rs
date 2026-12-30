@@ -12,9 +12,8 @@ use rusbguard_tui::domain::action_guard::OfferId;
 use rusbguard_tui::signal_guard::{SignalWatcher, TerminationSignal};
 use rusbguard_tui::terminal_guard::TerminalGuard;
 use rusbguard_tui::tty_agent::{AuthAgentMode, TtyAgent};
-use rusbguard_tui::ui::{
-    App, ColorPolicy, MIN_TERMINAL_HEIGHT, MIN_TERMINAL_WIDTH, Theme, UiAction, render,
-};
+use rusbguard_tui::ui::render::terminal_too_small;
+use rusbguard_tui::ui::{App, ColorPolicy, Theme, UiAction, render};
 use rusbguard_tui::worker::{WorkerCommand, WorkerEvent, WorkerHandle, spawn_system_worker};
 
 /// Result of the terminal lifecycle.
@@ -112,7 +111,10 @@ fn run_loop(
                         }
                     }
                 }
-                Event::Resize(_, _) => dirty = true,
+                Event::Resize(width, height) => {
+                    app.on_resize(width, height);
+                    dirty = true;
+                }
                 _ => {}
             }
         }
@@ -400,7 +402,7 @@ fn apply_key_event(app: &mut App, key: KeyEvent, width: u16, height: u16) -> UiA
     let quit_shortcut = (key.modifiers.contains(KeyModifiers::CONTROL)
         && key.code == KeyCode::Char('c'))
         || key.code == KeyCode::Char('q');
-    if (width < MIN_TERMINAL_WIDTH || height < MIN_TERMINAL_HEIGHT) && !quit_shortcut {
+    if terminal_too_small(width, height) && !quit_shortcut {
         UiAction::None
     } else {
         app.handle_key(key)
@@ -417,16 +419,23 @@ mod tests {
         let block = KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE);
         let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
         assert!(matches!(
-            apply_key_event(&mut app, block, 59, 16),
+            apply_key_event(&mut app, block, 39, 10),
             UiAction::None
         ));
         assert!(matches!(
-            apply_key_event(&mut app, enter, 60, 15),
+            apply_key_event(&mut app, enter, 40, 9),
             UiAction::None
         ));
+        let help = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE);
+        assert!(matches!(
+            apply_key_event(&mut app, help, 59, 16),
+            UiAction::None
+        ));
+        assert_eq!(app.modal().map(|modal| modal.kind()), Some("help"));
         let quit = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE);
+        let mut tiny_app = App::new();
         assert!(matches!(
-            apply_key_event(&mut app, quit, 59, 16),
+            apply_key_event(&mut tiny_app, quit, 39, 10),
             UiAction::Quit
         ));
         let mut app = App::new();
