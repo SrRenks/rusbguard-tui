@@ -164,7 +164,8 @@ match counts. Filters combine with `/` search.
 Outside the modal, `o` toggles placement order directly and `c` cycles column
 presets. `Auto` hides `VID:PID` on narrow tables; `Compact` keeps Place, ID,
 Status, Device and Reject; `Wide` shows all columns. Tree searches and filters
-keep ancestors as dimmed context rows. `Esc` clears active search first, then
+keep ancestors as dimmed context rows; context rows do not accept device
+actions while filtering is active. `Esc` clears active search first, then
 active filters, then closes the Inspector.
 
 ## Events and Rules column filters

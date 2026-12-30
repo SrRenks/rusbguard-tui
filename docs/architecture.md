@@ -109,9 +109,9 @@ siblings by the same rank while preserving root hubs as hierarchy roots.
 
 `ui::filter` holds Devices filter, sort, order and column preset state. Filters
 combine with `/` search and apply to lists and tree rows; ancestor rows kept for
-context are marked and rendered muted. Sorting applies to flat lists and tree
-siblings. These controls are UI-only and never send commands or alter
-authorization.
+context are rendered muted and cannot be action targets while filtering is
+active. Sorting applies to flat lists and tree siblings. These controls are
+UI-only and never send commands or alter authorization.
 
 `ui::tab_filter` holds Events and Rules column filter state with their modal
 types in `ui::modal`. Events filter by kind, target, device presence and rule

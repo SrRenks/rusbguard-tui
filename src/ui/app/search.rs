@@ -226,7 +226,7 @@ impl App {
             }
             Tab::Events => {
                 let visible = self.visible_event_indices();
-                if !visible.contains(&self.event_selected) {
+                if !visible.is_empty() && !visible.contains(&self.event_selected) {
                     self.event_selected = visible.last().copied().unwrap_or(0);
                 }
             }

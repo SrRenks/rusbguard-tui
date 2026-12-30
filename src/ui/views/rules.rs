@@ -35,7 +35,9 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         )
     };
     if rules.is_empty() {
-        let message = if app.search_active() {
+        let message = if app.search_active() && app.rule_filters_active() {
+            "No rules match the current search and filter."
+        } else if app.search_active() {
             "No rules match search."
         } else if app.rule_filters_active() {
             "No rules match the active filter."

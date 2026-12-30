@@ -98,8 +98,18 @@ impl App {
     }
 
     fn selected_topology_action_device_id(&mut self) -> Option<DeviceId> {
-        let node = self.topology_selected_node();
-        match node {
+        let node = self.topology_selected_node().cloned();
+        if let Some(node) = &node
+            && self.device_filtering_active()
+            && !self.topology_node_matches_visible_filters(node)
+        {
+            self.notice = Some(
+                "Selected topology row is context only; clear filters or select a matching device."
+                    .to_owned(),
+            );
+            return None;
+        }
+        match node.as_ref() {
             Some(node) if node.is_actionable() => node.device_id,
             Some(_) => {
                 self.notice = Some(

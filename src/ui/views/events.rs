@@ -37,7 +37,9 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     };
     let events: Vec<&EventRecord> = visible.iter().rev().copied().collect();
     if events.is_empty() {
-        let message = if app.search_active() {
+        let message = if app.search_active() && app.event_filters_active() {
+            "No events match the current search and filter."
+        } else if app.search_active() {
             "No events match search."
         } else if app.event_filters_active() {
             "No events match the active filter."
