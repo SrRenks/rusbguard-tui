@@ -149,6 +149,7 @@ fn help_lines() -> Vec<Line<'static>> {
         ),
         Line::from("Rules: x remove selected rule (only session-provenance rules are eligible)."),
         Line::from("v: toggle temporary sensitive-data reveal (resets on tab change)."),
+        Line::from("Place column: E external | I internal | R root hub | ? unknown."),
         Line::from("h: review mutation hold. ?: help."),
         Line::from(
             "Slash (/): search Devices, Events, Rules and Diagnostics. Esc clears an active search.",

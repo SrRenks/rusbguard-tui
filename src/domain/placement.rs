@@ -27,6 +27,15 @@ pub struct DevicePlacement {
 }
 
 impl DevicePlacement {
+    pub const fn column_symbol(&self) -> &'static str {
+        match self.exposure {
+            PlacementExposure::External => "E",
+            PlacementExposure::Internal => "I",
+            PlacementExposure::RootHub => "R",
+            PlacementExposure::Unknown => "?",
+        }
+    }
+
     pub fn short_label(&self) -> &'static str {
         match (self.exposure, self.via_hub_or_dock) {
             (PlacementExposure::RootHub, _) => "root hub",

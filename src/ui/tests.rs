@@ -100,11 +100,16 @@ fn devices_table_and_details_show_placement_evidence() {
     let mut app = App::new();
     app.replace_state(placement_state());
     let table = render_text(&app, 150, 40);
-    assert!(table.contains("Where"), "{table}");
-    assert!(table.contains("internal"));
-    assert!(table.contains("external"));
-    assert!(table.contains("ext hub"));
-    assert!(table.contains("root hub"));
+    assert!(table.contains("Place"), "{table}");
+    let has_symbol = |needle: &str, symbol: &str| {
+        table.lines().any(|line| {
+            line.contains(needle) && line.split_whitespace().any(|token| token == symbol)
+        })
+    };
+    assert!(has_symbol("USB Stick", "E"), "{table}");
+    assert!(has_symbol("Integrated", "I"), "{table}");
+    assert!(has_symbol("Root Hub", "R"), "{table}");
+    assert!(has_symbol("USB Dock", "?"), "{table}");
     press(&mut app, KeyCode::Char('t'));
     press(&mut app, KeyCode::Up);
     press(&mut app, KeyCode::Char('i'));
@@ -118,6 +123,18 @@ fn devices_table_and_details_show_placement_evidence() {
     let details = render_text(&app, 150, 60);
     assert!(details.contains("Placement: external device on a direct port"));
     assert!(details.contains("USBGuard connect type hotplug"));
+}
+
+#[test]
+fn devices_place_column_stays_visible_and_hides_vid_on_narrow_tables() {
+    let mut app = App::new();
+    app.replace_state(placement_state());
+    let narrow = render_text(&app, 60, 16);
+    assert!(narrow.contains("Place"), "{narrow}");
+    assert!(!narrow.contains("VID:PID"), "{narrow}");
+    let wide = render_text(&app, 150, 40);
+    assert!(wide.contains("Place"));
+    assert!(wide.contains("VID:PID"));
 }
 
 #[test]

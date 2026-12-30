@@ -87,8 +87,9 @@ Device placement is derived in `domain::placement` from USBGuard's
 path distinguishes direct root-hub ports from paths behind a hub or dock.
 External parent hubs/docks make descendants external; missing evidence stays
 Unknown. Placement is display-only and never enters guard, preflight or
-reject-analysis decisions. The Devices table shows a `Where` column on wide
-tables, and Inspector details show the summary and evidence.
+reject-analysis decisions. The Devices table starts with a colored single
+character `Place` column (`E`, `I`, `R`, `?`), and Inspector details show the
+summary and evidence.
 
 Search is UI-only state in `ui::app::search`; `/` opens a modal input and
 filters the current tab's displayed fields while typing. Tree search keeps

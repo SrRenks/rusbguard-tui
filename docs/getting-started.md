@@ -126,10 +126,13 @@ Devices and Inspector details show where a device is physically connected:
 - **root hub**: the controller root hub is shown separately from device ports.
 - **unknown / ? hub**: evidence is missing or cannot safely prove placement.
 
-The Devices table includes a `Where` column when the table is wide enough;
-Inspector details always show the full placement summary and evidence
-(`USBGuard connect type`, `sysfs removable`, direct versus hub/dock path).
-This metadata is display-only and never changes authorization decisions.
+The Devices table starts with a colored single-character `Place` column:
+`E` external, `I` internal, `R` root hub and `?` unknown. Color is never the
+only signal, and the character remains readable with `NO_COLOR`. `VID:PID`
+hides on narrow tables so device names stay readable. Inspector details always
+show the full placement summary and evidence (`USBGuard connect type`, sysfs
+`removable`, direct versus hub/dock path). This metadata is display-only and
+never changes authorization decisions.
 
 Devices are ordered with external devices at the top and internal devices at
 the bottom. Unknown exposure sits between them, and root hubs are last in the
